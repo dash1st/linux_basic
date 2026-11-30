@@ -1,0 +1,549 @@
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Is a one-tap rooftop runner fun on a phone screen? -->
+<!-- Date: 2026-11-30 -->
+<title>별빛 러너</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Layout: one full-screen canvas, a thin HUD strip on top, a centred card for title and game over. */
+  :root {
+    --night: #0d1230;
+    --ink: #f3eedc;
+    --muted: #a9b0d6;
+    --lantern: #ffc85a;
+    --ember: #ff7a59;
+    --card: rgba(16, 20, 52, 0.86);
+    --line: rgba(255, 200, 90, 0.35);
+    --font: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--night); color: var(--ink); font-family: var(--font);
+    overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #game { position: fixed; inset: 0; display: block; width: 100%; height: 100%; }
+  .hud {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 2; pointer-events: none;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    font-variant-numeric: tabular-nums;
+  }
+  .score { font-size: 28px; font-weight: 800; letter-spacing: 0.02em; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .sub b { color: var(--lantern); font-weight: 700; }
+  .right { display: flex; align-items: center; gap: 10px; }
+  .iconbtn {
+    pointer-events: auto; width: 40px; height: 40px; border-radius: 50%;
+    border: 1px solid var(--line); background: rgba(16,20,52,.55); color: var(--ink);
+    font-size: 17px; cursor: pointer; display: grid; place-items: center;
+  }
+  .iconbtn:focus-visible, .play:focus-visible { outline: 2px solid var(--lantern); outline-offset: 3px; }
+  .overlay {
+    position: fixed; inset: 0; z-index: 3; display: grid; place-items: center;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    background: radial-gradient(ellipse at 50% 40%, rgba(13,18,48,.25), rgba(13,18,48,.75));
+  }
+  .card {
+    width: min(360px, 100%); box-sizing: border-box; text-align: center;
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+    padding: 26px 22px 22px; box-shadow: 0 18px 50px rgba(0,0,0,.45);
+  }
+  .eyebrow { font-size: 12px; letter-spacing: .18em; color: var(--lantern); text-transform: uppercase; }
+  h1 { margin: 6px 0 4px; font-size: 40px; line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance; }
+  .lead { margin: 0 0 16px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+  .rules { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 8px; text-align: left; font-size: 14px; }
+  .rules li { display: flex; gap: 10px; align-items: baseline; }
+  .rules kbd {
+    flex: none; min-width: 76px; text-align: center; font: 700 12px var(--font);
+    color: var(--night); background: var(--lantern); border-radius: 6px; padding: 3px 6px;
+  }
+  .result { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 20px; font-variant-numeric: tabular-nums; }
+  .result div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 6px; }
+  .result span { display: block; font-size: 12px; color: var(--muted); }
+  .result strong { font-size: 26px; }
+  .record { color: var(--lantern); font-weight: 700; font-size: 14px; margin-top: -8px; margin-bottom: 14px; }
+  .play {
+    width: 100%; border: 0; border-radius: 12px; padding: 14px; cursor: pointer;
+    font: 800 18px var(--font); color: var(--night);
+    background: linear-gradient(180deg, #ffd57a, var(--lantern)); box-shadow: 0 4px 0 #c98f2a;
+  }
+  .play:active { transform: translateY(2px); box-shadow: 0 2px 0 #c98f2a; }
+  .play:disabled { opacity: .5; }
+  @media (prefers-reduced-motion: reduce) { .play:active { transform: none; } }
+</style>
+
+<canvas id="game" aria-label="별빛 러너 게임 화면"></canvas>
+
+<div class="hud">
+  <div>
+    <div class="score" id="score">0</div>
+    <div class="sub">별 <b id="stars">0</b> · 최고 <b id="best">0</b></div>
+  </div>
+  <div class="right">
+    <button class="iconbtn" id="mute" type="button" aria-label="소리 끄기">♪</button>
+  </div>
+</div>
+
+<div class="overlay" id="titleScreen">
+  <div class="card">
+    <div class="eyebrow">밤의 지붕 위를 달려요</div>
+    <h1>별빛 러너</h1>
+    <p class="lead">등불을 든 꼬마가 잠든 도시의 지붕을 건너요. 굴뚝과 까마귀를 피하고 떨어진 별을 주워 모으세요.</p>
+    <ul class="rules">
+      <li><kbd>탭</kbd><span>점프</span></li>
+      <li><kbd>길게 누르기</kbd><span>더 높이 점프</span></li>
+      <li><kbd>공중에서 탭</kbd><span>한 번 더 점프 (2단 점프)</span></li>
+    </ul>
+    <button class="play" id="startBtn" type="button">달리기 시작</button>
+  </div>
+</div>
+
+<div class="overlay" id="overScreen" hidden>
+  <div class="card">
+    <div class="eyebrow" id="overReason">부딪혔어요</div>
+    <h1>다시 한 번!</h1>
+    <div class="result">
+      <div><span>점수</span><strong id="finalScore">0</strong></div>
+      <div><span>최고 기록</span><strong id="finalBest">0</strong></div>
+    </div>
+    <div class="record" id="newRecord" hidden>새 최고 기록이에요!</div>
+    <button class="play" id="againBtn" type="button">다시 달리기</button>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: Is a one-tap rooftop runner fun on a phone screen?
+// Date: 2026-11-30
+(function () {
+  "use strict";
+
+  /** Reads a tuning value from config.js live, so the values can change mid-run. */
+  function C(key) { return window.CONFIG[key].value; }
+
+  // ---------- seeded randomness ----------
+  let rngState = 1;
+  function seedRng(seed) { rngState = (seed >>> 0) || 1; }
+  /** Mulberry32: every gameplay random number comes from here. */
+  function rng() {
+    rngState = (rngState + 0x6D2B79F5) >>> 0;
+    let t = rngState;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function rand(a, b) { return a + (b - a) * rng(); }
+  /** Stable hash for scenery, so the skyline does not depend on gameplay randomness. */
+  function hash(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+
+  // ---------- storage (optional) ----------
+  function loadBest() { try { return Number(localStorage.getItem("starRunnerBest")) || 0; } catch (e) { return 0; } }
+  function saveBest(v) { try { localStorage.setItem("starRunnerBest", String(v)); } catch (e) { /* storage unavailable */ } }
+
+  // ---------- canvas ----------
+  const VH = 360;                       // world height in units
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  let scale = 1, viewW = 640, viewH = VH, oy = 0, bottomY = VH;
+  const MIN_VIEW_W = 460;              // always show at least this much road ahead (portrait phones)
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(innerWidth * dpr);
+    canvas.height = Math.round(innerHeight * dpr);
+    scale = Math.min(canvas.height / VH, canvas.width / MIN_VIEW_W);
+    viewW = canvas.width / scale;
+    viewH = canvas.height / scale;
+    oy = (viewH - VH) * 0.55;          // extra height: a little more sky above than buildings below
+    bottomY = viewH - oy;              // world y at the bottom edge of the screen
+    if (state !== "play") draw();
+  }
+
+  // ---------- sound ----------
+  let audio = null, muted = false;
+  function sfx(type) {
+    if (muted) return;
+    try {
+      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+      o.connect(g); g.connect(audio.destination);
+      const set = {
+        jump:  ["square",   320, 520, 0.09, 0.05],
+        jump2: ["square",   480, 760, 0.09, 0.05],
+        star:  ["triangle", 880, 1320, 0.12, 0.08],
+        land:  ["sine",     140, 90,  0.05, 0.04],
+        hit:   ["sawtooth", 220, 60,  0.35, 0.09],
+      }[type];
+      o.type = set[0];
+      o.frequency.setValueAtTime(set[1], t);
+      o.frequency.exponentialRampToValueAtTime(set[2], t + set[3]);
+      g.gain.setValueAtTime(set[4], t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + set[3]);
+      o.start(t); o.stop(t + set[3] + 0.02);
+    } catch (e) { /* audio unavailable */ }
+  }
+
+  // ---------- game state ----------
+  let state = "title";                 // title | play | dead
+  let camX, speed, distance, starCount, score, best = loadBest(), time, shake;
+  let roofs, chimneys, crows, starsArr, particles;
+  let lastWasNewRecord = false;
+  const player = { x: 0, y: 0, vy: 0, w: 22, h: 34, onGround: false, airJumps: 1, coyote: 0, buffer: 0 };
+  let holding = false, pressedThisFrame = false;
+
+  function reset() {
+    seedRng(window.CONFIG.seed || Math.floor(Math.random() * 1e9));
+    camX = 0; speed = C("startSpeed"); distance = 0; starCount = 0; score = 0; time = 0; shake = 0;
+    roofs = []; chimneys = []; crows = []; starsArr = []; particles = [];
+    roofs.push({ x: -200, w: 900, top: 260 });   // a safe, empty first roof
+    player.x = viewW * 0.25; player.y = 260; player.vy = 0;
+    player.onGround = true; player.airJumps = 1; player.coyote = 0; player.buffer = 0;
+    generate();
+  }
+
+  /** Adds roofs (and what sits on them) until the world reaches past the right edge. */
+  function generate() {
+    let last = roofs[roofs.length - 1];
+    while (last.x + last.w < camX + viewW + 300) {
+      const gapMax = Math.max(C("gapMin") + 10, speed * C("gapSpeedFactor"));
+      const gap = rand(C("gapMin"), gapMax);
+      const top = Math.min(300, Math.max(200, last.top + rand(-C("roofStep"), C("roofStep"))));
+      const roof = { x: last.x + last.w + gap, w: rand(C("roofMin"), C("roofMax")), top: top };
+      roofs.push(roof);
+      decorate(roof, gap);
+      last = roof;
+    }
+    // forget what scrolled away
+    const cut = camX - 200;
+    roofs = roofs.filter(r => r.x + r.w > cut);
+    chimneys = chimneys.filter(c => c.x + c.w > cut);
+    crows = crows.filter(c => c.x > cut);
+    starsArr = starsArr.filter(s => s.x > cut && !s.gone);
+  }
+
+  function decorate(roof, gap) {
+    let chimneyX = null;
+    if (roof.w > 220 && rng() < C("chimneyChance")) {
+      const w = rand(24, 34), h = rand(28, 62);
+      chimneyX = roof.x + rand(90, roof.w - 60);
+      chimneys.push({ x: chimneyX, w: w, top: roof.top - h, base: roof.top, smoke: rng() * 10 });
+    }
+    if (score >= C("crowStartScore") && roof.w > 200 && rng() < C("crowChance")) {
+      const cx = roof.x + rand(0.35, 0.95) * roof.w;
+      if (chimneyX === null || Math.abs(cx - chimneyX) > 140) {
+        const y = roof.top - (rng() < 0.5 ? rand(22, 40) : rand(85, 115));
+        crows.push({ x: cx, y: y, baseY: y, phase: rng() * 6.28 });
+      }
+    }
+    if (rng() < C("starChance")) {
+      // an arc of stars over the gap before this roof, which rewards a clean jump
+      const n = 5, startX = roof.x - gap - 20, span = gap + 60;
+      for (let i = 0; i < n; i++) {
+        const f = i / (n - 1);
+        starsArr.push({ x: startX + f * span, y: roof.top - 44 - Math.sin(f * Math.PI) * 52, spin: rng() * 6 });
+      }
+    }
+  }
+
+  // ---------- input ----------
+  function press() {
+    if (state !== "play") return;
+    holding = true; pressedThisFrame = true; player.buffer = C("jumpBuffer");
+  }
+  function release() { holding = false; }
+  canvas.addEventListener("pointerdown", e => { e.preventDefault(); press(); });
+  addEventListener("pointerup", release);
+  addEventListener("pointercancel", release);
+  addEventListener("keydown", e => {
+    if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (state === "play") press();
+      else if (!document.getElementById("titleScreen").hidden) start();
+      else if (!document.getElementById("againBtn").disabled) start();
+    }
+  });
+  addEventListener("keyup", e => { if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") release(); });
+
+  // ---------- update ----------
+  function update(dt) {
+    time += dt;
+    speed = Math.min(C("maxSpeed"), speed + C("speedGain") * dt);
+    camX += speed * dt;
+    distance += speed * dt;
+    player.x = camX + viewW * 0.25;
+    generate();
+
+    const p = player, prevY = p.y;
+    p.buffer = Math.max(0, p.buffer - dt);
+    p.coyote = Math.max(0, p.coyote - dt);
+
+    // jumping
+    if (p.buffer > 0 && (p.onGround || p.coyote > 0)) {
+      p.vy = -C("jumpVelocity"); p.onGround = false; p.coyote = 0; p.buffer = 0;
+      dust(p.x, p.y, 6); sfx("jump");
+    } else if (pressedThisFrame && !p.onGround && p.airJumps > 0 && C("doubleJumpVelocity") > 0) {
+      p.vy = -C("doubleJumpVelocity"); p.airJumps--; p.buffer = 0;
+      sparkle(p.x, p.y - 6, 8, "#ffc85a"); sfx("jump2");
+    }
+    pressedThisFrame = false;
+
+    const g = C("gravity") * (holding && p.vy < 0 ? C("holdGravity") : 1);
+    p.vy += g * dt;
+    p.y += p.vy * dt;
+
+    // landing on roofs and chimney tops
+    const left = p.x - p.w / 2 + 4, right = p.x + p.w / 2 - 4;
+    const wasGround = p.onGround;
+    let landed = false;
+    const surfaces = roofs.map(r => [r.x, r.x + r.w, r.top]).concat(chimneys.map(c => [c.x, c.x + c.w, c.top]));
+    for (const s of surfaces) {
+      if (right > s[0] && left < s[1] && p.vy >= 0 && prevY <= s[2] + 0.5 && p.y >= s[2]) {
+        p.y = s[2]; p.vy = 0; landed = true;
+      }
+    }
+    if (landed) {
+      if (!wasGround) { dust(p.x, p.y, 5); sfx("land"); }
+      p.onGround = true; p.airJumps = 1;
+    } else {
+      if (wasGround) p.coyote = C("coyoteTime");
+      p.onGround = false;
+    }
+
+    // walls: running into a higher roof or a chimney side
+    for (const r of roofs) {
+      if (right > r.x && left < r.x + r.w && p.y > r.top + 3) return die("지붕 벽에 부딪혔어요");
+    }
+    for (const c of chimneys) {
+      if (right > c.x && left < c.x + c.w && p.y > c.top + 3 && p.y - p.h < c.base) return die("굴뚝에 부딪혔어요");
+    }
+    // crows fly toward the player and bob
+    for (const c of crows) {
+      c.x -= 45 * dt;
+      c.y = c.baseY + Math.sin(time * 4 + c.phase) * 6;
+      if (Math.abs(c.x - p.x) < 18 && Math.abs(c.y - (p.y - p.h / 2)) < 20) return die("까마귀와 부딪혔어요");
+    }
+    // stars
+    for (const s of starsArr) {
+      if (!s.gone && Math.abs(s.x - p.x) < 20 && Math.abs(s.y - (p.y - p.h / 2)) < 24) {
+        s.gone = true; starCount++; sparkle(s.x, s.y, 10, "#ffe6a3"); sfx("star");
+      }
+    }
+    if (p.y - p.h > bottomY + 10) return die("지붕 사이로 떨어졌어요");
+
+    score = Math.floor(distance / 10) + starCount * C("starPoints");
+    tickParticles(dt);
+    shake = Math.max(0, shake - dt * 30);
+    hud();
+  }
+
+  function die(reason) {
+    state = "dead"; shake = 8; sfx("hit");
+    sparkle(player.x, player.y - player.h / 2, 18, "#ff7a59");
+    lastWasNewRecord = score > best;
+    if (lastWasNewRecord) { best = score; saveBest(best); }
+    document.getElementById("overReason").textContent = reason;
+    document.getElementById("finalScore").textContent = score;
+    document.getElementById("finalBest").textContent = best;
+    document.getElementById("newRecord").hidden = !lastWasNewRecord;
+    const again = document.getElementById("againBtn");
+    again.disabled = true;               // stops a panicked jump-tap from restarting at once
+    setTimeout(() => {
+      document.getElementById("overScreen").hidden = false;
+      setTimeout(() => { again.disabled = false; again.focus({ preventScroll: true }); }, 350);
+    }, 650);
+    hud();
+  }
+
+  // ---------- particles ----------
+  function dust(x, y, n) {
+    for (let i = 0; i < n; i++) particles.push({ x, y, vx: -rand(40, 120), vy: -rand(10, 60), life: 0.4, max: 0.4, r: rand(1.5, 3), c: "#9aa3cf" });
+  }
+  function sparkle(x, y, n, c) {
+    for (let i = 0; i < n; i++) {
+      const a = rand(0, 6.28), v = rand(60, 180);
+      particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.6, max: 0.6, r: rand(1.5, 3), c });
+    }
+  }
+  function tickParticles(dt) {
+    for (const q of particles) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; q.life -= dt; }
+    particles = particles.filter(q => q.life > 0);
+  }
+
+  // ---------- drawing ----------
+  const skyDots = Array.from({ length: 70 }, (_, i) => ({ x: hash(i) , y: hash(i + 99) * 0.55, r: hash(i + 7) * 1.2 + 0.3, t: hash(i + 3) * 6 }));
+
+  function draw() {
+    const W = viewW;
+    ctx.setTransform(scale, 0, 0, scale, 0, oy * scale);
+    const sx = shake ? (Math.random() - 0.5) * shake : 0, sy = shake ? (Math.random() - 0.5) * shake : 0;
+    ctx.translate(sx, sy);
+
+    // sky
+    const sky = ctx.createLinearGradient(0, -oy, 0, VH);
+    sky.addColorStop(0, "#0b0f2a"); sky.addColorStop(0.6, "#1b2156"); sky.addColorStop(1, "#3b2c62");
+    ctx.fillStyle = sky; ctx.fillRect(-10, -oy - 10, W + 20, viewH + 20);
+    const cx = camX || 0, tt = time || 0;
+    for (const d of skyDots) {
+      ctx.globalAlpha = 0.45 + 0.4 * Math.sin(tt * 2 + d.t);
+      ctx.fillStyle = "#f3eedc";
+      ctx.fillRect(((d.x * W * 1.3 - cx * 0.02) % (W + 20) + W + 20) % (W + 20) - 10, -oy + d.y * (viewH - 60), d.r, d.r);
+    }
+    ctx.globalAlpha = 1;
+    // moon
+    ctx.fillStyle = "rgba(255, 228, 160, 0.12)"; ctx.beginPath(); ctx.arc(W * 0.78, -oy + 70, 46, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ffe9b0"; ctx.beginPath(); ctx.arc(W * 0.78, -oy + 70, 26, 0, 7); ctx.fill();
+    ctx.fillStyle = "#1b2156"; ctx.beginPath(); ctx.arc(W * 0.78 + 11, -oy + 63, 23, 0, 7); ctx.fill();
+
+    skyline(cx, 0.15, 58, 150, "#1a1f4e", 0.10, 1);
+    skyline(cx, 0.4, 76, 110, "#232a63", 0.18, 2);
+
+    ctx.save();
+    ctx.translate(-cx, 0);
+    // roofs
+    for (const r of roofs) {
+      ctx.fillStyle = "#121633"; ctx.fillRect(r.x, r.top, r.w, bottomY - r.top + 20);
+      ctx.fillStyle = "#2c2f5e"; ctx.fillRect(r.x - 4, r.top, r.w + 8, 7);
+      ctx.fillStyle = "#3c3f78"; ctx.fillRect(r.x - 4, r.top, r.w + 8, 2);
+      for (let wx = r.x + 22; wx < r.x + r.w - 20; wx += 38) {   // windows below the roof line
+        for (let wy = r.top + 26; wy < bottomY; wy += 34) {
+          const lit = hash(Math.floor(wx) * 0.37 + wy) > 0.62;
+          ctx.fillStyle = lit ? "rgba(255, 200, 90, 0.75)" : "rgba(80, 90, 150, 0.25)";
+          ctx.fillRect(wx, wy, 12, 15);
+        }
+      }
+    }
+    // chimneys
+    for (const c of chimneys) {
+      ctx.fillStyle = "#7a3b3b"; ctx.fillRect(c.x, c.top, c.w, c.base - c.top);
+      ctx.fillStyle = "#5d2c2e";
+      for (let y = c.top + 8; y < c.base; y += 8) ctx.fillRect(c.x, y, c.w, 1.5);
+      ctx.fillStyle = "#3a2a3e"; ctx.fillRect(c.x - 3, c.top, c.w + 6, 6);
+      for (let i = 0; i < 3; i++) {   // smoke
+        const k = ((tt * 0.6 + c.smoke + i / 3) % 1);
+        ctx.fillStyle = "rgba(200, 205, 235," + (0.25 * (1 - k)) + ")";
+        ctx.beginPath(); ctx.arc(c.x + c.w / 2 - k * 18, c.top - 6 - k * 34, 5 + k * 8, 0, 7); ctx.fill();
+      }
+    }
+    // stars to collect
+    for (const s of starsArr) {
+      if (s.gone) continue;
+      ctx.fillStyle = "rgba(255, 210, 110, 0.18)"; ctx.beginPath(); ctx.arc(s.x, s.y, 12, 0, 7); ctx.fill();
+      star(s.x, s.y, 8, 3.6, tt * 2 + s.spin, "#ffd774");
+    }
+    for (const c of crows) crow(c.x, c.y, tt);
+    if (state !== "dead") runner(player.x, player.y, tt);
+    for (const q of particles) {
+      ctx.globalAlpha = Math.max(0, q.life / q.max); ctx.fillStyle = q.c;
+      ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  function skyline(cx, factor, slot, maxH, color, windowAlpha, layer) {
+    const off = cx * factor, first = Math.floor(off / slot) - 1, count = Math.ceil(viewW / slot) + 3;
+    for (let i = first; i < first + count; i++) {
+      const h = 50 + hash(i * 3.1 + layer * 17) * maxH, w = slot * (0.7 + hash(i + layer * 5) * 0.3);
+      const x = i * slot - off, y = VH - h;
+      ctx.fillStyle = color; ctx.fillRect(x, y, w, bottomY - y);
+      ctx.fillStyle = "rgba(255, 200, 90," + windowAlpha + ")";
+      for (let wy = y + 10; wy < bottomY - 8; wy += 16)
+        for (let wx = x + 7; wx < x + w - 8; wx += 13)
+          if (hash(wx * 0.1 + wy + i) > 0.7) ctx.fillRect(wx, wy, 5, 7);
+    }
+  }
+
+  function star(x, y, R, r, rot, color) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot * 0.3); ctx.fillStyle = color; ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5, d = i % 2 ? r : R;
+      ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d);
+    }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+
+  function crow(x, y, t) {
+    const flap = Math.sin(t * 14) * 9;
+    ctx.fillStyle = "#06081a";
+    ctx.beginPath(); ctx.ellipse(x, y, 13, 7, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x - 12, y - 3, 5.5, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x - 4, y - 2); ctx.lineTo(x + 6, y - 2 - flap); ctx.lineTo(x + 10, y); ctx.fill();
+    ctx.fillStyle = "#e0b34a";
+    ctx.beginPath(); ctx.moveTo(x - 17, y - 4); ctx.lineTo(x - 23, y - 2); ctx.lineTo(x - 17, y - 1); ctx.fill();
+    ctx.fillStyle = "#ff7a59"; ctx.fillRect(x - 14, y - 5, 2, 2);
+  }
+
+  function runner(x, y, t) {
+    const p = player, run = p.onGround ? Math.sin(t * 18) : 0.6;
+    // lantern glow
+    const glow = ctx.createRadialGradient(x + 12, y - 18, 2, x + 12, y - 18, 46);
+    glow.addColorStop(0, "rgba(255, 200, 90, 0.45)"); glow.addColorStop(1, "rgba(255, 200, 90, 0)");
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x + 12, y - 18, 46, 0, 7); ctx.fill();
+    // legs
+    ctx.strokeStyle = "#2a2650"; ctx.lineWidth = 4; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x - 2, y - 11); ctx.lineTo(x - 2 + run * 7, y - 1); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 2, y - 11); ctx.lineTo(x + 2 - run * 7, y - 1); ctx.stroke();
+    // body (coat)
+    ctx.fillStyle = "#3d6fd6"; ctx.beginPath(); ctx.roundRect(x - 8, y - 26, 16, 17, 5); ctx.fill();
+    // scarf trailing behind
+    ctx.fillStyle = "#ff7a59";
+    ctx.beginPath(); ctx.moveTo(x - 6, y - 26); ctx.lineTo(x - 20, y - 27 + Math.sin(t * 12) * 3);
+    ctx.lineTo(x - 18, y - 22 + Math.sin(t * 12 + 1) * 3); ctx.lineTo(x - 6, y - 22); ctx.fill();
+    // head and cap
+    ctx.fillStyle = "#f6d7b8"; ctx.beginPath(); ctx.arc(x + 1, y - 31, 7, 0, 7); ctx.fill();
+    ctx.fillStyle = "#2a2650"; ctx.beginPath(); ctx.arc(x + 1, y - 33, 7.5, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = "#0d1230"; ctx.fillRect(x + 4, y - 32, 2, 2);
+    // arm and lantern
+    ctx.strokeStyle = "#3d6fd6"; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(x + 4, y - 22); ctx.lineTo(x + 11, y - 19); ctx.stroke();
+    ctx.fillStyle = "#ffc85a"; ctx.beginPath(); ctx.roundRect(x + 9, y - 21, 7, 9, 2); ctx.fill();
+    ctx.fillStyle = "#fff4d1"; ctx.fillRect(x + 11, y - 19, 3, 5);
+  }
+
+  // ---------- HUD and screens ----------
+  const scoreEl = document.getElementById("score"), starsEl = document.getElementById("stars"), bestEl = document.getElementById("best");
+  function hud() { scoreEl.textContent = score; starsEl.textContent = starCount; bestEl.textContent = Math.max(best, score); }
+
+  function start() {
+    document.getElementById("titleScreen").hidden = true;
+    document.getElementById("overScreen").hidden = true;
+    reset(); state = "play"; holding = false; pressedThisFrame = false; hud();
+    sfx("land");   // wakes audio from a user gesture
+  }
+  document.getElementById("startBtn").addEventListener("click", start);
+  document.getElementById("againBtn").addEventListener("click", start);
+  const muteBtn = document.getElementById("mute");
+  muteBtn.addEventListener("pointerdown", e => e.stopPropagation());
+  muteBtn.addEventListener("click", () => {
+    muted = !muted;
+    muteBtn.textContent = muted ? "✕" : "♪";
+    muteBtn.setAttribute("aria-label", muted ? "소리 켜기" : "소리 끄기");
+  });
+
+  // ---------- loop ----------
+  let lastT = performance.now(), paused = false;
+  document.addEventListener("visibilitychange", () => { paused = document.hidden; lastT = performance.now(); });
+  function frame(now) {
+    const dt = Math.min(0.033, (now - lastT) / 1000);
+    lastT = now;
+    if (!paused) {
+      if (state === "play") update(dt);
+      else if (state === "dead") { time += dt; tickParticles(dt); shake = Math.max(0, shake - dt * 30); }
+      draw();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  addEventListener("resize", resize);
+  reset(); resize(); hud();
+  requestAnimationFrame(frame);
+})();
+</script>
