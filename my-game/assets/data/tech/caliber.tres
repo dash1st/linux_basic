@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TechNodeData" format=3]
+
+[ext_resource type="Script" path="res://src/tech/tech_node_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icon_big_ball.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"caliber"
+display_name = "구경"
+description = "레벨당 포탄 크기 +4px."
+icon = ExtResource("2")
+branch = 0
+tier = 0
+slot = 0
+order = 2
+max_level = 3
+cost = 1
+effect = 2
+amount = 4.0

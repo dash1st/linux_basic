@@ -1,0 +1,223 @@
+[gd_resource type="Resource" script_class="GameConfig" format=3]
+
+[ext_resource type="Script" path="res://src/config/game_config.gd" id="1"]
+[ext_resource type="Script" path="res://src/enemies/enemy_data.gd" id="2"]
+[ext_resource type="Resource" path="res://assets/data/enemies/slime.tres" id="3"]
+[ext_resource type="Resource" path="res://assets/data/enemies/goblin.tres" id="4"]
+[ext_resource type="Resource" path="res://assets/data/enemies/shield.tres" id="5"]
+[ext_resource type="Resource" path="res://assets/data/enemies/golem.tres" id="6"]
+[ext_resource type="Resource" path="res://assets/data/enemies/big_slime.tres" id="7"]
+[ext_resource type="Resource" path="res://assets/data/enemies/bat.tres" id="8"]
+[ext_resource type="Resource" path="res://assets/data/enemies/boss.tres" id="9"]
+[ext_resource type="Script" path="res://src/upgrades/upgrade_data.gd" id="10"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/repair.tres" id="16"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/sub_flamethrower.tres" id="56"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/sub_frost_crossbow.tres" id="57"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/sub_tesla_coil.tres" id="58"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/sub_ballista.tres" id="59"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/passive_wall_regen.tres" id="p_wall_regen"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/passive_critical.tres" id="p_critical"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/passive_exploit.tres" id="p_exploit"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/passive_execute.tres" id="p_execute"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/passive_cooldown.tres" id="p_cooldown"]
+[ext_resource type="Resource" path="res://assets/data/upgrades/passive_midas.tres" id="p_midas"]
+[ext_resource type="AudioStream" path="res://assets/audio/shot.wav" id="18"]
+[ext_resource type="AudioStream" path="res://assets/audio/bounce.wav" id="19"]
+[ext_resource type="AudioStream" path="res://assets/audio/hit.wav" id="20"]
+[ext_resource type="AudioStream" path="res://assets/audio/death.wav" id="21"]
+[ext_resource type="AudioStream" path="res://assets/audio/wall_damaged.wav" id="22"]
+[ext_resource type="AudioStream" path="res://assets/audio/wave_clear.wav" id="23"]
+[ext_resource type="AudioStream" path="res://assets/audio/card_pick.wav" id="24"]
+[ext_resource type="AudioStream" path="res://assets/audio/game_over.wav" id="25"]
+[ext_resource type="SpriteFrames" path="res://assets/vfx/poof/poof.frames.tres" id="26"]
+[ext_resource type="Resource" path="res://assets/data/enemies/imp.tres" id="27"]
+[ext_resource type="Resource" path="res://assets/data/enemies/wisp.tres" id="28"]
+[ext_resource type="Resource" path="res://assets/data/enemies/beetle.tres" id="29"]
+[ext_resource type="Resource" path="res://assets/data/enemies/ghost.tres" id="30"]
+[ext_resource type="Resource" path="res://assets/data/enemies/shaman.tres" id="31"]
+[ext_resource type="Resource" path="res://assets/data/enemies/skeleton_archer.tres" id="32"]
+[ext_resource type="Resource" path="res://assets/data/enemies/lich.tres" id="33"]
+[ext_resource type="Resource" path="res://assets/data/enemies/iron_giant.tres" id="34"]
+[ext_resource type="Script" path="res://src/stage/stage_theme.gd" id="35"]
+[ext_resource type="Resource" path="res://assets/data/themes/meadow.tres" id="36"]
+[ext_resource type="Resource" path="res://assets/data/themes/desert.tres" id="37"]
+[ext_resource type="Resource" path="res://assets/data/themes/snowfield.tres" id="38"]
+[ext_resource type="Resource" path="res://assets/data/themes/volcano.tres" id="39"]
+[ext_resource type="Resource" path="res://assets/data/themes/swamp.tres" id="40"]
+[ext_resource type="Script" path="res://src/stage/terrain_data.gd" id="41"]
+[ext_resource type="Resource" path="res://assets/data/terrain/boulder.tres" id="42"]
+[ext_resource type="Resource" path="res://assets/data/terrain/tree.tres" id="43"]
+[ext_resource type="Resource" path="res://assets/data/terrain/pine.tres" id="44"]
+[ext_resource type="Resource" path="res://assets/data/terrain/cactus.tres" id="45"]
+[ext_resource type="Resource" path="res://assets/data/terrain/dead_tree.tres" id="46"]
+[ext_resource type="Resource" path="res://assets/data/terrain/barrel.tres" id="47"]
+[ext_resource type="Resource" path="res://assets/data/terrain/crystal_fire.tres" id="48"]
+[ext_resource type="Resource" path="res://assets/data/terrain/crystal_frost.tres" id="49"]
+[ext_resource type="Resource" path="res://assets/data/terrain/crystal_shock.tres" id="50"]
+[ext_resource type="Resource" path="res://assets/data/terrain/water.tres" id="51"]
+[ext_resource type="Resource" path="res://assets/data/terrain/bog.tres" id="52"]
+[ext_resource type="Resource" path="res://assets/data/terrain/ice.tres" id="53"]
+[ext_resource type="Resource" path="res://assets/data/terrain/lava.tres" id="54"]
+[ext_resource type="SpriteFrames" path="res://assets/vfx/barrel_explosion/barrel_explosion.frames.tres" id="55"]
+
+[ext_resource type="Script" path="res://src/tech/tech_node_data.gd" id="t_script"]
+[ext_resource type="Resource" path="res://assets/data/tech/power.tres" id="t_power"]
+[ext_resource type="Resource" path="res://assets/data/tech/reload.tres" id="t_reload"]
+[ext_resource type="Resource" path="res://assets/data/tech/caliber.tres" id="t_caliber"]
+[ext_resource type="Resource" path="res://assets/data/tech/ricochet.tres" id="t_ricochet"]
+[ext_resource type="Resource" path="res://assets/data/tech/multishot.tres" id="t_multishot"]
+[ext_resource type="Resource" path="res://assets/data/tech/fire_shells.tres" id="t_fire_shells"]
+[ext_resource type="Resource" path="res://assets/data/tech/searing.tres" id="t_searing"]
+[ext_resource type="Resource" path="res://assets/data/tech/blast.tres" id="t_blast"]
+[ext_resource type="Resource" path="res://assets/data/tech/inferno.tres" id="t_inferno"]
+[ext_resource type="Resource" path="res://assets/data/tech/frost_shells.tres" id="t_frost_shells"]
+[ext_resource type="Resource" path="res://assets/data/tech/frostbite.tres" id="t_frostbite"]
+[ext_resource type="Resource" path="res://assets/data/tech/freeze.tres" id="t_freeze"]
+[ext_resource type="Resource" path="res://assets/data/tech/shatter.tres" id="t_shatter"]
+[ext_resource type="Resource" path="res://assets/data/tech/shock_shells.tres" id="t_shock_shells"]
+[ext_resource type="Resource" path="res://assets/data/tech/chain.tres" id="t_chain"]
+[ext_resource type="Resource" path="res://assets/data/tech/overcharge.tres" id="t_overcharge"]
+[ext_resource type="Resource" path="res://assets/data/tech/storm.tres" id="t_storm"]
+[ext_resource type="Resource" path="res://assets/data/tech/heavy_shells.tres" id="t_heavy_shells"]
+[ext_resource type="Resource" path="res://assets/data/tech/breaker.tres" id="t_breaker"]
+[ext_resource type="Resource" path="res://assets/data/tech/impact.tres" id="t_impact"]
+[ext_resource type="Resource" path="res://assets/data/tech/siege.tres" id="t_siege"]
+[ext_resource type="Script" path="res://src/skills/active_skill_data.gd" id="a_script"]
+[ext_resource type="Resource" path="res://assets/data/actives/meteor.tres" id="a_meteor"]
+[ext_resource type="Resource" path="res://assets/data/actives/bulwark.tres" id="a_bulwark"]
+[ext_resource type="Resource" path="res://assets/data/actives/blizzard.tres" id="a_blizzard"]
+[ext_resource type="Resource" path="res://assets/data/actives/thunder.tres" id="a_thunder"]
+[ext_resource type="Script" path="res://src/meta/armory_item_data.gd" id="arm_script"]
+[ext_resource type="Resource" path="res://assets/data/armory/wall_hp.tres" id="arm_wall_hp"]
+[ext_resource type="Resource" path="res://assets/data/armory/start_tp.tres" id="arm_start_tp"]
+[ext_resource type="Resource" path="res://assets/data/armory/base_power.tres" id="arm_base_power"]
+[ext_resource type="Resource" path="res://assets/data/armory/gold_gain.tres" id="arm_gold_gain"]
+[ext_resource type="Resource" path="res://assets/data/armory/unlock_tesla_coil.tres" id="arm_unlock_tesla_coil"]
+[ext_resource type="Resource" path="res://assets/data/armory/unlock_ballista.tres" id="arm_unlock_ballista"]
+[ext_resource type="Resource" path="res://assets/data/armory/unlock_blizzard.tres" id="arm_unlock_blizzard"]
+[ext_resource type="Resource" path="res://assets/data/armory/unlock_thunder.tres" id="arm_unlock_thunder"]
+[ext_resource type="Resource" path="res://assets/data/armory/unlock_execute.tres" id="arm_unlock_execute"]
+[ext_resource type="Resource" path="res://assets/data/armory/unlock_midas.tres" id="arm_unlock_midas"]
+
+[resource]
+script = ExtResource("1")
+field_size = Vector2(720, 1280)
+random_seed = 12345
+side_wall_width = 16.0
+cannon_position = Vector2(360, 1110)
+cannon_barrel_length = 70.0
+min_pull_distance = 60.0
+max_pull_distance = 280.0
+min_shot_speed = 500.0
+max_shot_speed = 1500.0
+shot_cooldown = 0.5
+aim_line_min_length = 120.0
+aim_line_max_length = 360.0
+balls_per_shot = 1
+multishot_spread_degrees = 8.0
+shot_cooldown_min = 0.15
+ball_radius = 14.0
+max_bounces = 3
+ball_radius_max = 40.0
+ball_damage = 10.0
+ball_element = 3
+weak_multiplier = 2.0
+resist_multiplier = 0.5
+hp_growth = 1.1
+boss_hp_growth = 1.07
+burn_tick_interval = 0.5
+burn_damage_per_tick = 2.0
+burn_duration = 3.0
+slow_strength = 0.4
+slow_duration = 2.0
+slow_max = 0.8
+status_tint_strength = 0.45
+hit_flash_time = 0.15
+hit_flash_brightness = 2.5
+enemy_types = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("27"), ExtResource("28"), ExtResource("29"), ExtResource("30"), ExtResource("31"), ExtResource("32")])
+boss_types = Array[ExtResource("2")]([ExtResource("9"), ExtResource("33"), ExtResource("34")])
+boss_wave_interval = 5
+boss_wave_escort_ratio = 0.5
+boss_escort_delay = 3.0
+opening_enemy_counts = PackedInt32Array(1, 3)
+opening_path_counts = PackedInt32Array(1, 2)
+wave_count_base = 1
+wave_count_growth = 1.7
+wave_count_max = 24
+wave_speed_growth = 0.05
+wave_speed_scale_max = 1.8
+spawn_interval = 1.4
+spawn_interval_decay = 0.05
+spawn_interval_min = 0.6
+wave_pause = 2.0
+spawn_margin = 20.0
+wall_line_y = 1000.0
+wall_max_health = 10
+game_over_restart_delay = 0.5
+upgrades = Array[ExtResource("10")]([ExtResource("16"), ExtResource("56"), ExtResource("57"), ExtResource("58"), ExtResource("59"), ExtResource("p_wall_regen"), ExtResource("p_critical"), ExtResource("p_exploit"), ExtResource("p_execute"), ExtResource("p_cooldown"), ExtResource("p_midas")])
+tech_nodes = Array[ExtResource("t_script")]([ExtResource("t_power"), ExtResource("t_reload"), ExtResource("t_caliber"), ExtResource("t_ricochet"), ExtResource("t_multishot"), ExtResource("t_fire_shells"), ExtResource("t_searing"), ExtResource("t_blast"), ExtResource("t_inferno"), ExtResource("t_frost_shells"), ExtResource("t_frostbite"), ExtResource("t_freeze"), ExtResource("t_shatter"), ExtResource("t_shock_shells"), ExtResource("t_chain"), ExtResource("t_overcharge"), ExtResource("t_storm"), ExtResource("t_heavy_shells"), ExtResource("t_breaker"), ExtResource("t_impact"), ExtResource("t_siege")])
+upgrade_choice_count = 3
+upgrade_pick_delay = 0.5
+max_passives = 4
+crit_multiplier = 2.0
+damage_number_crit_pixel_size = 8.0
+damage_number_crit_label_pixel_size = 4.0
+damage_number_crit_color = Color(0.9411765, 0.4862745, 0.17254902, 1)
+pixel_scale = 4.0
+stage_themes = Array[ExtResource("35")]([ExtResource("36"), ExtResource("37"), ExtResource("38"), ExtResource("39"), ExtResource("40")])
+stage_banner_time = 1.6
+stage_banner_fade_time = 0.5
+map_path_count_min = 2
+map_path_count_max = 4
+map_control_rows = 6
+map_path_wander = 130.0
+map_path_min_spacing = 110.0
+map_path_width = 60.0
+map_edge_margin = 12.0
+map_path_overscan = 140.0
+map_wall_clear_zone = 140.0
+map_cannon_clear_radius = 130.0
+map_path_samples_per_segment = 12
+map_generation_attempts = 24
+map_path_tile_pixels = 8
+map_ground_tile_pixels = 16
+map_decoration_margin = 24.0
+map_decoration_attempts = 8
+multi_kill_bonus = 50
+save_path = "user://sling_guard_save.json"
+shake_hit_strength = 6.0
+shake_hit_duration = 0.15
+shake_multi_kill_strength = 5.0
+shake_multi_kill_duration = 0.3
+shake_wall_strength = 10.0
+shake_wall_duration = 0.25
+shake_max_strength = 24.0
+puff_particle_count = 10
+puff_speed_min = 120.0
+puff_speed_max = 340.0
+puff_lifetime = 0.4
+puff_drag = 4.0
+puff_pixel_size = 3.0
+combo_label_lifetime = 0.8
+combo_label_rise_speed = 90.0
+combo_label_pixel_size = 8.0
+damage_number_lifetime = 0.7
+damage_number_rise_speed = 80.0
+damage_number_spread = 16.0
+damage_number_offset_y = 4.0
+damage_number_pixel_size = 5.0
+damage_number_weak_pixel_size = 7.0
+damage_number_resist_pixel_size = 4.0
+death_vfx = ExtResource("26")
+death_vfx_scale = 2.0
+death_vfx_offset = Vector2(0, 24)
+sfx_streams = Dictionary[StringName, AudioStream]({&"shot": ExtResource("18"), &"bounce": ExtResource("19"), &"hit": ExtResource("20"), &"death": ExtResource("21"), &"wall_damaged": ExtResource("22"), &"wave_clear": ExtResource("23"), &"card_pick": ExtResource("24"), &"game_over": ExtResource("25")})
+sfx_volume_db = Dictionary[StringName, float]({&"shot": -6.0, &"bounce": -10.0, &"hit": -8.0, &"death": -6.0, &"wall_damaged": -4.0, &"wave_clear": -6.0, &"card_pick": -8.0, &"game_over": -4.0})
+sfx_player_count = 8
+terrain_types = Array[ExtResource("41")]([ExtResource("42"), ExtResource("43"), ExtResource("44"), ExtResource("45"), ExtResource("46"), ExtResource("47"), ExtResource("48"), ExtResource("49"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("54")])
+explosion_vfx = ExtResource("55")
+active_skills = Array[ExtResource("a_script")]([ExtResource("a_meteor"), ExtResource("a_bulwark"), ExtResource("a_blizzard"), ExtResource("a_thunder")])
+active_loadout = Array[ExtResource("a_script")]([ExtResource("a_meteor"), ExtResource("a_bulwark")])
+loadout_size = 2
+armory_items = Array[ExtResource("arm_script")]([ExtResource("arm_wall_hp"), ExtResource("arm_start_tp"), ExtResource("arm_base_power"), ExtResource("arm_gold_gain"), ExtResource("arm_unlock_tesla_coil"), ExtResource("arm_unlock_ballista"), ExtResource("arm_unlock_blizzard"), ExtResource("arm_unlock_thunder"), ExtResource("arm_unlock_execute"), ExtResource("arm_unlock_midas")])
+coin_fly_time = 0.5

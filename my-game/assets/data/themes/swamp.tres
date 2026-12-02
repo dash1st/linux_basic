@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="StageTheme" format=3]
+
+[ext_resource type="Script" path="res://src/stage/stage_theme.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/swamp_plain.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/swamp_a.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/swamp_b.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/path_mud_a.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/path_mud_b.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/reeds.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/lily_pad.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/sprites/swamp_mushroom.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/sprites/swamp_twig.png" id="10"]
+
+[resource]
+script = ExtResource("1")
+id = &"swamp"
+display_name = "늪"
+ground_textures = Array[Texture2D]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+path_textures = Array[Texture2D]([ExtResource("5"), ExtResource("6")])
+decoration_textures = Array[Texture2D]([ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")])
+decoration_count = 28
+monster_weight_multipliers = Dictionary[StringName, float]({&"ghost": 2.0, &"shaman": 2.0, &"slime": 2.0})
+weakness_weight_multipliers = PackedFloat32Array(1.0, 1.0, 1.0, 1.0)
+element_damage_multipliers = PackedFloat32Array(1.0, 1.0, 1.0, 1.0)
+frost_slow_duration_multiplier = 1.0
+shock_chain_range_multiplier = 2.0
+terrain_weights = Dictionary[StringName, float]({&"boulder": 1.5, &"tree": 2.0, &"bog": 4.0, &"barrel": 1.0, &"crystal_fire": 0.6, &"crystal_frost": 0.6, &"crystal_shock": 0.6})

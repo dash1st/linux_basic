@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="StageTheme" format=3]
+
+[ext_resource type="Script" path="res://src/stage/stage_theme.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/basalt_plain.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/basalt_a.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/basalt_b.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/path_ash_a.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/path_ash_b.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/lava_crack.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ember_stone.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/sprites/dead_stump.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/sprites/smoke_vent.png" id="10"]
+
+[resource]
+script = ExtResource("1")
+id = &"volcano"
+display_name = "화산"
+ground_textures = Array[Texture2D]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+path_textures = Array[Texture2D]([ExtResource("5"), ExtResource("6")])
+decoration_textures = Array[Texture2D]([ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")])
+decoration_count = 28
+monster_weight_multipliers = Dictionary[StringName, float]({&"imp": 2.5, &"golem": 2.0})
+weakness_weight_multipliers = PackedFloat32Array(0.4, 1.0, 1.0, 1.0)
+element_damage_multipliers = PackedFloat32Array(1.0, 1.2, 1.0, 1.0)
+frost_slow_duration_multiplier = 1.0
+shock_chain_range_multiplier = 1.0
+terrain_weights = Dictionary[StringName, float]({&"boulder": 3.0, &"dead_tree": 2.0, &"lava": 3.0, &"barrel": 2.0, &"crystal_fire": 0.6, &"crystal_frost": 0.6, &"crystal_shock": 0.6})

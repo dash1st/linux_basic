@@ -1,0 +1,754 @@
+# Asset provenance: where every file under assets/ came from.
+# Generated sprites are self-made: rebuild with python tools/sprites/make_sprites.py
+sprites:
+  - file: assets/sprites/battlement.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/cannon_barrel.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/cannon_base.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/cannon_hub.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/cannonball.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/courtyard_floor.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/dirt_path.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/flower_red.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/flower_white.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/grass_a.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/grass_b.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/grass_plain.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/heart_empty.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/heart_full.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/panel.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/rock.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/slime_0.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/slime_1.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/tuft.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/wall_side_left.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/wall_side_right.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/goblin_0.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/goblin_1.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/shield_0.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/shield_1.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/golem_0.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/golem_1.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/big_slime_0.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/big_slime_1.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/small_slime_0.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/small_slime_1.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/bat_0.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/bat_1.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/boss_0.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/boss_1.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/imp_0.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/imp_1.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/wisp_0.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/wisp_1.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/beetle_0.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/beetle_1.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/ghost_0.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/ghost_1.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/shaman_0.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/shaman_1.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/archer_0.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/archer_1.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/arrow.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/lich_0.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/lich_1.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/giant_0.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/giant_1.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/icon_big_ball.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/icon_bounce.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/icon_fast_reload.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/icon_double_shot.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/icon_power.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/icon_repair.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/turret_flamer.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/turret_flamer_fire.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/turret_crossbow.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/turret_crossbow_fire.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/turret_tesla.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/turret_tesla_fire.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/turret_ballista.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/turret_ballista_fire.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/pedestal.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/frost_bolt.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/ballista_bolt.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/flame_0.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/flame_1.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/icon_flamer.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/icon_crossbow.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/icon_tesla.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/icon_ballista.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/icon_max_wall.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/speaker_on.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/speaker_off.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+
+  - file: assets/sprites/path_dirt_a.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/path_dirt_b.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/sand_plain.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/sand_a.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/sand_b.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/path_sand_a.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/path_sand_b.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/dry_bush.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/bones.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/desert_stone.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/dune.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/snow_plain.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/snow_a.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/snow_b.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/path_snow_a.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/path_snow_b.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/snow_rock.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/ice_shard.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/snow_pine.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/snow_tuft.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/basalt_plain.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/basalt_a.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/basalt_b.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/path_ash_a.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/path_ash_b.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/lava_crack.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/ember_stone.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/dead_stump.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/smoke_vent.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/swamp_plain.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/swamp_a.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/swamp_b.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/path_mud_a.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/path_mud_b.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/reeds.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/lily_pad.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/swamp_mushroom.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/swamp_twig.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/boulder.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/boulder_sand.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/boulder_snow.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/boulder_basalt.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/boulder_moss.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/tree.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/pine.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/cactus.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/dead_tree.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/barrel.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/crystal_frost.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/crystal_fire.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/crystal_shock.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/water_0.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/water_1.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/bog_0.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/bog_1.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/ice_0.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/ice_1.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/lava_0.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/lava_1.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/tech_fire_shells.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/tech_searing.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/tech_blast.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/tech_inferno.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/tech_frost_shells.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/tech_frostbite.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/tech_freeze.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/tech_shatter.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/tech_shock_shells.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/tech_chain.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/tech_overcharge.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/tech_storm.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/tech_heavy_shells.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/tech_breaker.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/tech_impact.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/tech_siege.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/passive_wall_regen.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/passive_critical.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/passive_exploit.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/passive_execute.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/passive_cooldown.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/passive_midas.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/active_meteor.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/active_bulwark.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/active_blizzard.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/active_thunder.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/skill_button.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/badge_lock.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/badge_cross.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/coin.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/armory_tp.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/armory_gold.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/badge_check.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+  - file: assets/sprites/badge_plus.png
+    source: self-made
+    generator: tools/sprites/make_sprites.py
+    license: project-owned
+# Generated 8-bit sound effects are self-made: rebuild with python tools/audio/make_sfx.py
+audio:
+  - file: assets/audio/shot.wav
+    source: self-made
+    generator: tools/audio/make_sfx.py
+    license: project-owned
+  - file: assets/audio/bounce.wav
+    source: self-made
+    generator: tools/audio/make_sfx.py
+    license: project-owned
+  - file: assets/audio/hit.wav
+    source: self-made
+    generator: tools/audio/make_sfx.py
+    license: project-owned
+  - file: assets/audio/death.wav
+    source: self-made
+    generator: tools/audio/make_sfx.py
+    license: project-owned
+  - file: assets/audio/wall_damaged.wav
+    source: self-made
+    generator: tools/audio/make_sfx.py
+    license: project-owned
+  - file: assets/audio/wave_clear.wav
+    source: self-made
+    generator: tools/audio/make_sfx.py
+    license: project-owned
+  - file: assets/audio/card_pick.wav
+    source: self-made
+    generator: tools/audio/make_sfx.py
+    license: project-owned
+  - file: assets/audio/game_over.wav
+    source: self-made
+    generator: tools/audio/make_sfx.py
+    license: project-owned
+
+vfx:
+  - file: assets/vfx/poof/poof.png
+    source: pixelfx spawn/poof, rendered by tools/pixelfx-export.sh from the pinned vendor copy tools/pixelfx (commit 5294518)
+    license: MIT (pixelfx, Copyright (c) 2026 Patch; Copyright (c) 2026 Hugo Duprez) — see THIRD_PARTY_NOTICES.md
+    placeholder: false
+  - file: assets/vfx/barrel_explosion/barrel_explosion.png
+    source: pixelfx explosions/barrel-explosion, rendered by tools/pixelfx-export.sh from the pinned vendor copy tools/pixelfx (commit 5294518)
+    license: MIT (pixelfx, Copyright (c) 2026 Patch; Copyright (c) 2026 Hugo Duprez) — see THIRD_PARTY_NOTICES.md
+    placeholder: false
+  - file: assets/vfx/meteor/meteor.png
+    source: pixelfx fire/meteor, rendered by tools/pixelfx-export.sh from the pinned vendor copy tools/pixelfx (commit 5294518)
+    license: MIT (pixelfx, Copyright (c) 2026 Patch; Copyright (c) 2026 Hugo Duprez) — see THIRD_PARTY_NOTICES.md
+    placeholder: false
+  - file: assets/vfx/frost_nova/frost_nova.png
+    source: pixelfx ice/frost-nova, rendered by tools/pixelfx-export.sh from the pinned vendor copy tools/pixelfx (commit 5294518)
+    license: MIT (pixelfx, Copyright (c) 2026 Patch; Copyright (c) 2026 Hugo Duprez) — see THIRD_PARTY_NOTICES.md
+    placeholder: false
+  - file: assets/vfx/lightning_strike/lightning_strike.png
+    source: pixelfx lightning/lightning-strike, rendered by tools/pixelfx-export.sh from the pinned vendor copy tools/pixelfx (commit 5294518)
+    license: MIT (pixelfx, Copyright (c) 2026 Patch; Copyright (c) 2026 Hugo Duprez) — see THIRD_PARTY_NOTICES.md
+    placeholder: false
+fonts:
+  - file: assets/fonts/galmuri/Galmuri11.ttf
+    source: https://github.com/quiple/galmuri/releases/download/v2.40.4/Galmuri-v2.40.4.zip
+    author: Lee Minseo (quiple)
+    version: v2.40.4
+    license: OFL-1.1
+    license_file: assets/fonts/galmuri/OFL.txt
+  - file: assets/fonts/galmuri/OFL.txt
+    source: https://github.com/quiple/galmuri/releases/download/v2.40.4/Galmuri-v2.40.4.zip (LICENSE.txt)
+    license: OFL-1.1

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/lich_0.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/lich_1.png" id="3"]
+[ext_resource type="Resource" path="res://assets/data/enemies/skeleton_archer.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"lich"
+frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
+frame_time = 0.45
+first_wave = 10
+weight = 0.0
+speed = 22.0
+base_hp = 160.0
+weaknesses = Array[int]([0])
+resistances = Array[int]([1, 3])
+hp_bar_always = true
+hp_bar_width = 28.0
+damage = 5
+radius = 60.0
+points = 800
+gold = 50
+summon_type = ExtResource("4")
+summon_count = 2
+summon_interval = 6.0
+summon_spacing = 110.0
+puff_colors = PackedColorArray(0.227, 0.251, 0.345, 1, 0.957, 0.957, 0.957, 1, 0.627, 0.902, 1.0, 1, 1.0, 0.839, 0.431, 1)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://src/upgrades/upgrade_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icon_crossbow.png" id="2"]
+[ext_resource type="Resource" path="res://assets/data/sub_weapons/frost_crossbow.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"sub_frost_crossbow"
+display_name = "냉기 석궁"
+description = "냉기 볼트가 적을 느리게 함."
+icon = ExtResource("2")
+category = 1
+sub_weapon = ExtResource("3")

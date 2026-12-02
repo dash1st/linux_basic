@@ -1,0 +1,1114 @@
+class_name Main
+extends Node2D
+## Composition root: loads the config, turns pointer input into cannon aim/release,
+## spawns cannonballs, starts the wave spawner, resolves ball-vs-enemy hits (shield
+## deflection, multi-HP, splitting) and enemy-vs-wall contact, runs game over and
+## restart, shows the upgrade cards after each cleared wave (owning the run's
+## RunStats and injecting it), keeps the score and best score (Score + SaveData),
+## plays the juice (screen shake, death puffs, multi-kill labels, sound effects
+## through the injected Sfx pool, mute toggle) and draws the pixel-art field.
+## Mouse input arrives as touch events (project setting emulate_touch_from_mouse),
+## so a single InputEventScreenTouch/ScreenDrag path handles both.
+## Implements: design/game-brief.md (Controls, First minute, Look and references,
+## Goal & fail state, Challenge), story-001-pull-and-shoot, story-002-wall-hp-game-over,
+## story-003-lane-waves, story-004-enemy-types, story-005-upgrade-cards,
+## story-006-score-high-score, story-007-juice, story-008-elements-and-hp (elemental
+## damage, kills at HP 0 incl. burn kills, floating damage numbers), story-009-new-monsters-bosses
+## (phased enemies ignore balls, ice wisps freeze the cannon, shaman heal pulses,
+## archer arrows damage the wall, lich summons), story-010-random-map-themes (a run is
+## a chain of stages: each boss wave, after its card pick, ends the stage and the next
+## one gets a new themed map from StageSequence; design/combat-v2.md §3),
+## story-011-terrain-features (balls vs boulders/trees/barrels/crystals, monsters vs
+## water/ice/lava patches, SHOCK chains through water; drawn by a TerrainView),
+## story-012-cannon-tech-tree (tech points per cleared wave, the TECH screen after
+## the card pick, and the tech riders on ball hits: burn, splash, fire patches,
+## slow, freeze, shatter, chain arcs, stun, storm bounce arcs, Breaker, knockback,
+## Siege; design/combat-v2.md §4), story-013-sub-weapons-cards (capped cards drawn against a
+## CardContext: EQUIP / level-up sub-weapon cards and REPAIR only when damaged; the
+## sub-weapon turrets on the wall slots and their cone, bolt, arc and piercing attacks;
+## design/combat-v2.md §5), story-014-passives (PASSIVE cards, critical rolls on cannon and
+## sub-weapon hits, EXPLOIT/EXECUTE through Enemy.bind_passives, the wall regen freezing
+## with the field, the HUD passive row), story-015-active-skills (the skill bar: Meteor
+## targeting and blast, Bulwark wall shield, Blizzard slow, Thunder strikes on the
+## highest-HP monsters; cooldowns pause with the field; design/combat-v2.md §6),
+## story-016-gold-armory (gold per kill + coin, banking at game over, armory bonuses,
+## unlock-filtered cards and the chosen loadout via setup(); RETRY / ARMORY).
+
+## Emitted once when the wall falls, after the best score and the run's gold were banked and saved.
+## The game-over screen subscribes to it.
+signal game_ended(waves_survived: int, score: int, best_score: int, is_new_best: bool, gold: int)
+## The game-over RETRY button was tapped (the App starts a fresh run).
+signal retry_requested
+## The game-over ARMORY button was tapped (the App shows the armory).
+signal armory_requested
+
+const CONFIG: GameConfig = preload("res://assets/data/game_config.tres")
+const CANNONBALL_SCENE: PackedScene = preload("res://src/projectile/cannonball.tscn")
+const HIT_EFFECT_SCENE: PackedScene = preload("res://src/fx/hit_effect.tscn")
+const COMBO_LABEL_SCENE: PackedScene = preload("res://src/fx/combo_label.tscn")
+const WALL_LEFT_TEXTURE: Texture2D = preload("res://assets/sprites/wall_side_left.png")
+const WALL_RIGHT_TEXTURE: Texture2D = preload("res://assets/sprites/wall_side_right.png")
+## Entry scene, opened by ARMORY when Main runs on its own (no App listening).
+const APP_SCENE_PATH := "res://src/game/app.tscn"
+
+const NO_TOUCH := -1
+const NO_SLOT := SkillBar.NO_SLOT
+
+## Debug: wave the run starts at (1 for a normal run). Set before the node enters the tree.
+@export var start_wave: int = 1
+## Debug: run seed used instead of GameConfig.random_seed when non-zero.
+@export var debug_seed: int = 0
+## Debug: theme id (e.g. &"desert") used for every stage instead of the shuffled order.
+@export var debug_theme: StringName = &""
+
+## Waves cleared so far, shown on the game-over screen.
+var waves_survived: int = 0
+
+## Wave and card RNG, seeded with the run seed.
+var _rng := RandomNumberGenerator.new()
+## The run's stages: seed, shuffled themes, current theme and map.
+var _stages: StageSequence
+## True between a boss wave's clear and the start of the next stage.
+var _stage_ending: bool = false
+var _touch_index: int = NO_TOUCH
+var _touch_start: Vector2 = Vector2.ZERO
+var _is_game_over: bool = false
+## True while the upgrade cards or the TECH screen are up (field frozen, cannon input ignored).
+var _is_picking: bool = false
+## Upgradable values for this run; recreated by the restart's scene reload.
+var _run_stats: RunStats = RunStats.new(CONFIG)
+## This run's tech tree (TP, levels); recreated by the restart's scene reload.
+var _tech_tree: TechTree = TechTree.new(CONFIG.tech_nodes)
+## Freeze/stun chance rolls, seeded from the run seed apart from the wave/card RNG.
+var _proc_rng := RandomNumberGenerator.new()
+## Sub-weapon slots and levels for this run; recreated by the restart's scene reload.
+var _loadout: SubWeaponLoadout = SubWeaponLoadout.new(CONFIG.turret_slot_positions.size())
+## Card levels and availability for the draw (reads _loadout).
+var _card_context: CardContext = CardContext.new(_loadout, _run_stats, CONFIG.max_passives)
+## Sub-weapon turrets on the wall slots (created in _ready, frozen with the field).
+var _turrets := Node2D.new()
+## Sub-weapon bolts in flight (created in _ready, frozen with the field).
+var _sub_bolts := Node2D.new()
+## Inferno fire patches on the ground (under monsters; created in _ready).
+var _fire_patches := Node2D.new()
+## The save (best score, mute, gold, armory): the App's, or loaded here when Main runs alone.
+var _save_data: SaveData = SaveData.new(CONFIG.save_path)
+## Armory progress: run bonuses, unlocks, loadout and the bank for this run's gold.
+var _meta: MetaProgress
+## This run's score; recreated by the restart's scene reload.
+var _score: Score
+## Randomness for purely visual effects, kept apart from the seeded field/wave RNG.
+var _fx_rng := RandomNumberGenerator.new()
+## Draws the current stage's terrain under the monsters (created in _ready).
+var _terrain_view := TerrainView.new()
+## Skill bar slots, cooldowns and falling strikes (created in _ready, frozen with the field).
+var _skills := ActiveSkills.new()
+## Slot of the targeted skill waiting for its field tap (NO_SLOT = none).
+var _targeting_slot: int = NO_SLOT
+
+@onready var _cannon: Cannon = $Cannon
+@onready var _enemies: Node2D = $Enemies
+@onready var _projectiles: Node2D = $Projectiles
+@onready var _enemy_shots: Node2D = $EnemyShots
+@onready var _wave_spawner: WaveSpawner = $WaveSpawner
+@onready var _wall: Wall = $Wall
+@onready var _hud: Hud = $Hud
+@onready var _skill_bar: SkillBar = $SkillBar
+@onready var _game_over_screen: GameOverScreen = $GameOver
+@onready var _upgrade_picker: UpgradePicker = $UpgradePicker
+@onready var _tech_screen: TechScreen = $TechScreen
+@onready var _effects: Node2D = $Effects
+@onready var _shake: ScreenShake = $ScreenShake
+@onready var _sfx: Sfx = $Sfx
+
+
+## Injects the armory progress and the save it is stored in. Call before Main
+## enters the tree; without it (Main run on its own) _ready loads both from
+## GameConfig.save_path.
+func setup(meta: MetaProgress, save_data: SaveData) -> void:
+	_meta = meta
+	_save_data = save_data
+
+
+func _ready() -> void:
+	if _meta == null:
+		_save_data.load_from_disk()
+		_meta = MetaProgress.from_config(CONFIG)
+		_meta.load_from(_save_data)
+	# Armory bonuses: start wall HP and base power (RunStats), start TP, unlocks, loadout.
+	_run_stats.set_armory_bonuses(_meta.wall_hp_bonus(), _meta.damage_bonus())
+	_tech_tree.add_points(_meta.start_tech_points())
+	_card_context.locked_ids = _meta.locked_ids()
+	# The run seed is captured once; waves/cards use it directly, maps and the
+	# theme order use derived sub-seeds (StageSequence).
+	var run_seed: int = StageSequence.resolve_run_seed(
+		debug_seed if debug_seed != 0 else CONFIG.random_seed)
+	_rng.seed = run_seed
+	_proc_rng.seed = hash(run_seed)
+	var forced_theme: StageTheme = null
+	for theme: StageTheme in CONFIG.stage_themes:
+		if theme != null and theme.id == debug_theme:
+			forced_theme = theme
+	_stages = StageSequence.new(CONFIG, run_seed, forced_theme)
+	_fx_rng.randomize()
+	_terrain_view.name = &"TerrainView"
+	_terrain_view.setup(CONFIG)
+	add_child(_terrain_view)
+	# First child: drawn after the map (Main's own _draw) and before monsters and balls.
+	move_child(_terrain_view, 0)
+	_fire_patches.name = &"FirePatches"
+	add_child(_fire_patches)
+	move_child(_fire_patches, 1)
+	# Turrets and their bolts: over the wall and monsters, under the effects.
+	_turrets.name = &"Turrets"
+	add_child(_turrets)
+	move_child(_turrets, _effects.get_index())
+	_sub_bolts.name = &"SubBolts"
+	add_child(_sub_bolts)
+	move_child(_sub_bolts, _effects.get_index())
+	# Strike rings: under the effects so the blast covers them.
+	_skills.name = &"ActiveSkills"
+	_skills.setup(_meta.loadout())
+	_skills.strike_landed.connect(_on_skill_strike_landed)
+	add_child(_skills)
+	move_child(_skills, _effects.get_index())
+	_skill_bar.bind_skills(_skills.slots)
+	_skill_bar.skill_pressed.connect(_on_skill_pressed)
+	_score = Score.new(CONFIG, _save_data.best_score)
+	_hud.bind_score(_score)
+	_hud.bind_gold(_score)
+	_hud.set_muted(_save_data.muted)
+	_hud.mute_toggled.connect(_on_mute_toggled)
+	_sfx.setup(CONFIG, _save_data.muted)
+	_shake.setup(CONFIG)
+	_hud.bind_wall(_wall)
+	_hud.bind_passives(_run_stats)
+	_wall.wall_destroyed.connect(_on_wall_destroyed)
+	game_ended.connect(_game_over_screen.show_result)
+	_game_over_screen.input_delay = CONFIG.game_over_restart_delay
+	_game_over_screen.retry_pressed.connect(_on_retry_pressed)
+	_game_over_screen.armory_pressed.connect(_on_armory_pressed)
+	_upgrade_picker.upgrade_chosen.connect(_on_upgrade_chosen)
+	_run_stats.rebuild(_tech_tree)
+	_tech_screen.setup(CONFIG, _tech_tree)
+	_tech_screen.buy_requested.connect(_on_tech_buy_requested)
+	_tech_screen.closed.connect(_on_tech_closed)
+	_wall.setup(CONFIG, _run_stats)
+	_cannon.setup(CONFIG, _run_stats)
+	_cannon.shot_fired.connect(_on_cannon_shot_fired)
+	_hud.bind_waves(_wave_spawner)
+	_wave_spawner.wave_cleared.connect(_on_wave_cleared)
+	_wave_spawner.enemy_spawned.connect(_on_enemy_spawned)
+	_wave_spawner.setup(CONFIG, _rng, _enemies)
+	_begin_stage(StageSequence.stage_for_wave(start_wave, CONFIG))
+	_wave_spawner.start(start_wave)
+
+
+## Run seed of this run (debug and capture output).
+func get_run_seed() -> int:
+	return _stages.run_seed
+
+
+## This run's tech tree (debug and capture output).
+func get_tech_tree() -> TechTree:
+	return _tech_tree
+
+
+## This run's derived cannon stats (debug and capture output).
+func get_run_stats() -> RunStats:
+	return _run_stats
+
+
+## Card state of this run: card levels and the sub-weapon loadout (read-only use).
+func get_card_context() -> CardContext:
+	return _card_context
+
+
+## Stage sequence of this run: current stage number, theme and map (read-only use).
+func get_stages() -> StageSequence:
+	return _stages
+
+
+## Makes [param stage] current: new themed map for the spawner and the field
+## drawing, and the stage banner.
+func _begin_stage(stage: int) -> void:
+	_stages.begin_stage(stage)
+	_wave_spawner.set_stage(_stages.layout, _stages.theme)
+	_terrain_view.show_field(_stages.terrain, _stages.theme)
+	var theme_name: String = _stages.theme.display_name if _stages.theme != null else ""
+	_hud.show_stage(stage, theme_name, CONFIG.stage_banner_time, CONFIG.stage_banner_fade_time)
+	queue_redraw()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _is_game_over:
+		# Firing is ignored; the game-over RETRY / ARMORY buttons take the taps.
+		return
+	if _is_picking:
+		# The cards are Buttons and take their own taps; the cannon ignores input.
+		return
+	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed \
+			and _skill_bar.covers((event as InputEventScreenTouch).position):
+		# A skill button tap (or its emulated twin): the SkillBar handles it, never an aim.
+		return
+	if _targeting_slot != NO_SLOT:
+		# A targeted skill waits for its tap: the tap casts it (or cancels it outside the field).
+		if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+			_on_target_tapped((event as InputEventScreenTouch).position)
+		return
+	if event is InputEventScreenTouch:
+		var touch: InputEventScreenTouch = event
+		if touch.pressed:
+			# A fresh press is authoritative: a stale touch (lost release) is dropped.
+			if _touch_index != NO_TOUCH:
+				_cannon.cancel_aim()
+			_touch_index = touch.index
+			_touch_start = touch.position
+		elif touch.index == _touch_index:
+			_touch_index = NO_TOUCH
+			if touch.canceled:
+				_cannon.cancel_aim()
+			else:
+				_cannon.release()
+	elif event is InputEventScreenDrag:
+		var drag: InputEventScreenDrag = event
+		if drag.index == _touch_index:
+			_cannon.aim(_touch_start - drag.position)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_touch_index = NO_TOUCH
+		if _cannon != null:
+			_cannon.cancel_aim()
+
+
+func _process(delta: float) -> void:
+	if _is_game_over:
+		return
+	_update_enemy_ground()
+	_resolve_terrain_hits()
+	_resolve_fire_patches()
+	_resolve_hits()
+	_resolve_bolt_hits()
+	_resolve_status_deaths()
+	_resolve_wall_contacts()
+
+
+## Swept ball-vs-enemy test. A ball damages each enemy at most once; a shield
+## that faces the ball deflects it; a killed enemy may split into smaller ones.
+func _resolve_hits() -> void:
+	for ball_node: Node in _projectiles.get_children():
+		var ball: Cannonball = ball_node
+		if ball.is_queued_for_deletion():
+			continue
+		for enemy_node: Node in _enemies.get_children():
+			var enemy: Enemy = enemy_node
+			if enemy.is_queued_for_deletion() or enemy.is_dead() or ball.has_hit(enemy) \
+					or enemy.is_phased():
+				continue
+			# Swept test: closest point of the ball's last move segment to the enemy.
+			var closest: Vector2 = Geometry2D.get_closest_point_to_segment(
+				enemy.position, ball.previous_position, ball.position)
+			if closest.distance_to(enemy.position) > ball.radius + enemy.radius:
+				continue
+			ball.mark_hit(enemy)
+			if enemy.blocks_ball(ball.get_velocity()):
+				ball.deflect_from(enemy.position, ball.radius + enemy.radius)
+				_sfx.play(Sfx.BOUNCE)
+				continue
+			_hit_enemy(ball, enemy)
+
+
+## One ball hit on [param enemy] (already marked hit, not shield-blocked): damage
+## with the tech multipliers (Siege, Shatter) and Breaker, the SHOCK water chain,
+## then the tech riders (statuses, knockback, splash, chain arcs) and the kill.
+func _hit_enemy(ball: Cannonball, enemy: Enemy) -> void:
+	var stats: RunStats = ball.stats
+	# Marked here too so arcs and splash never pick the struck enemy itself.
+	ball.mark_hit(enemy)
+	var amount: float = ball.damage
+	if enemy.health > enemy.max_health * stats.siege_threshold:
+		amount *= stats.siege_multiplier
+	if enemy.status.has(StatusEffects.Kind.SLOW) or enemy.status.has(StatusEffects.Kind.FREEZE):
+		amount *= stats.shatter_multiplier
+	var ignore_resist: bool = stats.ignore_physical_resist and ball.element == Element.Type.PHYSICAL
+	var critical: bool = _roll_critical()
+	if critical:
+		amount *= CONFIG.crit_multiplier
+	enemy.apply_damage(amount, ball.element, ignore_resist, critical)
+	if ball.element == Element.Type.SHOCK:
+		chain_shock(enemy, ball.damage, ball)
+	if not enemy.is_dead():
+		_apply_hit_statuses(stats, enemy)
+		enemy.knock_back(stats.knockback)
+	if stats.splash_radius > 0.0:
+		_splash(enemy, ball, ball.damage * stats.splash_ratio, stats.splash_radius)
+	if stats.chain_count > 0:
+		arc_shock(enemy.position, stats.chain_count, stats.chain_reach,
+			ball.damage * stats.chain_ratio, ball, true)
+	if enemy.is_dead():
+		_kill_enemy(enemy, ball)
+	else:
+		_sfx.play(Sfx.HIT)
+		_shake.add_shake(CONFIG.shake_hit_strength, CONFIG.shake_hit_duration)
+
+
+## Tech statuses of one hit on [param enemy]: burn (Searing), slow (Frostbite),
+## freeze (Freeze) and stun (Overcharge) chance rolls.
+func _apply_hit_statuses(stats: RunStats, enemy: Enemy) -> void:
+	if stats.burn_duration > 0.0:
+		enemy.apply_status(StatusEffects.Kind.BURN, stats.burn_potency, stats.burn_duration)
+	if stats.slow_duration > 0.0:
+		enemy.apply_status(StatusEffects.Kind.SLOW, stats.slow_potency, stats.slow_duration)
+	if stats.freeze_chance > 0.0 and _proc_rng.randf() < stats.freeze_chance:
+		enemy.apply_status(StatusEffects.Kind.FREEZE, stats.freeze_chance, stats.freeze_duration)
+	if stats.stun_chance > 0.0 and _proc_rng.randf() < stats.stun_chance:
+		enemy.apply_status(StatusEffects.Kind.STUN, stats.stun_chance, stats.stun_duration)
+
+
+## Blast: [param amount] FIRE damage (after matchups) to every other living,
+## unphased enemy whose edge is within [param reach] px of [param target], with
+## a small explosion. Kills count for [param ball]. Returns how many it hit.
+func _splash(target: Enemy, ball: Cannonball, amount: float, reach: float) -> int:
+	_spawn_explosion(target.position, CONFIG.tech_splash_vfx_scale)
+	var hits: int = 0
+	for enemy_node: Node in _enemies.get_children():
+		var enemy: Enemy = enemy_node
+		if enemy == target or enemy.is_queued_for_deletion() or enemy.is_dead() or enemy.is_phased() \
+				or enemy.position.distance_to(target.position) > reach + enemy.radius:
+			continue
+		enemy.apply_damage(amount, Element.Type.FIRE)
+		hits += 1
+		if enemy.is_dead():
+			_kill_enemy(enemy, ball)
+	return hits
+
+
+## SHOCK arcs from [param origin] to the [param count] nearest living, unphased
+## enemies within [param reach] px of their edge (each takes [param amount] SHOCK
+## damage after matchups, with a visible arc). [param source_ball] (may be null)
+## gets the kills and its already-hit enemies are skipped; with [param mark_targets]
+## the arced enemies count as hit by it. [param skip] (may be null) is never arced to.
+## Used by Chain (from the struck enemy, which the ball already marked), Storm (from
+## a bounce) and the tesla coil (from its target, skipped). Returns how many it reached.
+func arc_shock(origin: Vector2, count: int, reach: float, amount: float,
+		source_ball: Cannonball, mark_targets: bool, skip: Enemy = null) -> int:
+	var candidates: Array[Enemy] = []
+	for enemy_node: Node in _enemies.get_children():
+		var enemy: Enemy = enemy_node
+		if enemy == skip or enemy.is_queued_for_deletion() or enemy.is_dead() or enemy.is_phased() \
+				or enemy.position.distance_to(origin) > reach + enemy.radius:
+			continue
+		if source_ball != null and source_ball.has_hit(enemy):
+			continue
+		candidates.append(enemy)
+	candidates.sort_custom(func(a: Enemy, b: Enemy) -> bool:
+		return a.position.distance_squared_to(origin) < b.position.distance_squared_to(origin))
+	var reached: int = mini(count, candidates.size())
+	for i: int in reached:
+		var enemy: Enemy = candidates[i]
+		if source_ball != null and mark_targets:
+			source_ball.mark_hit(enemy)
+		var arc := ArcEffect.new()
+		arc.setup(CONFIG, origin, enemy.position, _fx_rng)
+		_effects.add_child(arc)
+		enemy.apply_damage(amount, Element.Type.SHOCK)
+		if enemy.is_dead():
+			_kill_enemy(enemy, source_ball)
+	return reached
+
+
+## Storm: a bounce of [param ball] arcs to the nearest enemy within the chain reach.
+func _on_ball_bounced(ball: Cannonball) -> void:
+	var stats: RunStats = ball.stats
+	if stats.bounce_arc and not ball.is_queued_for_deletion():
+		arc_shock(ball.position, 1, stats.chain_reach, ball.damage * stats.chain_ratio, ball, false)
+
+
+## Inferno patches burn every monster touching them (the burn lingers
+## fire_patch_burn_linger s after it leaves).
+func _resolve_fire_patches() -> void:
+	for patch_node: Node in _fire_patches.get_children():
+		var patch: FirePatch = patch_node
+		if patch.is_queued_for_deletion():
+			continue
+		for enemy_node: Node in _enemies.get_children():
+			var enemy: Enemy = enemy_node
+			if not enemy.is_queued_for_deletion() and patch.covers(enemy.position, enemy.radius):
+				enemy.apply_status(StatusEffects.Kind.BURN, patch.burn_potency, CONFIG.fire_patch_burn_linger)
+
+
+## Tells every enemy which terrain patch (water, ice, lava...) it stands in.
+func _update_enemy_ground() -> void:
+	var field: TerrainField = _stages.terrain
+	for enemy_node: Node in _enemies.get_children():
+		var enemy: Enemy = enemy_node
+		enemy.set_ground(field.area_at(enemy.position) if field != null else null)
+
+
+## Swept ball-vs-terrain test for the solid features (patches never touch balls):
+## boulders reflect the ball (a counted bounce); trees and cactuses take its base
+## damage and stop it unless that hit breaks them; barrels explode and the ball
+## flies on; crystals give it their element for the rest of its flight. Every
+## feature but a boulder affects a ball once.
+func _resolve_terrain_hits() -> void:
+	var field: TerrainField = _stages.terrain
+	if field == null:
+		return
+	for ball_node: Node in _projectiles.get_children():
+		var ball: Cannonball = ball_node
+		for feature: Terrain in field.features.duplicate():
+			if ball.is_queued_for_deletion():
+				break
+			if feature.removed or not feature.data.is_solid() \
+					or (feature.data.kind != TerrainData.Kind.BOULDER and ball.has_hit(feature)):
+				continue
+			var reach: float = ball.radius + feature.data.radius
+			var closest: Vector2 = Geometry2D.get_closest_point_to_segment(
+				feature.position, ball.previous_position, ball.position)
+			if closest.distance_to(feature.position) > reach:
+				continue
+			match feature.data.kind:
+				TerrainData.Kind.BOULDER:
+					feature.flash_left = CONFIG.hit_flash_time
+					ball.bounce_off(feature.position, reach)
+				TerrainData.Kind.TREE:
+					ball.mark_hit(feature)
+					_damage_terrain(feature, ball.damage)
+					if not feature.removed:
+						_sfx.play(Sfx.BOUNCE)
+						ball.queue_free()
+				TerrainData.Kind.BARREL:
+					ball.mark_hit(feature)
+					_explode_barrel(feature, ball)
+				TerrainData.Kind.CRYSTAL:
+					ball.mark_hit(feature)
+					ball.set_element(feature.data.element)
+
+
+## Removes [param amount] health from a destructible [param feature] (flash and a
+## damage number); at 0 it breaks into a pixel debris burst and leaves the map.
+func _damage_terrain(feature: Terrain, amount: float) -> void:
+	feature.flash_left = CONFIG.hit_flash_time
+	if feature.data.max_health <= 0.0:
+		return
+	var number := DamageNumber.new()
+	number.setup(CONFIG, Damage.Result.new(amount, Damage.Kind.NEUTRAL))
+	number.position = feature.position - Vector2(0.0, feature.data.radius + CONFIG.damage_number_offset_y)
+	_effects.add_child(number)
+	if not feature.take_damage(amount):
+		_shake.add_shake(CONFIG.shake_hit_strength, CONFIG.shake_hit_duration)
+		return
+	_stages.terrain.remove(feature)
+	var debris: HitEffect = HIT_EFFECT_SCENE.instantiate()
+	debris.setup(CONFIG, feature.data.debris_colors, _fx_rng)
+	debris.position = feature.position
+	_effects.add_child(debris)
+	_sfx.play(Sfx.HIT)
+	_shake.add_shake(CONFIG.shake_hit_strength, CONFIG.shake_hit_duration)
+
+
+## Blows up [param barrel]: it leaves the map, plays the explosion effect and shake,
+## deals its element damage (after matchups) to every enemy whose edge is within
+## effect_radius, damages destructible features and sets off other barrels in reach.
+## Kills count for [param killer] (the ball that hit the first barrel; may be null).
+func _explode_barrel(barrel: Terrain, killer: Cannonball) -> void:
+	var field: TerrainField = _stages.terrain
+	field.remove(barrel)
+	_spawn_explosion(barrel.position, CONFIG.explosion_vfx_scale)
+	var reach: float = barrel.data.effect_radius
+	for enemy_node: Node in _enemies.get_children():
+		var enemy: Enemy = enemy_node
+		if enemy.is_queued_for_deletion() or enemy.is_dead() \
+				or enemy.position.distance_to(barrel.position) > reach + enemy.radius:
+			continue
+		enemy.apply_damage(barrel.data.damage, barrel.data.element)
+		if enemy.is_dead():
+			_kill_enemy(enemy, killer)
+	for other: Terrain in field.features.duplicate():
+		if other.removed or other.position.distance_to(barrel.position) > reach + other.data.radius:
+			continue
+		if other.data.kind == TerrainData.Kind.BARREL:
+			_explode_barrel(other, killer)
+		elif other.data.max_health > 0.0:
+			_damage_terrain(other, barrel.data.damage)
+
+
+## Plays the pixelfx explosion (scaled by [param vfx_scale]; the pivot offset
+## scales with it) at [param at] with the explosion shake and sound (barrels and
+## the Blast splash).
+func _spawn_explosion(at: Vector2, vfx_scale: float) -> void:
+	if CONFIG.explosion_vfx != null:
+		var blast := PixelfxEffect.new()
+		blast.position = at + CONFIG.explosion_vfx_offset * vfx_scale / CONFIG.explosion_vfx_scale
+		_effects.add_child(blast)
+		blast.setup(CONFIG.explosion_vfx, vfx_scale)
+		blast.frame = mini(CONFIG.explosion_vfx_start_frame,
+			CONFIG.explosion_vfx.get_frame_count(&"default") - 1)
+	_shake.add_shake(CONFIG.shake_explosion_strength, CONFIG.shake_explosion_duration)
+	_sfx.play(Sfx.DEATH)
+
+
+## SHOCK rider over water, called by every SHOCK damage source after it hit
+## [param target] for [param base] damage: when the target stands in a shock-chain
+## patch, every other living, unphased enemy in that patch (or within the patch's
+## shock_chain_margin x the theme's shock_chain_range_multiplier of it) takes
+## base x shock_chain_damage_ratio SHOCK damage. [param source_ball] (may be null)
+## marks them hit, skips enemies it already hit and gets the kills. Returns how
+## many enemies the chain reached.
+func chain_shock(target: Enemy, base: float, source_ball: Cannonball) -> int:
+	var water: Terrain = target.ground
+	if water == null or not water.data.shock_chain:
+		return 0
+	var range_multiplier: float = _stages.theme.shock_chain_range_multiplier if _stages.theme != null else 1.0
+	var reach: float = water.data.shock_chain_margin * range_multiplier
+	var chained: int = 0
+	for enemy_node: Node in _enemies.get_children():
+		var enemy: Enemy = enemy_node
+		if enemy == target or enemy.is_queued_for_deletion() or enemy.is_dead() or enemy.is_phased():
+			continue
+		if water.area_distance(enemy.position) > reach:
+			continue
+		if source_ball != null:
+			if source_ball.has_hit(enemy):
+				continue
+			source_ball.mark_hit(enemy)
+		enemy.apply_damage(base * water.data.shock_chain_damage_ratio, Element.Type.SHOCK)
+		chained += 1
+		if enemy.is_dead():
+			_kill_enemy(enemy, source_ball)
+	return chained
+
+
+## Enemies killed by something other than a ball this frame (burn ticks) die here.
+func _resolve_status_deaths() -> void:
+	for enemy_node: Node in _enemies.get_children():
+		var enemy: Enemy = enemy_node
+		if not enemy.is_queued_for_deletion() and enemy.is_dead():
+			_kill_enemy(enemy, null)
+
+
+## Removes [param enemy]; if its type splits, spawns the pieces. The pieces count
+## as already hit by [param killer] so the ball that split it cannot kill them too.
+## Scores the kill (multi-kill bonus from the killer's kill count) and plays the
+## puff, shake, sound and, from the second kill of one ball, the "xN" label.
+## [param killer] is null for status kills (burn): a single kill, no ball to mark.
+func _kill_enemy(enemy: Enemy, killer: Cannonball) -> void:
+	var kills: int = 1
+	if killer != null:
+		killer.kill_count += 1
+		kills = killer.kill_count
+	_score.add_kill(enemy.data, kills)
+	_score.add_gold(enemy.data, _run_stats.gold_multiplier * _meta.gold_multiplier())
+	if enemy.data.gold > 0:
+		_hud.fly_coin(enemy.get_global_transform_with_canvas().origin, CONFIG.coin_fly_time)
+	var puff: HitEffect = HIT_EFFECT_SCENE.instantiate()
+	puff.setup(CONFIG, enemy.data.puff_colors, _fx_rng)
+	puff.position = enemy.position
+	_effects.add_child(puff)
+	if CONFIG.death_vfx != null:
+		var poof := PixelfxEffect.new()
+		poof.position = enemy.position + CONFIG.death_vfx_offset
+		_effects.add_child(poof)
+		poof.setup(CONFIG.death_vfx, CONFIG.death_vfx_scale)
+	_sfx.play(Sfx.DEATH)
+	if _run_stats.fire_patch_duration > 0.0:
+		var patch := FirePatch.new()
+		patch.setup(CONFIG, _run_stats.fire_patch_radius, _run_stats.fire_patch_duration,
+			_run_stats.fire_patch_burn)
+		patch.position = enemy.position
+		_fire_patches.add_child(patch)
+	if kills >= 2:
+		_shake.add_shake(CONFIG.shake_hit_strength + CONFIG.shake_multi_kill_strength * (kills - 1),
+			CONFIG.shake_multi_kill_duration)
+		var combo: ComboLabel = COMBO_LABEL_SCENE.instantiate()
+		combo.setup(CONFIG, kills)
+		combo.position = enemy.position
+		_effects.add_child(combo)
+	else:
+		_shake.add_shake(CONFIG.shake_hit_strength, CONFIG.shake_hit_duration)
+	var split: EnemyData = enemy.data.split_into
+	if split != null:
+		for i: int in enemy.data.split_count:
+			# Pieces continue on the parent's path, spaced along it around its progress.
+			var offset: float = (i - (enemy.data.split_count - 1) * 0.5) * enemy.data.split_spacing
+			var piece: Enemy = _wave_spawner.spawn_enemy(split, enemy.path,
+				maxf(enemy.path_distance + offset, 0.0))
+			if killer != null:
+				killer.mark_hit(piece)
+	enemy.queue_free()
+
+
+## Enemies whose bottom reaches the wall line are removed and damage the wall.
+## Stops as soon as the wall falls so later enemies in the same frame do nothing.
+func _resolve_wall_contacts() -> void:
+	for enemy_node: Node in _enemies.get_children():
+		var enemy: Enemy = enemy_node
+		if enemy.is_queued_for_deletion():
+			continue
+		if enemy.position.y + enemy.radius >= CONFIG.wall_line_y:
+			enemy.queue_free()
+			if enemy.data.freeze_cannon_time > 0.0:
+				_cannon.freeze(enemy.data.freeze_cannon_time)
+			_shake.add_shake(CONFIG.shake_wall_strength, CONFIG.shake_wall_duration)
+			_wall.take_damage(enemy.damage)
+			if _is_game_over:
+				return
+			_sfx.play(Sfx.BOUNCE if _wall.is_shielded() else Sfx.WALL_DAMAGED)
+
+
+func _on_wall_destroyed() -> void:
+	_is_game_over = true
+	_set_field_frozen(true)
+	var is_new_best: bool = _score.finish_run()
+	# Bank the run's gold (and the best score) in the save.
+	_meta.add_gold(_score.gold)
+	_meta.store_to(_save_data)
+	_save_data.best_score = _score.best_score
+	_save_data.save_to_disk()
+	_sfx.play(Sfx.GAME_OVER)
+	game_ended.emit(waves_survived, _score.score, _score.best_score, is_new_best, _score.gold)
+
+
+## RETRY: the App starts a fresh run; on its own, Main reloads its scene.
+func _on_retry_pressed() -> void:
+	if retry_requested.get_connections().is_empty():
+		get_tree().reload_current_scene()
+	else:
+		retry_requested.emit()
+
+
+## ARMORY: the App swaps to the armory; on its own, Main opens the entry scene.
+func _on_armory_pressed() -> void:
+	if armory_requested.get_connections().is_empty():
+		get_tree().change_scene_to_file(APP_SCENE_PATH)
+	else:
+		armory_requested.emit()
+
+
+## Freezes (or thaws) cannon, enemies, cannonballs, turrets, bolts and spawner in
+## place for an overlay, dropping any aim in progress. Skill cooldowns and falling
+## strikes pause with it; a skill waiting for its target tap is cancelled.
+func _set_field_frozen(frozen: bool) -> void:
+	_touch_index = NO_TOUCH
+	_cannon.cancel_aim()
+	_set_targeting(NO_SLOT)
+	_skill_bar.set_frozen(frozen)
+	var mode: Node.ProcessMode = Node.PROCESS_MODE_DISABLED if frozen else Node.PROCESS_MODE_INHERIT
+	for node: Node in [_cannon, _enemies, _projectiles, _enemy_shots, _wave_spawner, _fire_patches,
+			_turrets, _sub_bolts, _wall, _skills]:
+		node.process_mode = mode
+
+
+## The skill bar's [param slot] button was tapped: a ready skill casts at once, or a
+## targeted one waits for its field tap. Tapping the waiting skill's button again
+## cancels it (no cooldown spent); tapping the other button cancels it first.
+func _on_skill_pressed(slot: int) -> void:
+	if _is_game_over or _is_picking or slot < 0 or slot >= _skills.slots.size():
+		return
+	if _targeting_slot != NO_SLOT:
+		var waiting: int = _targeting_slot
+		_set_targeting(NO_SLOT)
+		if waiting == slot:
+			return
+	var skill: ActiveSkill = _skills.slots[slot]
+	if not skill.is_ready():
+		return
+	if skill.data.targeted:
+		_touch_index = NO_TOUCH
+		_cannon.cancel_aim()
+		_set_targeting(slot)
+		return
+	_cast_skill(skill, Vector2.ZERO)
+
+
+## The field tap of a waiting targeted skill: inside the field (above the wall, between
+## the side walls) it casts there, anywhere else it cancels without a cooldown.
+func _on_target_tapped(at: Vector2) -> void:
+	var slot: int = _targeting_slot
+	_set_targeting(NO_SLOT)
+	var inside: bool = at.y < CONFIG.wall_line_y and at.x > CONFIG.side_wall_width \
+			and at.x < CONFIG.field_size.x - CONFIG.side_wall_width
+	if inside:
+		_cast_skill(_skills.slots[slot], at)
+
+
+func _set_targeting(slot: int) -> void:
+	_targeting_slot = slot
+	_skill_bar.set_targeting(slot)
+
+
+## Casts [param skill] (at [param at] for a targeted one) and starts its cooldown,
+## shortened by the COOLDOWN passive (RunStats.active_cooldown_scale).
+func _cast_skill(skill: ActiveSkill, at: Vector2) -> void:
+	var data: ActiveSkillData = skill.data
+	skill.trigger(_run_stats.active_cooldown_scale)
+	var amount: float = _run_stats.ball_damage * data.power
+	match data.effect:
+		ActiveSkillData.Effect.METEOR:
+			_play_skill_vfx(data, at)
+			_skills.queue_strike(data, at)
+			_sfx.play(Sfx.SHOT)
+		ActiveSkillData.Effect.BULWARK:
+			_wall.shield(data.duration)
+			_sfx.play(Sfx.CARD_PICK)
+		ActiveSkillData.Effect.BLIZZARD:
+			_play_skill_vfx(data, Vector2(CONFIG.field_size.x * 0.5, CONFIG.wall_line_y * 0.5))
+			for enemy: Enemy in _skill_targets():
+				if amount > 0.0:
+					enemy.apply_damage(amount, data.element)
+				enemy.apply_status(StatusEffects.Kind.SLOW, data.potency, data.duration)
+				if enemy.is_dead():
+					_kill_enemy(enemy, null)
+			_sfx.play(Sfx.HIT)
+		ActiveSkillData.Effect.THUNDER:
+			for enemy: Enemy in ActiveSkill.strongest(_skill_targets(), data.target_count):
+				if enemy.is_dead():
+					continue
+				_play_skill_vfx(data, enemy.position)
+				enemy.apply_damage(amount, data.element)
+				if data.element == Element.Type.SHOCK:
+					chain_shock(enemy, amount, null)
+				if enemy.is_dead():
+					_kill_enemy(enemy, null)
+			_shake.add_shake(CONFIG.shake_explosion_strength, CONFIG.shake_explosion_duration)
+			_sfx.play(Sfx.HIT)
+
+
+## Living, unphased monsters a skill can reach (phased ghosts dodge skills as they dodge balls).
+func _skill_targets() -> Array[Enemy]:
+	var targets: Array[Enemy] = []
+	for enemy_node: Node in _enemies.get_children():
+		var enemy: Enemy = enemy_node
+		if not enemy.is_queued_for_deletion() and not enemy.is_dead() and not enemy.is_phased():
+			targets.append(enemy)
+	return targets
+
+
+## A METEOR blast lands at [param at]: power x cannon damage of its element to every
+## monster whose edge is within its radius, with the explosion shake and sound.
+func _on_skill_strike_landed(data: ActiveSkillData, at: Vector2) -> void:
+	var amount: float = _run_stats.ball_damage * data.power
+	for enemy: Enemy in _skill_targets():
+		if enemy.position.distance_to(at) > data.radius + enemy.radius:
+			continue
+		enemy.apply_damage(amount, data.element)
+		if enemy.is_dead():
+			_kill_enemy(enemy, null)
+	_shake.add_shake(CONFIG.shake_explosion_strength, CONFIG.shake_explosion_duration)
+	_sfx.play(Sfx.DEATH)
+
+
+## Plays [param data]'s pixelfx effect with its pivot at [param at] + vfx_offset.
+func _play_skill_vfx(data: ActiveSkillData, at: Vector2) -> void:
+	if data.vfx == null:
+		return
+	var effect := PixelfxEffect.new()
+	effect.position = at + data.vfx_offset
+	_effects.add_child(effect)
+	effect.setup(data.vfx, data.vfx_scale)
+	effect.frame = mini(data.vfx_start_frame, data.vfx.get_frame_count(&"default") - 1)
+
+
+func _on_wave_cleared(wave_number: int) -> void:
+	waves_survived += 1
+	if _is_game_over:
+		return
+	_sfx.play(Sfx.WAVE_CLEAR)
+	# The boss is dead (its wave is clear): the stage ends after the card pick.
+	_stage_ending = WavePlan.is_boss_wave(wave_number, CONFIG)
+	_tech_tree.add_points(TechTree.wave_award(_stage_ending, CONFIG))
+	_card_context.wall_damaged = _wall.health < _run_stats.wall_max_health
+	var choices: Array[CardOffer] = UpgradePool.draw(
+		CONFIG.upgrades, CONFIG.upgrade_choice_count, _rng, _card_context)
+	if choices.is_empty():
+		if _tech_tree.points > 0:
+			_is_picking = true
+			_set_field_frozen(true)
+			_tech_screen.open(CONFIG.tech_input_delay)
+			return
+		# No cards configured: next stage now, then the spawner's normal rest between waves.
+		_advance_stage_if_ending()
+		return
+	_is_picking = true
+	_set_field_frozen(true)
+	_upgrade_picker.show_choices(wave_number, choices, CONFIG.upgrade_pick_delay)
+
+
+## Applies the picked card on top of the earlier ones (a stat card, or equipping /
+## levelling a sub-weapon, taking or levelling a passive), then opens the TECH screen when there are tech points
+## to spend, else starts the next wave.
+func _on_upgrade_chosen(offer: CardOffer) -> void:
+	_sfx.play(Sfx.CARD_PICK)
+	var upgrade: UpgradeData = offer.upgrade
+	match upgrade.category:
+		UpgradeData.Category.SUB_WEAPON:
+			_apply_sub_weapon_card(upgrade.sub_weapon)
+		UpgradeData.Category.PASSIVE:
+			_run_stats.level_up_passive(upgrade.passive)
+		_:
+			_run_stats.apply(upgrade)
+			if upgrade.effect == UpgradeData.Effect.WALL_REPAIR \
+					or upgrade.effect == UpgradeData.Effect.WALL_MAX:
+				_wall.heal(roundi(upgrade.amount))
+	_card_context.record_pick(upgrade)
+	if _tech_tree.points > 0:
+		_tech_screen.open(CONFIG.tech_input_delay)
+		return
+	_end_break()
+
+
+## Equips [param weapon] into the first free slot (a new turret on its pedestal)
+## or, when owned, raises it one level.
+func _apply_sub_weapon_card(weapon: SubWeaponData) -> void:
+	if weapon == null:
+		return
+	if _loadout.level_of(weapon) > 0:
+		var new_level: int = _loadout.level_up(weapon)
+		for turret_node: Node in _turrets.get_children():
+			var owned: SubWeapon = turret_node
+			if owned.data == weapon:
+				owned.set_level(new_level)
+		return
+	var slot: int = _loadout.equip(weapon)
+	if slot < 0:
+		return
+	var turret := SubWeapon.new()
+	turret.name = StringName("Turret%d" % slot)
+	turret.position = CONFIG.turret_slot_positions[slot]
+	turret.setup(CONFIG, weapon, _enemies, _loadout.level_of(weapon))
+	turret.attacked.connect(_on_sub_weapon_attacked)
+	_turrets.add_child(turret)
+
+
+## A turret attacks [param target] along [param direction]: CONE burns everything in
+## its cone (with flame particles), BOLT/PIERCE launch a bolt, ARC strikes the target
+## at once and chains on (reusing arc_shock and the water chain).
+func _on_sub_weapon_attacked(weapon: SubWeapon, target: Enemy, direction: Vector2) -> void:
+	var data: SubWeaponData = weapon.data
+	var level: int = weapon.level
+	match data.attack:
+		SubWeaponData.Attack.CONE:
+			var reach: float = data.range_at(level)
+			var flame := FlameEffect.new()
+			flame.position = weapon.muzzle_position()
+			flame.setup(CONFIG, direction, reach - data.muzzle_offset, data.cone_degrees, _fx_rng)
+			_effects.add_child(flame)
+			var half_cone: float = deg_to_rad(data.cone_degrees) * 0.5
+			for enemy_node: Node in _enemies.get_children():
+				var enemy: Enemy = enemy_node
+				if enemy.is_queued_for_deletion() or enemy.is_dead() or enemy.is_phased():
+					continue
+				var offset: Vector2 = enemy.position - weapon.position
+				var outside: bool = offset.length() - enemy.radius > reach
+				if outside or absf(angle_difference(direction.angle(), offset.angle())) > half_cone:
+					continue
+				_sub_weapon_hit(data, level, enemy)
+		SubWeaponData.Attack.BOLT, SubWeaponData.Attack.PIERCE:
+			var bolt := SubBolt.new()
+			bolt.setup(CONFIG, data, level, weapon.muzzle_position(), direction)
+			_sub_bolts.add_child(bolt)
+		SubWeaponData.Attack.ARC:
+			var arc := ArcEffect.new()
+			arc.setup(CONFIG, weapon.muzzle_position(), target.position, _fx_rng)
+			_effects.add_child(arc)
+			var origin: Vector2 = target.position
+			_sub_weapon_hit(data, level, target)
+			var chains: int = data.chains_at(level)
+			if chains > 0:
+				arc_shock(origin, chains, data.chain_reach, data.damage_at(level) * data.chain_ratio,
+					null, false, target)
+
+
+## Swept bolt-vs-monster test: a bolt hits each monster at most once; a shield
+## facing it stops it; it disappears once its pierce is used up.
+func _resolve_bolt_hits() -> void:
+	for bolt_node: Node in _sub_bolts.get_children():
+		var bolt: SubBolt = bolt_node
+		if bolt.is_queued_for_deletion():
+			continue
+		for enemy_node: Node in _enemies.get_children():
+			var enemy: Enemy = enemy_node
+			if enemy.is_queued_for_deletion() or enemy.is_dead() or enemy.is_phased() or bolt.has_hit(enemy):
+				continue
+			var closest: Vector2 = Geometry2D.get_closest_point_to_segment(
+				enemy.position, bolt.previous_position, bolt.position)
+			if closest.distance_to(enemy.position) > CONFIG.sub_bolt_radius + enemy.radius:
+				continue
+			bolt.mark_hit(enemy)
+			if enemy.blocks_ball(bolt.get_velocity()):
+				_sfx.play(Sfx.BOUNCE)
+				bolt.queue_free()
+				break
+			_sub_weapon_hit(bolt.weapon, bolt.level, enemy)
+			bolt.pierce_left -= 1
+			if bolt.pierce_left <= 0:
+				bolt.queue_free()
+				break
+
+
+## One sub-weapon hit of [param data] at [param level] on [param enemy]: damage of
+## its element (matchups and stage modifiers via Enemy.apply_damage), the SHOCK
+## water chain, its status rider, and the kill (a single kill: no ball to count).
+func _sub_weapon_hit(data: SubWeaponData, level: int, enemy: Enemy) -> void:
+	var amount: float = data.damage_at(level)
+	var critical: bool = _roll_critical()
+	enemy.apply_damage(amount * CONFIG.crit_multiplier if critical else amount, data.element, false, critical)
+	if data.element == Element.Type.SHOCK:
+		chain_shock(enemy, amount, null)
+	var potency: float = data.status_at(level)
+	if potency > 0.0 and not enemy.is_dead():
+		enemy.apply_status(data.status_kind, potency, data.status_duration)
+	if enemy.is_dead():
+		_kill_enemy(enemy, null)
+
+
+## CRITICAL passive roll for one cannon or sub-weapon hit (no roll, and no RNG
+## draw, while no crit chance is owned).
+func _roll_critical() -> bool:
+	return _run_stats.crit_chance > 0.0 and _proc_rng.randf() < _run_stats.crit_chance
+
+
+## The TECH screen asked to buy [param node]: buy it if the rules allow,
+## re-derive the cannon stats from the tree and redraw the screen.
+func _on_tech_buy_requested(node: TechNodeData) -> void:
+	if _tech_tree.buy(node):
+		_sfx.play(Sfx.CARD_PICK)
+		_run_stats.rebuild(_tech_tree)
+	_tech_screen.refresh()
+
+
+## The TECH screen was closed (DONE or SKIP; unspent TP stays in the tree).
+func _on_tech_closed() -> void:
+	_end_break()
+
+
+## Ends the between-wave break: thaws the field, starts the next stage after a
+## boss wave and starts the next wave.
+func _end_break() -> void:
+	_is_picking = false
+	_set_field_frozen(false)
+	_advance_stage_if_ending()
+	_wave_spawner.begin_next_wave()
+
+
+## Starts the next stage when the wave just cleared was a boss wave.
+func _advance_stage_if_ending() -> void:
+	if _stage_ending:
+		_stage_ending = false
+		_begin_stage(_stages.stage + 1)
+
+
+func _on_cannon_shot_fired(origin: Vector2, velocity: Vector2) -> void:
+	var ball: Cannonball = CANNONBALL_SCENE.instantiate()
+	ball.setup(CONFIG, _run_stats, velocity)
+	ball.position = origin
+	ball.bounced.connect(_sfx.play.bind(Sfx.BOUNCE))
+	ball.bounced.connect(_on_ball_bounced.bind(ball))
+	_projectiles.add_child(ball)
+	_sfx.play(Sfx.SHOT)
+
+
+func _on_enemy_spawned(enemy: Enemy) -> void:
+	enemy.bind_passives(_run_stats, not CONFIG.boss_types.has(enemy.data))
+	enemy.damaged.connect(_on_enemy_damaged)
+	enemy.heal_pulsed.connect(_on_enemy_heal_pulsed)
+	enemy.arrow_shot.connect(_on_enemy_arrow_shot)
+	enemy.summon_requested.connect(_on_enemy_summon_requested)
+
+
+## Heals every living enemy within the healer's heal_radius (itself included) by
+## heal_percent of its own max HP and plays the green pulse ring.
+func _on_enemy_heal_pulsed(healer: Enemy) -> void:
+	for enemy_node: Node in _enemies.get_children():
+		var enemy: Enemy = enemy_node
+		if not enemy.is_queued_for_deletion() \
+				and enemy.position.distance_to(healer.position) <= healer.data.heal_radius:
+			enemy.heal(enemy.max_health * healer.data.heal_percent)
+	var pulse := HealPulse.new()
+	pulse.setup(CONFIG, healer.data.heal_radius)
+	pulse.position = healer.position
+	_effects.add_child(pulse)
+
+
+## Fires an arrow from [param archer] straight down at the wall.
+func _on_enemy_arrow_shot(archer: Enemy) -> void:
+	var arrow := Arrow.new()
+	arrow.setup(CONFIG, archer.data.arrow_damage, archer.data.arrow_speed)
+	arrow.position = archer.position
+	arrow.arrived.connect(_on_arrow_arrived)
+	_enemy_shots.add_child(arrow)
+
+
+## An arrow reached the wall: same shake and sound as an enemy reaching it.
+func _on_arrow_arrived(arrow: Arrow) -> void:
+	if _is_game_over:
+		return
+	_shake.add_shake(CONFIG.shake_wall_strength, CONFIG.shake_wall_duration)
+	_wall.take_damage(arrow.damage)
+	if not _is_game_over:
+		_sfx.play(Sfx.BOUNCE if _wall.is_shielded() else Sfx.WALL_DAMAGED)
+
+
+## Spawns the summoner's summon_type enemies on its path, spaced along it around the summoner.
+func _on_enemy_summon_requested(summoner: Enemy) -> void:
+	var count: int = summoner.data.summon_count
+	for i: int in count:
+		var offset: float = (i - (count - 1) * 0.5) * summoner.data.summon_spacing
+		_wave_spawner.spawn_enemy(summoner.data.summon_type, summoner.path,
+			maxf(summoner.path_distance + offset, 0.0))
+
+
+## Floats a damage number above [param enemy] styled by the hit's matchup.
+func _on_enemy_damaged(enemy: Enemy, result: Damage.Result) -> void:
+	var number := DamageNumber.new()
+	number.setup(CONFIG, result)
+	var spread: float = CONFIG.damage_number_spread
+	number.position = enemy.position + Vector2(_fx_rng.randf_range(-spread, spread),
+		-enemy.radius - CONFIG.damage_number_offset_y)
+	_effects.add_child(number)
+
+
+## Applies the HUD's mute toggle and remembers it for the next start.
+func _on_mute_toggled(muted: bool) -> void:
+	_sfx.set_muted(muted)
+	_save_data.muted = muted
+	_save_data.save_to_disk()
+
+
+func _draw() -> void:
+	# Everything is drawn in art pixels: one texture pixel = pixel_scale screen pixels.
+	var pixel: float = CONFIG.pixel_scale
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(pixel, pixel))
+	var art_size: Vector2 = CONFIG.field_size / pixel
+	var field_bottom: float = roundf(CONFIG.wall_line_y / pixel)
+	var layout: MapLayout = _stages.layout if _stages != null else null
+	var theme: StageTheme = _stages.theme if _stages != null else null
+	if layout != null and theme != null:
+		_draw_map(layout, theme, pixel)
+	var wall_width: float = roundf(CONFIG.side_wall_width / pixel)
+	draw_texture_rect(WALL_LEFT_TEXTURE, Rect2(0.0, 0.0, wall_width, field_bottom), true)
+	draw_texture_rect(WALL_RIGHT_TEXTURE,
+		Rect2(art_size.x - wall_width, 0.0, wall_width, field_bottom), true)
+
+
+## Draws the stage map in art pixels: ground tiles, the trail tile chains of the
+## paths, then the decorations (centred on their spots).
+func _draw_map(layout: MapLayout, theme: StageTheme, pixel: float) -> void:
+	if not theme.ground_textures.is_empty():
+		var ground_step: float = layout.ground_cell_size / pixel
+		for i: int in layout.ground_variants.size():
+			var cell := Vector2(i % layout.ground_columns, floorf(float(i) / layout.ground_columns))
+			draw_texture(theme.ground_textures[layout.ground_variants[i]], cell * ground_step)
+	if not theme.path_textures.is_empty():
+		var path_step: float = layout.path_cell_size / pixel
+		for i: int in layout.path_cells.size():
+			var value: int = layout.path_cells[i]
+			if value == 0:
+				continue
+			var cell := Vector2(i % layout.path_columns, floorf(float(i) / layout.path_columns))
+			draw_texture(theme.path_textures[(value - 1) % theme.path_textures.size()], cell * path_step)
+	for i: int in layout.decoration_positions.size():
+		var texture: Texture2D = theme.decoration_textures[layout.decoration_kinds[i]]
+		draw_texture(texture, (layout.decoration_positions[i] / pixel).floor() - (texture.get_size() * 0.5).floor())

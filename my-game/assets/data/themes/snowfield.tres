@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="StageTheme" format=3]
+
+[ext_resource type="Script" path="res://src/stage/stage_theme.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/snow_plain.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/snow_a.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/snow_b.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/path_snow_a.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/path_snow_b.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/snow_rock.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ice_shard.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/sprites/snow_pine.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/sprites/snow_tuft.png" id="10"]
+
+[resource]
+script = ExtResource("1")
+id = &"snowfield"
+display_name = "설원"
+ground_textures = Array[Texture2D]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+path_textures = Array[Texture2D]([ExtResource("5"), ExtResource("6")])
+decoration_textures = Array[Texture2D]([ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")])
+decoration_count = 28
+monster_weight_multipliers = Dictionary[StringName, float]({&"wisp": 2.5, &"goblin": 2.0})
+weakness_weight_multipliers = PackedFloat32Array(1.0, 1.0, 1.0, 1.0)
+element_damage_multipliers = PackedFloat32Array(0.8, 1.0, 1.0, 1.0)
+frost_slow_duration_multiplier = 1.5
+shock_chain_range_multiplier = 1.0
+terrain_weights = Dictionary[StringName, float]({&"boulder": 2.0, &"pine": 3.0, &"ice": 3.0, &"water": 1.0, &"barrel": 1.0, &"crystal_fire": 0.6, &"crystal_frost": 0.6, &"crystal_shock": 0.6})

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ArmoryItemData" format=3]
+
+[ext_resource type="Script" path="res://src/meta/armory_item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/armory_gold.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"gold_gain"
+display_name = "골드"
+description = "골드 +10%"
+icon = ExtResource("2")
+kind = 3
+amount = 0.1
+costs = PackedInt32Array(50, 100, 160, 240, 350)
+unlock_id = &""

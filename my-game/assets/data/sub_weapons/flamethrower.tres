@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SubWeaponData" format=3]
+
+[ext_resource type="Script" path="res://src/weapons/sub_weapon_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/turret_flamer.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/turret_flamer_fire.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"flamethrower"
+display_name = "화염방사기"
+description = "짧은 부채꼴 안을 모두 불태움."
+level_up_note = "화염 강화"
+element = 0
+attack = 0
+max_level = 5
+damage = Array[float]([2.0, 2.5, 3.0, 3.5, 4.5])
+fire_interval = Array[float]([0.3, 0.28, 0.26, 0.24, 0.22])
+attack_range = Array[float]([130.0, 140.0, 150.0, 160.0, 170.0])
+cone_degrees = 50.0
+muzzle_offset = 28.0
+status_kind = 0
+status_potency = Array[float]([1.0, 1.5, 2.0, 2.5, 3.0])
+status_duration = 2.0
+turret_texture = ExtResource("2")
+fire_texture = ExtResource("3")

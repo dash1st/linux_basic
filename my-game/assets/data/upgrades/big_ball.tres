@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://src/upgrades/upgrade_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icon_big_ball.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"big_ball"
+display_name = "거대 포탄"
+description = "포탄이 더 커짐."
+icon = ExtResource("2")
+effect = 0
+amount = 4.0

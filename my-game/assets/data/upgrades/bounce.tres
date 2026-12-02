@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://src/upgrades/upgrade_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icon_bounce.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"bounce"
+display_name = "반사 +1"
+description = "포탄이 벽에서 한 번 더 튕김."
+icon = ExtResource("2")
+effect = 1
+amount = 1.0

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://src/skills/passive_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/passive_cooldown.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"cooldown"
+display_name = "쿨타임"
+description = "액티브 스킬 쿨타임 -{value}."
+icon = ExtResource("2")
+kind = 4
+values = PackedFloat32Array(0.1, 0.2, 0.3)
+intervals = PackedFloat32Array()
+value_is_percent = true

@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/main.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/cannon/cannon.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://src/wall/wall.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://src/ui/hud.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://src/ui/game_over.tscn" id="5"]
+[ext_resource type="Script" path="res://src/waves/wave_spawner.gd" id="6"]
+[ext_resource type="PackedScene" path="res://src/ui/upgrade_picker.tscn" id="7"]
+[ext_resource type="Script" path="res://src/fx/screen_shake.gd" id="8"]
+[ext_resource type="Script" path="res://src/audio/sfx.gd" id="9"]
+[ext_resource type="PackedScene" path="res://src/ui/tech_screen.tscn" id="10_tech"]
+[ext_resource type="PackedScene" path="res://src/ui/skill_bar.tscn" id="11_skills"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Wall" parent="." instance=ExtResource("3")]
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="Projectiles" type="Node2D" parent="."]
+
+[node name="EnemyShots" type="Node2D" parent="."]
+
+[node name="WaveSpawner" type="Node" parent="."]
+script = ExtResource("6")
+
+[node name="Cannon" parent="." instance=ExtResource("2")]
+
+[node name="Effects" type="Node2D" parent="."]
+
+[node name="ScreenShake" type="Camera2D" parent="."]
+anchor_mode = 0
+script = ExtResource("8")
+
+[node name="Sfx" type="Node" parent="."]
+script = ExtResource("9")
+
+[node name="Hud" parent="." instance=ExtResource("4")]
+
+[node name="SkillBar" parent="." instance=ExtResource("11_skills")]
+
+[node name="UpgradePicker" parent="." instance=ExtResource("7")]
+
+[node name="TechScreen" parent="." instance=ExtResource("10_tech")]
+
+[node name="GameOver" parent="." instance=ExtResource("5")]

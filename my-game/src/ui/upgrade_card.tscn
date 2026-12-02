@@ -1,0 +1,86 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/upgrade_card.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/panel.png" id="2"]
+
+[node name="UpgradeCard" type="Button"]
+custom_minimum_size = Vector2(600, 240)
+offset_right = 600.0
+offset_bottom = 240.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+flat = true
+script = ExtResource("1")
+
+[node name="Panel" type="NinePatchRect" parent="."]
+layout_mode = 0
+offset_right = 150.0
+offset_bottom = 60.0
+scale = Vector2(4, 4)
+mouse_filter = 2
+texture = ExtResource("2")
+patch_margin_left = 3
+patch_margin_top = 3
+patch_margin_right = 3
+patch_margin_bottom = 3
+
+[node name="IconBack" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 64.0
+offset_right = 148.0
+offset_bottom = 176.0
+mouse_filter = 2
+color = Color(0.1, 0.11, 0.17, 0.45)
+
+[node name="Icon" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 44.0
+offset_top = 72.0
+offset_right = 140.0
+offset_bottom = 168.0
+mouse_filter = 2
+expand_mode = 1
+
+[node name="NameLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 172.0
+offset_top = 36.0
+offset_right = 572.0
+offset_bottom = 100.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.43, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.11, 0.17, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 48
+text = "강화"
+vertical_alignment = 1
+
+[node name="LevelLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 172.0
+offset_top = 96.0
+offset_right = 572.0
+offset_bottom = 140.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.51, 0.75, 0.31, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.11, 0.17, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 36
+text = "Lv 0 → 1"
+vertical_alignment = 1
+
+[node name="DescriptionLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 172.0
+offset_top = 140.0
+offset_right = 572.0
+offset_bottom = 210.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.96, 0.96, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.11, 0.17, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 24
+text = "설명"
+vertical_alignment = 1
+autowrap_mode = 3

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://src/skills/passive_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/passive_midas.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"midas"
+display_name = "미다스"
+description = "골드 +{value}."
+icon = ExtResource("2")
+kind = 5
+values = PackedFloat32Array(0.15, 0.3, 0.45)
+intervals = PackedFloat32Array()
+value_is_percent = true

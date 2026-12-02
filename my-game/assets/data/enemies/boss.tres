@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boss_0.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boss_1.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"ogre"
+frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
+frame_time = 0.45
+first_wave = 5
+weight = 0.0
+speed = 25.0
+base_hp = 115.0
+weaknesses = Array[int]([1])
+resistances = Array[int]([0])
+hp_bar_always = true
+hp_bar_width = 28.0
+damage = 5
+radius = 60.0
+points = 500
+gold = 50
+puff_colors = PackedColorArray(0.784, 0.235, 0.275, 1, 1.0, 0.839, 0.431, 1, 0.957, 0.957, 0.957, 1, 0.102, 0.11, 0.173, 1)

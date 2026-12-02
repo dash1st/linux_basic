@@ -1,0 +1,119 @@
+class_name EnemyData
+extends Resource
+## One enemy type: look, wave introduction, stats and the small behaviour switches
+## the shared Enemy script reads. One .tres per type lives in assets/data/enemies/.
+## Implements: design/game-brief.md (Challenge, Look and references), story-004-enemy-types,
+## story-006-score-high-score (points), story-007-juice (death puff colours),
+## story-008-elements-and-hp (base HP, weaknesses, resistances; design/combat-v2.md §2),
+## story-009-new-monsters-bosses (freeze, phase, heal, archer, summon, charge switches).
+
+@export_group("Look")
+## Short name used in logs and debug output.
+@export var id: StringName = &""
+## Idle animation frames, drawn at GameConfig.pixel_scale.
+@export var frames: Array[Texture2D] = []
+## Seconds per idle frame.
+@export var frame_time: float = 0.35
+## Show the HP bar from spawn (bosses); otherwise it appears once damaged.
+@export var hp_bar_always: bool = false
+## Width of the HP bar in art pixels, outline included.
+@export var hp_bar_width: float = 14.0
+## Colours of the pixel squares in this type's death puff (picked at random per square).
+@export var puff_colors: PackedColorArray = PackedColorArray([Color8(244, 244, 244), Color8(160, 172, 190)])
+
+@export_group("Waves")
+## First wave in which this type can appear in the random mix.
+@export var first_wave: int = 1
+## Relative chance of being picked among the types available in a wave.
+@export var weight: float = 1.0
+
+@export_group("Stats")
+## Descent speed (px/s) at wave 1; multiplied by the wave speed scale.
+@export var speed: float = 60.0
+## HP at wave 1; the spawn HP is Damage.wave_hp(base_hp, wave) (GameConfig.hp_growth).
+@export var base_hp: float = 10.0
+## Wall HP removed when it reaches the castle wall.
+@export var damage: int = 1
+## Collision radius (px) for ball hits and the wall check.
+@export var radius: float = 40.0
+## Score for killing it (multi-kill bonus comes on top, see GameConfig.multi_kill_bonus).
+@export var points: int = 10
+## Gold for killing it, before RunStats.gold_multiplier (Midas) and the armory gold bonus
+## (design/combat-v2.md §7: by monster type, bosses 50; story-016-gold-armory).
+@export var gold: int = 1
+
+@export_group("Elements")
+## Elements that deal GameConfig.weak_multiplier damage to it.
+@export var weaknesses: Array[Element.Type] = []
+## Elements that deal GameConfig.resist_multiplier damage to it.
+@export var resistances: Array[Element.Type] = []
+
+@export_group("Shield")
+## Blocks and deflects balls that come at its front (it faces its walking direction, down).
+@export var shielded: bool = false
+## A ball is blocked when the angle (degrees) between the ball's velocity and the
+## enemy's facing is at least this. 180 = a ball flying straight up into the shield.
+@export var shield_block_angle_degrees: float = 135.0
+
+@export_group("Zigzag")
+## Side-to-side sway (px) around its spawn x; 0 = walks straight.
+@export var zigzag_amplitude: float = 0.0
+## Sway cycles per second.
+@export var zigzag_frequency: float = 0.0
+
+@export_group("Split")
+## Type spawned when this one dies; null = no split.
+@export var split_into: EnemyData
+## How many split_into enemies appear.
+@export var split_count: int = 0
+## Horizontal distance (px) between the split enemies.
+@export var split_spacing: float = 0.0
+
+@export_group("Freeze Cannon")
+## Seconds the cannon is frozen (cannot fire) when this enemy reaches the wall; 0 = none.
+@export var freeze_cannon_time: float = 0.0
+
+@export_group("Phase")
+## Length (s) of one phase cycle; 0 = never phases. Phased for the last phase_duration of each cycle.
+@export var phase_period: float = 0.0
+## Seconds per cycle spent phased out (balls pass through, no hit).
+@export var phase_duration: float = 0.0
+## Sprite opacity while phased out.
+@export var phase_alpha: float = 0.35
+
+@export_group("Heal")
+## Seconds between heal pulses; 0 = never heals. The first pulse comes one interval after spawn.
+@export var heal_interval: float = 0.0
+## Radius (px) of the heal pulse around this enemy (itself included).
+@export var heal_radius: float = 0.0
+## Fraction of each healed enemy's max HP restored per pulse (0.15 = 15 %).
+@export var heal_percent: float = 0.0
+
+@export_group("Archer")
+## Fraction (0..1) of its path's length where it stops walking and starts
+## shooting; 0 = never stops.
+@export var stop_path_progress: float = 0.0
+## Seconds between arrows once stopped (the first comes one interval after stopping).
+@export var shot_interval: float = 0.0
+## Wall HP removed by one arrow.
+@export var arrow_damage: int = 0
+## Arrow flight speed (px/s), straight down to the wall line.
+@export var arrow_speed: float = 0.0
+
+@export_group("Summon")
+## Type summoned next to it; null = never summons.
+@export var summon_type: EnemyData
+## How many summon_type enemies appear per summon.
+@export var summon_count: int = 0
+## Seconds between summons (the first comes one interval after spawn).
+@export var summon_interval: float = 0.0
+## Horizontal distance (px) between the summoned enemies, centred on this one.
+@export var summon_spacing: float = 0.0
+
+@export_group("Charge")
+## Length (s) of one charge cycle; 0 = never charges. Charges for the last charge_duration of each cycle.
+@export var charge_interval: float = 0.0
+## Seconds per cycle spent charging.
+@export var charge_duration: float = 0.0
+## Speed multiplier while charging.
+@export var charge_speed_multiplier: float = 1.0

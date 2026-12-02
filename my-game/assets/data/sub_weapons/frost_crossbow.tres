@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SubWeaponData" format=3]
+
+[ext_resource type="Script" path="res://src/weapons/sub_weapon_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/turret_crossbow.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/turret_crossbow_fire.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/frost_bolt.png" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"frost_crossbow"
+display_name = "냉기 석궁"
+description = "냉기 볼트가 적을 느리게 함."
+level_up_note = "둔화 강화"
+element = 1
+attack = 1
+max_level = 5
+damage = Array[float]([6.0, 7.5, 9.0, 11.0, 13.0])
+fire_interval = Array[float]([1.1, 1.0, 0.9, 0.8, 0.7])
+attack_range = Array[float]([420.0, 440.0, 460.0, 480.0, 500.0])
+bolt_speed = 800.0
+muzzle_offset = 24.0
+status_kind = 1
+status_potency = Array[float]([0.25, 0.3, 0.35, 0.4, 0.45])
+status_duration = 1.5
+turret_texture = ExtResource("2")
+fire_texture = ExtResource("3")
+bolt_texture = ExtResource("4")

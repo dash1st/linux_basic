@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TechNodeData" format=3]
+
+[ext_resource type="Script" path="res://src/tech/tech_node_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icon_bounce.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"ricochet"
+display_name = "도탄"
+description = "레벨당 벽 반사 +1."
+icon = ExtResource("2")
+branch = 0
+tier = 0
+slot = 0
+order = 3
+max_level = 2
+cost = 1
+effect = 3
+count = 1

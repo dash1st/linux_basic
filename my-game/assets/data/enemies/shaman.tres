@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/shaman_0.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/shaman_1.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"shaman"
+frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
+frame_time = 0.35
+first_wave = 12
+weight = 0.8
+speed = 45.0
+base_hp = 18.0
+weaknesses = Array[int]([3])
+resistances = Array[int]([2])
+damage = 1
+radius = 32.0
+points = 40
+gold = 4
+heal_interval = 4.0
+heal_radius = 200.0
+heal_percent = 0.2
+puff_colors = PackedColorArray(0.588, 0.408, 0.259, 1, 0.306, 0.588, 0.29, 1, 0.51, 0.745, 0.314, 1)

@@ -1,0 +1,128 @@
+class_name Cannon
+extends Node2D
+## Pull-to-shoot cannon: tracks the aim, draws itself and the aim line, enforces
+## the minimum pull and the shot cooldown. Drawn from pixel sprites; the barrel
+## rotates toward the aim, the aim line is a dotted line of pixel squares.
+## Cooldown and balls per shot come from the injected RunStats (upgradable).
+## Implements: design/game-brief.md (Controls, Look and references), story-001-pull-and-shoot,
+## story-005-upgrade-cards, story-009-new-monsters-bosses (frozen by ice wisps: cannot fire,
+## frost tint; GameConfig.cannon_freeze_tint_strength).
+
+## Emitted once per ball when a shot leaves the muzzle (several times for a multi-ball shot). [param origin] is in field coordinates.
+signal shot_fired(origin: Vector2, velocity: Vector2)
+
+const BASE_TEXTURE: Texture2D = preload("res://assets/sprites/cannon_base.png")
+const BARREL_TEXTURE: Texture2D = preload("res://assets/sprites/cannon_barrel.png")
+const HUB_TEXTURE: Texture2D = preload("res://assets/sprites/cannon_hub.png")
+## Pivot inside cannon_barrel.png (art pixels); the sprite points up from it.
+const BARREL_PIVOT := Vector2(4.0, 18.0)
+const AIM_READY_COLOR := Color(1.0, 1.0, 1.0, 0.85)
+const AIM_COOLDOWN_COLOR := Color(1.0, 1.0, 1.0, 0.3)
+## Aim dot side and spacing, in art pixels.
+const AIM_DOT_PIXELS := 2.0
+const AIM_DOT_SPACING_PIXELS := 6.0
+
+var _config: GameConfig
+var _run_stats: RunStats
+var _aim_direction: Vector2 = Vector2.UP
+var _pull_ratio: float = 0.0
+var _is_aiming: bool = false
+var _cooldown_left: float = 0.0
+var _frozen_left: float = 0.0
+
+
+## Injects the config and the run stats, and places the cannon at its configured position.
+func setup(config: GameConfig, run_stats: RunStats) -> void:
+	_config = config
+	_run_stats = run_stats
+	position = config.cannon_position
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
+	if _frozen_left > 0.0:
+		_frozen_left = maxf(_frozen_left - delta, 0.0)
+		queue_redraw()
+	if _is_aiming:
+		queue_redraw()
+
+
+## Freezes the cannon for [param duration] s (an overlapping freeze keeps the
+## longer remaining time): it cannot fire and is tinted frost blue.
+func freeze(duration: float) -> void:
+	_frozen_left = maxf(_frozen_left, duration)
+	queue_redraw()
+
+
+## True while frozen (release() fires nothing).
+func is_frozen() -> bool:
+	return _frozen_left > 0.0
+
+
+## Updates the aim. [param pull] is the vector from the finger back to where the
+## drag started (the opposite of the drag); the shot goes in its direction.
+## Pulls shorter than the minimum pull distance hide the aim line.
+func aim(pull: Vector2) -> void:
+	var pull_length: float = pull.length()
+	_is_aiming = pull_length >= _config.min_pull_distance
+	if _is_aiming:
+		_aim_direction = pull / pull_length
+		_pull_ratio = clampf(
+			inverse_lerp(_config.min_pull_distance, _config.max_pull_distance, pull_length),
+			0.0, 1.0)
+	queue_redraw()
+
+
+## Ends the aim. Fires if the pull was long enough, the cooldown is over and it is not frozen:
+## RunStats.balls_per_shot balls fanned out evenly around the aim direction.
+func release() -> void:
+	if _is_aiming and _cooldown_left <= 0.0 and not is_frozen():
+		var speed: float = lerpf(_config.min_shot_speed, _config.max_shot_speed, _pull_ratio)
+		_cooldown_left = _run_stats.shot_cooldown
+		var count: int = maxi(_run_stats.balls_per_shot, 1)
+		var spread: float = deg_to_rad(_config.multishot_spread_degrees)
+		for i: int in count:
+			var direction: Vector2 = _aim_direction.rotated((i - (count - 1) * 0.5) * spread)
+			shot_fired.emit(
+				global_position + direction * _config.cannon_barrel_length, direction * speed)
+	_is_aiming = false
+	queue_redraw()
+
+
+## Drops the current aim without firing (cancelled touch, focus loss).
+func cancel_aim() -> void:
+	_is_aiming = false
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _config == null:
+		return
+	var pixel: float = _config.pixel_scale
+	var art_scale := Vector2(pixel, pixel)
+	draw_set_transform(Vector2.ZERO, 0.0, art_scale)
+	var tint := Color.WHITE
+	if is_frozen():
+		tint = tint.lerp(Element.COLORS[Element.Type.FROST], _config.cannon_freeze_tint_strength)
+	draw_texture(BASE_TEXTURE, -(BASE_TEXTURE.get_size() * 0.5).floor(), tint)
+	# The barrel sprite points up (-Y); the aim angle is measured from +X.
+	draw_set_transform(Vector2.ZERO, _aim_direction.angle() + PI * 0.5, art_scale)
+	draw_texture(BARREL_TEXTURE, -BARREL_PIVOT, tint)
+	draw_set_transform(Vector2.ZERO, 0.0, art_scale)
+	draw_texture(HUB_TEXTURE, -(HUB_TEXTURE.get_size() * 0.5).floor(), tint)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# Aim line: pixel squares from the muzzle, snapped to the art-pixel grid;
+	# faded while the cooldown is running.
+	if _is_aiming:
+		var barrel_length: float = _config.cannon_barrel_length
+		var line_length: float = lerpf(
+			_config.aim_line_min_length, _config.aim_line_max_length, _pull_ratio)
+		var color: Color = AIM_READY_COLOR if _cooldown_left <= 0.0 and not is_frozen() else AIM_COOLDOWN_COLOR
+		var dot_side: float = AIM_DOT_PIXELS * pixel
+		var spacing: float = AIM_DOT_SPACING_PIXELS * pixel
+		var distance: float = barrel_length + spacing
+		while distance <= barrel_length + line_length:
+			var corner: Vector2 = (_aim_direction * distance - Vector2(dot_side, dot_side) * 0.5).snapped(art_scale)
+			draw_rect(Rect2(corner, Vector2(dot_side, dot_side)), color)
+			distance += spacing

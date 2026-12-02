@@ -1,0 +1,383 @@
+class_name GameConfig
+extends Resource
+## Tunable gameplay values for Sling Guard. Instance lives in assets/data/game_config.tres.
+## Implements: design/game-brief.md (Controls, Hooks, Look and references, Goal & fail state),
+## story-001-pull-and-shoot, story-002-wall-hp-game-over, story-003-lane-waves,
+## story-004-enemy-types, story-005-upgrade-cards, story-006-score-high-score, story-007-juice,
+## story-008-elements-and-hp (design/combat-v2.md §1–2), story-010-random-map-themes (§3), story-014-passives (§5).
+## Defaults are sensible fallbacks; the .tres is the designer-facing source of truth.
+
+@export_group("Field")
+## Logical playfield size in pixels (portrait). Left/right edges are the bounce walls.
+@export var field_size: Vector2 = Vector2(720.0, 1280.0)
+## Run seed. Main's wave/card RNG uses it directly; the theme order and each stage's
+## map use sub-seeds derived from it (StageSequence).
+## 0 = a different random seed every run; any other value gives the same run every time.
+@export var random_seed: int = 12345
+## Width (px) of the stone bounce walls on the left and right edges; cannonballs
+## bounce off their inner face.
+@export var side_wall_width: float = 16.0
+
+@export_group("Cannon")
+## Cannon pivot position in field coordinates.
+@export var cannon_position: Vector2 = Vector2(360.0, 1110.0)
+## Distance from the pivot to the muzzle, where cannonballs spawn.
+@export var cannon_barrel_length: float = 70.0
+## Pulls shorter than this (pixels) do not fire.
+@export var min_pull_distance: float = 60.0
+## Pulls longer than this (pixels) are treated as full power.
+@export var max_pull_distance: float = 280.0
+## Cannonball speed (px/s) at the minimum valid pull.
+@export var min_shot_speed: float = 500.0
+## Cannonball speed (px/s) at full pull.
+@export var max_shot_speed: float = 1500.0
+## Seconds between shots; aiming still works during the cooldown.
+@export var shot_cooldown: float = 0.5
+## Aim line length (px, beyond the muzzle) at minimum pull.
+@export var aim_line_min_length: float = 120.0
+## Aim line length (px, beyond the muzzle) at full pull.
+@export var aim_line_max_length: float = 360.0
+## Balls fired per shot at the start of a run (DOUBLE SHOT adds more).
+@export var balls_per_shot: int = 1
+## Angle (degrees) between neighbouring balls of one multi-ball shot.
+@export var multishot_spread_degrees: float = 8.0
+## FAST RELOAD never brings the cooldown below this many seconds.
+@export var shot_cooldown_min: float = 0.15
+
+@export_group("Cannonball")
+## Collision/draw radius of the cannonball.
+@export var ball_radius: float = 14.0
+## The ball disappears when it would bounce more than this many times.
+@export var max_bounces: int = 3
+## BIG BALL never grows the radius beyond this (px).
+@export var ball_radius_max: float = 40.0
+## Base damage of a ball at the start of a run, before matchups (POWER adds a % of it).
+@export var ball_damage: float = 10.0
+## Element of the cannon's balls.
+@export var ball_element: Element.Type = Element.Type.PHYSICAL
+
+@export_group("Enemy")
+## Seconds an enemy flashes after a hit that did not kill it.
+@export var hit_flash_time: float = 0.15
+## Colour multiplier while flashing (above 1 brightens the sprite).
+@export var hit_flash_brightness: float = 2.5
+
+@export_group("Combat")
+## Damage multiplier when the element is the target's weakness.
+@export var weak_multiplier: float = 2.0
+## Damage multiplier when the target resists the element.
+@export var resist_multiplier: float = 0.5
+## Monster HP = EnemyData.base_hp × hp_growth^(wave − 1) (bosses: boss_hp_growth).
+@export var hp_growth: float = 1.10
+## Boss HP = EnemyData.base_hp × boss_hp_growth^(wave − 1) for types in boss_types, so a
+## matched build kills a boss in a few weakness hits (design/combat-v2.md §9 balance pass).
+## 0 = bosses use hp_growth.
+@export var boss_hp_growth: float = 1.07
+## Seconds between burn damage ticks.
+@export var burn_tick_interval: float = 0.5
+## Default burn: base FIRE damage per tick (respects matchups).
+@export var burn_damage_per_tick: float = 2.0
+## Default burn duration (s).
+@export var burn_duration: float = 3.0
+## Default slow: fraction of speed removed (0.4 = 40 % slower).
+@export var slow_strength: float = 0.4
+## Default slow duration (s).
+@export var slow_duration: float = 2.0
+## No slow removes more than this fraction of speed.
+@export var slow_max: float = 0.8
+## How strongly a burning/slowed enemy is tinted with the element colour (0..1).
+@export var status_tint_strength: float = 0.45
+## How strongly a frozen cannon is tinted with the FROST colour (0..1).
+@export var cannon_freeze_tint_strength: float = 0.6
+## Seconds a shaman's heal pulse ring takes to grow to the heal radius and fade.
+@export var heal_pulse_duration: float = 0.6
+## Pixel squares in a heal pulse ring.
+@export var heal_pulse_dot_count: int = 20
+## Side (art pixels) of one heal pulse square.
+@export var heal_pulse_dot_pixels: float = 2.0
+
+@export_group("Waves")
+## Enemy types in the random wave mix (each has its own first_wave and weight).
+@export var enemy_types: Array[EnemyData] = []
+## Bosses in rotation order: the k-th boss wave (k = wave / boss_wave_interval, from 1)
+## brings boss_types[(k - 1) % size]. Empty = no bosses.
+@export var boss_types: Array[EnemyData] = []
+## A boss arrives on every wave divisible by this (0 = never).
+@export var boss_wave_interval: int = 5
+## Boss waves bring floor(regular count * this) escorts besides the boss.
+@export var boss_wave_escort_ratio: float = 0.5
+## Seconds after the boss before its escorts start spawning.
+@export var boss_escort_delay: float = 3.0
+## Hand-set enemy counts for the first waves (index 0 = wave 1); later waves use the formula.
+@export var opening_enemy_counts: PackedInt32Array = PackedInt32Array([1, 3])
+## Paths used by the first waves (index 0 = wave 1); later waves use every path of the map.
+@export var opening_path_counts: PackedInt32Array = PackedInt32Array([1, 2])
+## count(n) = min(wave_count_base + floor(wave_count_growth * (n - 1)), wave_count_max).
+@export var wave_count_base: int = 1
+## Extra enemies per wave (see wave_count_base).
+@export var wave_count_growth: float = 1.5
+## Upper limit for the enemy count of one wave.
+@export var wave_count_max: int = 24
+## Speed multiplier gained per wave: min(1 + growth * (n - 1), max).
+@export var wave_speed_growth: float = 0.05
+## Upper limit for the wave speed multiplier.
+@export var wave_speed_scale_max: float = 1.8
+## Seconds between spawns in wave 1.
+@export var spawn_interval: float = 1.4
+## Seconds the spawn interval shrinks per wave.
+@export var spawn_interval_decay: float = 0.05
+## Shortest spawn interval.
+@export var spawn_interval_min: float = 0.6
+## Seconds of rest between a cleared wave and the next.
+@export var wave_pause: float = 2.0
+## Enemies spawn this many px above the top edge (beyond their radius).
+@export var spawn_margin: float = 20.0
+
+@export_group("Castle Wall")
+## Y of the castle wall's top edge; an enemy whose bottom (y + radius) reaches it hits the wall.
+@export var wall_line_y: float = 1000.0
+## Wall HP at the start of a run.
+@export var wall_max_health: int = 10
+## Seconds after game over before the RETRY / ARMORY buttons take taps (stops a frantic tap
+## leaving the result screen instantly).
+@export var game_over_restart_delay: float = 0.5
+
+@export_group("Upgrades")
+## Upgrade cards that can be offered after a cleared wave. Empty = no card picker
+## (the waves then follow each other after wave_pause).
+@export var upgrades: Array[UpgradeData] = []
+## Cards offered after each cleared wave (all different).
+@export var upgrade_choice_count: int = 3
+## Seconds the cards ignore taps after appearing, so the tap or drag release that
+## cleared the wave cannot pick a card by accident.
+@export var upgrade_pick_delay: float = 0.5
+
+@export_group("Passives")
+## Most different passives owned at once; when full, only owned passives are offered
+## (to level them up). design/combat-v2.md §5, story-014-passives.
+@export var max_passives: int = 4
+## CRITICAL passive: damage multiplier of a critical hit.
+@export var crit_multiplier: float = 2.0
+
+@export_group("Active Skills")
+## Every active skill (design/combat-v2.md §6, story-015-active-skills); story 016
+## unlocks and picks them in the armory.
+@export var active_skills: Array[ActiveSkillData] = []
+## Loadout of a fresh save (and the fallback for a saved one that no longer fits):
+## the skill bar's skills, left button first. The player picks his own in the armory.
+@export var active_loadout: Array[ActiveSkillData] = []
+## Active skills taken into a run; the armory's START needs exactly this many picked.
+@export var loadout_size: int = 2
+
+@export_group("Armory")
+## Permanent upgrades and one-time unlocks sold in the armory, in display order
+## (design/combat-v2.md §7, story-016-gold-armory). Sub-weapons, actives and passives
+## that no UNLOCK item names are unlocked from the start.
+@export var armory_items: Array[ArmoryItemData] = []
+## Seconds a kill's coin takes to fly from the monster to the HUD gold counter.
+@export var coin_fly_time: float = 0.5
+
+@export_group("Sub-weapons")
+## Turret slot centres on the wall battlement (px), left then right of the cannon.
+## One sub-weapon per slot (design/combat-v2.md §5, story-013-sub-weapons-cards).
+@export var turret_slot_positions: Array[Vector2] = [Vector2(176, 1032), Vector2(544, 1032)]
+## How fast a turret turns toward its target (degrees per second).
+@export var sub_weapon_turn_speed: float = 540.0
+## A turret fires only when it points within this many degrees of its target.
+@export var sub_weapon_aim_tolerance_degrees: float = 12.0
+## Seconds a turret shows its firing pose after an attack.
+@export var sub_weapon_fire_pose_time: float = 0.12
+## Hit radius of a sub-weapon bolt (px).
+@export var sub_bolt_radius: float = 6.0
+## Flame particles per flamethrower tick.
+@export var flame_particle_count: int = 7
+## Seconds a flame particle lives (it reaches the cone's range at the end).
+@export var flame_particle_time: float = 0.3
+## Slowest flame particle as a fraction of the fastest (spread along the cone).
+@export var flame_particle_min_speed: float = 0.55
+## Flame particles start up to this fraction of their path out, so a puff fills the cone at once.
+@export var flame_particle_start_spread: float = 0.5
+
+@export_group("Tech")
+## Nodes of the in-run cannon tech tree (design/combat-v2.md §4, story-012-cannon-tech-tree).
+@export var tech_nodes: Array[TechNodeData] = []
+## Tech points for clearing a regular wave.
+@export var tech_points_per_wave: int = 1
+## Tech points for clearing a boss wave (instead of tech_points_per_wave).
+@export var tech_points_per_boss_wave: int = 2
+## Seconds the TECH screen ignores taps after it opens.
+@export var tech_input_delay: float = 0.4
+## Seconds a monster keeps burning after it leaves an Inferno fire patch (refreshed while inside).
+@export var fire_patch_burn_linger: float = 0.5
+## Screen pixels per pixelfx pixel for the Blast splash explosion.
+@export var tech_splash_vfx_scale: float = 1.0
+## Seconds a SHOCK arc (Chain, Storm) stays visible.
+@export var arc_effect_time: float = 0.18
+## How strongly a frozen enemy is tinted with the FROST colour (0..1).
+@export var freeze_tint_strength: float = 0.8
+
+@export_group("Look")
+## Screen pixels per art pixel. Keep it a whole number so pixels stay square and crisp.
+@export var pixel_scale: float = 4.0
+
+@export_group("Stages")
+## Stage themes; their order is shuffled per run (each boss wave ends a stage).
+@export var stage_themes: Array[StageTheme] = []
+## Seconds the "STAGE n · THEME" banner stays fully visible.
+@export var stage_banner_time: float = 1.6
+## Seconds the stage banner takes to fade out afterwards.
+@export var stage_banner_fade_time: float = 0.5
+
+@export_group("Map")
+## Fewest monster paths per stage map.
+@export var map_path_count_min: int = 2
+## Most monster paths per stage map.
+@export var map_path_count_max: int = 4
+## Control rows of a path between the top and the clear zone (more = more bends).
+@export var map_control_rows: int = 6
+## Largest sideways wander (px) of a control point off the start-to-end line.
+@export var map_path_wander: float = 130.0
+## Least horizontal distance (px) between neighbouring paths at any height.
+@export var map_path_min_spacing: float = 110.0
+## Trail width (px); also the on-path test width used for terrain placement.
+@export var map_path_width: float = 60.0
+## Extra gap (px) between a path's edge and the side walls.
+@export var map_edge_margin: float = 12.0
+## Paths start this many px above the top edge.
+@export var map_path_overscan: float = 140.0
+## Height (px) of the zone above the wall line kept clear: paths run straight down
+## in it and nothing is placed there.
+@export var map_wall_clear_zone: float = 140.0
+## No path comes closer than this (px, plus half the trail width) to the cannon pivot.
+@export var map_cannon_clear_radius: float = 130.0
+## Polyline samples per control-row span (smoothness of the curves).
+@export var map_path_samples_per_segment: int = 12
+## Layouts tried per stage before the last one is kept regardless of the spacing rules.
+@export var map_generation_attempts: int = 24
+## Side (art pixels) of one trail tile (the path mask grid).
+@export var map_path_tile_pixels: int = 8
+## Side (art pixels) of one ground tile.
+@export var map_ground_tile_pixels: int = 16
+## Clearance (px) kept between decorations and the walls and paths.
+@export var map_decoration_margin: float = 24.0
+## Tries per decoration to find a free spot before giving up on it.
+@export var map_decoration_attempts: int = 8
+
+@export_group("Terrain")
+## Terrain feature types a stage can place (weighted per theme by StageTheme.terrain_weights).
+@export var terrain_types: Array[TerrainData] = []
+## Fewest features placed per stage (fewer only when no free spot is found).
+@export var terrain_count_min: int = 4
+## Most features placed per stage.
+@export var terrain_count_max: int = 9
+## Gap (px) kept between the edges of any two features.
+@export var terrain_min_spacing: float = 24.0
+## Gap (px) between a feature's edge and the side walls.
+@export var terrain_edge_margin: float = 12.0
+## Features keep their top edge at least this far (px) below the top of the field.
+@export var terrain_top_margin: float = 60.0
+## Extra gap (px) between a solid feature's edge and a path's trail edge.
+@export var terrain_path_margin: float = 8.0
+## Random spots tried per feature before it is skipped.
+@export var terrain_placement_attempts: int = 40
+## pixelfx effect played where a barrel explodes (null plays none).
+## Re-render with `bash tools/pixelfx-export.sh explosions/barrel-explosion barrel_explosion`.
+@export var explosion_vfx: SpriteFrames = null
+## Screen pixels per pixelfx pixel for the explosion (whole numbers keep pixels square).
+@export var explosion_vfx_scale: float = 2.0
+## Offset (px) from the barrel's centre to the explosion's pivot (its ground line).
+@export var explosion_vfx_offset: Vector2 = Vector2(0.0, 24.0)
+## First frame played: the sheet opens with an intact barrel fizzing, which the map already removed.
+@export var explosion_vfx_start_frame: int = 30
+## Shake amplitude (px) of a barrel explosion.
+@export var shake_explosion_strength: float = 12.0
+## Seconds a barrel explosion shake lasts.
+@export var shake_explosion_duration: float = 0.35
+## How far (0..1) a non-physical cannonball's sprite and trail tint toward its element colour.
+@export var ball_element_tint_strength: float = 0.7
+
+@export_group("Score")
+## Kill points come from each EnemyData.points. On top of that, the k-th kill
+## (k >= 2) made by one cannonball adds multi_kill_bonus * (k - 1) points.
+@export var multi_kill_bonus: int = 50
+## File holding the best score, the mute setting, the banked gold and the armory state. user:// is the app data
+## folder on desktop and browser storage (IndexedDB) on web.
+@export var save_path: String = "user://sling_guard_save.json"
+
+@export_group("Screen Shake")
+## Shake amplitude (px) when a ball damages or kills an enemy.
+@export var shake_hit_strength: float = 6.0
+## Seconds a hit shake lasts (it fades out linearly).
+@export var shake_hit_duration: float = 0.15
+## Extra amplitude (px) per kill beyond the first by the same ball (multi-kill).
+@export var shake_multi_kill_strength: float = 5.0
+## Seconds a multi-kill shake lasts.
+@export var shake_multi_kill_duration: float = 0.3
+## Shake amplitude (px) when an enemy reaches the castle wall.
+@export var shake_wall_strength: float = 10.0
+## Seconds a wall shake lasts.
+@export var shake_wall_duration: float = 0.25
+## Stacked shakes never exceed this amplitude (px).
+@export var shake_max_strength: float = 24.0
+
+@export_group("Effects")
+## Pixel squares in an enemy's death puff.
+@export var puff_particle_count: int = 10
+## Slowest starting speed (px/s) of a puff square.
+@export var puff_speed_min: float = 120.0
+## Fastest starting speed (px/s) of a puff square.
+@export var puff_speed_max: float = 340.0
+## Seconds a death puff lasts.
+@export var puff_lifetime: float = 0.4
+## How fast puff squares slow down (fraction of speed lost per second, 0..).
+@export var puff_drag: float = 4.0
+## Starting side of a puff square in art pixels (shrinks to 1 as it fades).
+@export var puff_pixel_size: float = 3.0
+## Seconds the multi-kill "x2"/"x3" label stays up.
+@export var combo_label_lifetime: float = 0.8
+## Speed (px/s) at which the combo label floats up.
+@export var combo_label_rise_speed: float = 90.0
+## Screen pixels per glyph pixel of the combo label (glyphs are 3x5).
+@export var combo_label_pixel_size: float = 8.0
+## pixelfx death effect played where an enemy dies (SpriteFrames from addons/pixelfx_importer);
+## null plays none. Re-render with `bash tools/pixelfx-export.sh spawn/poof`.
+@export var death_vfx: SpriteFrames = null
+## Screen pixels per pixelfx pixel for the death effect (whole numbers keep pixels square).
+@export var death_vfx_scale: float = 2.0
+## Offset (px) from the enemy's centre to the effect's pivot (pixelfx pivots sit at the feet).
+@export var death_vfx_offset: Vector2 = Vector2(0.0, 24.0)
+
+## Seconds a floating damage number stays up.
+@export var damage_number_lifetime: float = 0.7
+## Speed (px/s) at which damage numbers float up.
+@export var damage_number_rise_speed: float = 80.0
+## Random horizontal offset (px, either side) so stacked numbers stay readable.
+@export var damage_number_spread: float = 16.0
+## Distance (px) above the enemy's top (centre - radius) where a damage number appears.
+@export var damage_number_offset_y: float = 4.0
+## Screen pixels per glyph pixel: neutral hits.
+@export var damage_number_pixel_size: float = 5.0
+## Screen pixels per glyph pixel: weakness hits (bigger, with "!").
+@export var damage_number_weak_pixel_size: float = 7.0
+## Screen pixels per glyph pixel: resisted hits (smaller).
+@export var damage_number_resist_pixel_size: float = 4.0
+## Damage number colour: neutral hits (palette white).
+@export var damage_number_color: Color = Color8(244, 244, 244)
+## Damage number colour: weakness hits (palette yellow).
+@export var damage_number_weak_color: Color = Color8(255, 214, 110)
+## Damage number colour: resisted hits (palette light stone).
+@export var damage_number_resist_color: Color = Color8(160, 172, 190)
+## Screen pixels per glyph pixel: critical hits (CRITICAL passive).
+@export var damage_number_crit_pixel_size: float = 8.0
+## Screen pixels per glyph pixel of the "CRIT" tag drawn above a critical hit's number.
+@export var damage_number_crit_label_pixel_size: float = 4.0
+## Damage number colour: critical hits (palette lava orange).
+@export var damage_number_crit_color: Color = Color8(240, 124, 44)
+
+@export_group("Audio")
+## Sound effect per name (see the Sfx constants); a missing name plays nothing.
+@export var sfx_streams: Dictionary[StringName, AudioStream] = {}
+## Volume (dB) per sound name; names not listed play at 0 dB.
+@export var sfx_volume_db: Dictionary[StringName, float] = {}
+## AudioStreamPlayers in the sound pool (most sounds that can overlap).
+@export var sfx_player_count: int = 8

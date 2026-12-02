@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://src/upgrades/upgrade_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icon_power.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"power"
+display_name = "위력"
+description = "포탄 피해 +25%."
+icon = ExtResource("2")
+effect = 4
+amount = 0.25

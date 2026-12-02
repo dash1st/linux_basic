@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/small_slime_0.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/small_slime_1.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"small_slime"
+frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
+frame_time = 0.25
+first_wave = 1
+weight = 0.0
+speed = 75.0
+base_hp = 6.0
+weaknesses = Array[int]([0])
+resistances = Array[int]([1])
+damage = 1
+radius = 22.0
+points = 5
+gold = 1
+puff_colors = PackedColorArray(0.282, 0.659, 0.941, 1, 0.627, 0.902, 1.0, 1, 0.157, 0.376, 0.745, 1)

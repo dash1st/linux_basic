@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/giant_0.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/giant_1.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"iron_giant"
+frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
+frame_time = 0.5
+first_wave = 15
+weight = 0.0
+speed = 16.0
+base_hp = 140.0
+weaknesses = Array[int]([2])
+resistances = Array[int]([3])
+hp_bar_always = true
+hp_bar_width = 28.0
+damage = 6
+radius = 62.0
+points = 1000
+gold = 50
+charge_interval = 4.0
+charge_duration = 0.6
+charge_speed_multiplier = 5.0
+puff_colors = PackedColorArray(0.408, 0.455, 0.549, 1, 0.627, 0.675, 0.745, 1, 0.784, 0.235, 0.275, 1, 1.0, 0.839, 0.431, 1)

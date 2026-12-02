@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/shield_0.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/shield_1.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"shield"
+frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
+frame_time = 0.4
+first_wave = 3
+weight = 1.5
+speed = 55.0
+base_hp = 14.0
+weaknesses = Array[int]([2])
+resistances = Array[int]([3])
+damage = 1
+radius = 36.0
+shielded = true
+shield_block_angle_degrees = 135.0
+points = 25
+gold = 3
+puff_colors = PackedColorArray(0.408, 0.455, 0.549, 1, 0.627, 0.675, 0.745, 1, 1.0, 0.839, 0.431, 1, 0.588, 0.408, 0.259, 1)
