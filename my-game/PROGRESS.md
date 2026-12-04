@@ -1,6 +1,7 @@
-# 슬링 가드 — 진행 현황 (2026-12-04, v3+v4 구현 완료 · 미릴리스)
+# 슬링 가드 — 진행 현황 (2026-12-04 밤, v3.0.0 이후 미릴리스 작업 있음)
 
-> 공개 버전은 v2.0.0. v3·v4는 `build/releases/preview/`(주소 `/preview/`)로만 열림, 커밋 안 됨.
+> 최신 버전 v3.0.0 (커밋 b36fe81, 태그 v3.0.0, `/v3.0.0/`). 스토리 018–030 포함.
+> 미릴리스(커밋 안 됨): 정비 화면 상점·고용 탭, 무기고 영웅 페이지, 마법사 화염구, 새 영웅 4명 (`design/combat-v4.md` §5).
 
 ## 1. 구현 완료 시스템과 핵심 경로
 - **진입:** `src/game/app.tscn` + `app.gd`가 무기고와 전투(`src/game/main.gd`) 교체.
@@ -14,7 +15,7 @@
   - 영웅 3명: `src/heroes/hero.gd`, `hero_roster.gd`, `assets/data/heroes/*.tres`, 고용 `assets/data/armory/hire_*.tres`
   - 안내·일시정지·결과: `src/ui/guide_overlay.gd`, `pause_menu.gd`, `game_over.gd`, `ui_kit.gd`
   - 이펙트·음악: `assets/vfx/hit_*|kill_*`, `src/audio/music.gd`, `tools/audio/make_music.py`
-- **v4 (027–030, `design/combat-v4.md`):** 영웅 에너지·재고용(`meta_progress.gd` hero_energy, Kind.HIRE), 스킬 수동(`hud.gd` 영웅 버튼), 상점·아이템 8종(`src/items/`, `assets/data/items/`), 좀비 9종·적 ×1.25(`src/enemies/enemy_shot.gd`)
+- **v4 (027–030, `design/combat-v4.md`):** 영웅 에너지·재고용(`meta_progress.gd` hero_energy, Kind.HIRE), 스킬 수동(`hud.gd` 영웅 버튼), 상점·아이템 8종(`src/items/`, `assets/data/items/`), 좀비 9종·적 ×1.25(`src/enemies/enemy_shot.gd`). §5: 정비 화면 3탭(`service_screen.gd`, Main `_pay_gold` 판 골드 먼저), 무기고 페이지 3개(`armory_screen.gd` `_page`), 영웅 7명(도적·서리 궁수·뇌전 술사·성직자 추가, `skill_heal`)
 - **도구:** `tools/sprites/make_sprites.py`, `tools/audio/make_sfx.py`, `tools/balance/sim.py`, pixelfx(`tools/pixelfx/` 5294518)
 - **릴리스:** `tools/release.sh`, `tools/releases/make_index.py`, `tools/serve-releases.sh`, 원본 `production/releases/versions.json`
 
@@ -32,10 +33,9 @@
 ## 3. 손볼 부분
 - 실제 플레이 확인 안 됨: 보스→정비→다음 스테이지, 보스·궁수 이동, 밸런스, 음악 음량, 폰 프레임.
 - 사용자 확인 필요: 마지막 튕김도 박힘(`lodge_on_last_bounce`), 근접 몬스터는 영웅을 직접 치지 않음(원거리·폭발만), 아이템 가격·영웅 에너지 소모 속도.
-- `hero.gd` 회피 계수 2.0 하드코딩, 무기고 영웅 칸 제목 없음.
+- `hero.gd` 회피 계수 2.0 하드코딩. 새 영웅 4명 밸런스·고용가 미확인.
 - `sim.py`는 v3·v4를 반영하지 않음. 옛 화살 경로(`arrow.gd`, main `_on_enemy_arrow_shot`) 미사용 잔재. gdUnit4 미설치. 갈무리 TTF 5MB.
-- `project.godot` 버전이 `3.0.0-preview` 상태.
 
 ## 4. 다음 세션 1순위
-- 사용자가 `/preview/`를 폰으로 플레이 → 피드백 반영 → `versions.json`에 버전(3.0.0 또는 4.0.0) 추가 후 `bash tools/release.sh`.
+- 미릴리스 작업을 버전으로 남길지 사용자 확인 → 폰 플레이 피드백 반영(밸런스·아이템 가격·영웅 에너지 소모), 다음 버전에서 `sim.py` 갱신.
 - 먼저 읽을 파일: `design/combat-v4.md`, `production/devlog/2026-12-04.md`, `src/config/game_config.gd`(수치 조정 시 해당 그룹만)

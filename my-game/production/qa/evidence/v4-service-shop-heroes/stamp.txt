@@ -1,0 +1,7 @@
+Reviewed-Content-Hash: src/fx/hero_streak.gd 22a170b58e003581eb0bd2a0dfa77b30a64d0e7f
+Reviewed-Content-Hash: src/game/main.gd bdfe5bf8915c42d52f24993b21d09f61ae038279
+Reviewed-Content-Hash: src/game/score.gd 41f1bfaa7db1f987010e2979cbe72b156320972b
+Reviewed-Content-Hash: src/heroes/hero_data.gd 39248dab097a80910c957d46879b6ebe967d1378
+Reviewed-Content-Hash: src/heroes/hero_roster.gd 48f548e35aecf395b32833b4a72745bb680a4bc9
+Reviewed-Content-Hash: src/ui/armory_screen.gd c610f8380eb93022f5c6e8c06ea6b34e2c391f1f
+Reviewed-Content-Hash: src/ui/service_screen.gd 99086a668f5dc1b18639dbdf9051d3c21da47562

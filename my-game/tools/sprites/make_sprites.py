@@ -2028,8 +2028,94 @@ HERO_MAGE_0 = mirror_half([
     "........",
 ])
 
+
+# v4 heroes (design/combat-v4.md §5): rogue (dark hood, yellow eyes, daggers), frost archer
+# (white-blue hood and cloak), storm shaman (horned purple hood, lightning staff), cleric
+# (white robe, gold trim, red cross).
+HERO_ROGUE_0 = mirror_half([
+    "........",
+    "......KK",
+    ".....KDD",
+    "....KDDD",
+    "....KDKy",
+    "....KDDT",
+    "....KKDD",
+    "...KDDKK",
+    "..KLKDDD",
+    ".KLKDDbD",
+    "..KKDDDD",
+    "...KDDDD",
+    "....KDDK",
+    "....KbbK",
+    "....KKKK",
+    "........",
+    "........",
+])
+
+HERO_FROST_0 = mirror_half([
+    "........",
+    "......KK",
+    ".....KNN",
+    "....KNCC",
+    "....KNTT",
+    "....KNKT",
+    "....KNTT",
+    "...KNNKK",
+    "..KbNccc",
+    ".KbKcCWc",
+    "..KbcccN",
+    "..KbcccN",
+    "....KccK",
+    "....KuuK",
+    "....KKKK",
+    "........",
+    "........",
+])
+
+HERO_SHAMAN_0 = mirror_half([
+    "...K....",
+    "...KK.KK",
+    "....KKQQ",
+    "....KQQQ",
+    "....KQTT",
+    "....KQKT",
+    "....KQTT",
+    "..KyKQQQ",
+    "..KyKqqq",
+    ".KyKqqyq",
+    "..KBKqqq",
+    "..KBKqqq",
+    "..KBKqqK",
+    "....KQQK",
+    "....KKKK",
+    "........",
+    "........",
+])
+
+HERO_CLERIC_0 = mirror_half([
+    "........",
+    "......KK",
+    ".....KWW",
+    "....KWTT",
+    "....KWKT",
+    "....KWTT",
+    "....KKWW",
+    "...KWWWr",
+    "..KyKWrr",
+    ".KyyKWWr",
+    "..KyKWWW",
+    "...KWWWy",
+    "...KWWWW",
+    "....KyyK",
+    "....KKKK",
+    "........",
+    "........",
+])
+
 HERO_SPRITES = {}
-for _name, _rows in (("knight", HERO_KNIGHT_0), ("ranger", HERO_RANGER_0), ("mage", HERO_MAGE_0)):
+for _name, _rows in (("knight", HERO_KNIGHT_0), ("ranger", HERO_RANGER_0), ("mage", HERO_MAGE_0),
+                     ("rogue", HERO_ROGUE_0), ("frost_archer", HERO_FROST_0),
+                     ("storm_shaman", HERO_SHAMAN_0), ("cleric", HERO_CLERIC_0)):
     HERO_SPRITES["hero_%s_0" % _name] = _rows
     HERO_SPRITES["hero_%s_1" % _name] = bob(_rows)
 SPRITES.update(HERO_SPRITES)

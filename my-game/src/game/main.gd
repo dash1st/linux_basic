@@ -270,6 +270,9 @@ func _ready() -> void:
 	_service_screen.hero_deploy_requested.connect(_on_service_hero_deploy_requested)
 	_service_screen.hero_level_requested.connect(_on_service_hero_level_requested)
 	_service_screen.hero_skill_requested.connect(_on_service_hero_skill_requested)
+	_service_screen.setup_shop(_meta)
+	_service_screen.hero_hire_requested.connect(_on_service_hero_hire_requested)
+	_service_screen.item_buy_requested.connect(_on_service_item_buy_requested)
 	_living_terrain.name = &"LivingTerrain"
 	_living_terrain.setup(CONFIG, hash([run_seed, &"living_terrain"]), _enemies)
 	_living_terrain.feature_expired.connect(_on_terrain_expired)
@@ -1264,6 +1267,7 @@ func _on_tech_buy_requested(node: TechNodeData) -> void:
 func _on_tp_exchange_requested() -> void:
 	if _tech_tree.spend_points(1) > 0:
 		_score.add_bonus_gold(CONFIG.tp_gold_rate)
+		_service_screen.gold = _spendable_gold()
 		_sfx.play(Sfx.CARD_PICK)
 	_tech_screen.refresh()
 	_service_screen.refresh()
@@ -1292,6 +1296,7 @@ func _open_service_screen() -> void:
 	_heal_heroes_on_clear()
 	if _loadout.add_slot():
 		_layout_turrets()
+	_service_screen.gold = _spendable_gold()
 	_service_screen.open(_stages.stage, CONFIG.tech_input_delay)
 
 
@@ -1416,7 +1421,7 @@ func _sync_heroes(reset: bool) -> void:
 	var present: Dictionary[StringName, Hero] = {}
 	for node: Node in _heroes.get_children():
 		var hero: Hero = node
-		if _roster.is_deployed(hero.data):
+		if _roster.is_deployed(hero.data) and not hero.is_dead():
 			present[hero.data.id] = hero
 		else:
 			if hero == _armed_hero:
@@ -1541,10 +1546,13 @@ func _on_hero_attacked(hero: Hero, target: Enemy) -> void:
 		return
 	var data: HeroData = hero.data
 	var at: Vector2 = target.position
-	if data.attack == HeroData.AttackKind.RANGED:
+	if data.attack != HeroData.AttackKind.MELEE:
+		# Ranged: a thin bolt in the element's colour; area (the mage): a fireball-sized head.
 		var streak := HeroStreak.new()
 		streak.position = hero.position
-		streak.setup(CONFIG, at)
+		var head: float = 3.0 if data.attack == HeroData.AttackKind.AREA else 0.0
+		var color: Color = HeroStreak.SHAFT_COLOR if data.element == Element.Type.PHYSICAL 			else Element.COLORS[data.element]
+		streak.setup(CONFIG, at, color, head)
 		_effects.add_child(streak)
 	if data.attack == HeroData.AttackKind.AREA:
 		_hero_blast(at, data.area_radius, hero.attack_damage(), data.element, 0, 0.0, 0.0)
@@ -1561,6 +1569,13 @@ func _on_hero_skill_cast(hero: Hero, center: Vector2) -> void:
 	var data: HeroData = hero.data
 	_hero_blast(center, data.skill_radius, hero.skill_damage(), data.skill_element, data.skill_targets,
 		data.skill_slow, data.skill_slow_duration)
+	if data.skill_heal > 0.0:
+		for node: Node in _heroes.get_children():
+			var ally: Hero = node
+			if not ally.is_dead() and ally.position.distance_to(center) <= data.skill_radius + ally.data.radius:
+				ally.heal(data.skill_heal)
+	if data.skill_wall_heal > 0.0:
+		_wall.heal(roundi(_run_stats.wall_max_health * data.skill_wall_heal))
 	_play_vfx(data.skill_vfx, data.skill_vfx_scale, center + data.skill_vfx_offset)
 	_sfx.play(Sfx.DEATH)
 
@@ -1611,6 +1626,59 @@ func _on_service_hero_deploy_requested(hero: HeroData) -> void:
 	if _roster.toggle_deploy(hero, _stages.stage + 1):
 		_sync_heroes(false)
 		_sfx.play(Sfx.CARD_PICK)
+	_service_screen.refresh()
+
+
+## Heroes tab: hire [param hero] (dead or never hired) for gold, this run's gold first,
+## then the banked gold; it joins at full energy and takes a free slot
+## (design/combat-v4.md §5).
+func _on_service_hero_hire_requested(hero: HeroData) -> void:
+	var item: ArmoryItemData = _hire_item(hero)
+	if item == null or _meta.is_hired(hero.id) or not _pay_gold(_meta.next_cost(item)):
+		return
+	_meta.buy(item)
+	_roster.hire(hero, _stages.stage + 1)
+	_sync_heroes(false)
+	_save_shop()
+
+
+## Shop tab: buy one [param item] for gold (this run's gold first, then the banked gold).
+func _on_service_item_buy_requested(item: ItemData) -> void:
+	if _meta.item_count(item) >= _meta.item_max_stack or not _pay_gold(item.price):
+		return
+	_meta.buy_item(item)
+	_hud.set_items(CONFIG.shop_items, _meta.item_counts())
+	_save_shop()
+
+
+## The armory HIRE item of [param hero] (null when none).
+func _hire_item(hero: HeroData) -> ArmoryItemData:
+	for item: ArmoryItemData in _meta.get_items():
+		if item.is_hire() and item.unlock_id == hero.id:
+			return item
+	return null
+
+
+## Gold the service screen can spend: this run's gold plus the banked gold.
+func _spendable_gold() -> int:
+	return _score.gold + _meta.total_gold
+
+
+## When [param price] is affordable, moves its run-gold share into the bank so the
+## MetaProgress purchase that follows takes it there; returns false otherwise.
+func _pay_gold(price: int) -> bool:
+	if price <= 0 or _spendable_gold() < price:
+		return false
+	_meta.add_gold(_score.spend_gold(price))
+	return true
+
+
+## After a service-screen purchase: save the progress (hero energy included), play the
+## pick sound and redraw the screen with the new gold.
+func _save_shop() -> void:
+	_save_hero_energy()
+	_sfx.play(Sfx.CARD_PICK)
+	_service_screen.gold = _spendable_gold()
 	_service_screen.refresh()
 
 

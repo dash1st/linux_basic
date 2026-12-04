@@ -77,6 +77,18 @@ func add_bonus_gold(amount: int) -> void:
 	gold_changed.emit(gold)
 
 
+## Takes up to [param amount] of this run's gold (spent on the service screen before
+## the banked gold; design/combat-v4.md §5). Returns the whole gold taken.
+func spend_gold(amount: int) -> int:
+	var taken: int = clampi(amount, 0, gold)
+	if taken <= 0:
+		return 0
+	gold -= taken
+	_gold_exact -= taken
+	gold_changed.emit(gold)
+	return taken
+
+
 ## Ends the run: when the score beats the best, it becomes the best. Returns
 ## true for a new best (a score of 0 never is one).
 func finish_run() -> bool:

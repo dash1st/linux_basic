@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="HeroData" format=3]
+
+[ext_resource type="Script" path="res://src/heroes/hero_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hero_storm_shaman_0.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hero_storm_shaman_1.png" id="3"]
+[ext_resource type="SpriteFrames" path="res://assets/vfx/hit_shock/hit_shock.frames.tres" id="4"]
+[ext_resource type="SpriteFrames" path="res://assets/vfx/lightning_strike/lightning_strike.frames.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+id = &"storm_shaman"
+display_name = "뇌전 술사"
+frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
+frame_time = 0.3
+attack = 2
+element = 2
+radius = 26.0
+speed = 120.0
+max_hp = 48.0
+hp_per_level = 10.0
+damage = 9.0
+damage_per_level = 3.0
+attack_interval = 1.2
+attack_range = 230.0
+sight_range = 560.0
+area_radius = 60.0
+attack_vfx = ExtResource("4")
+attack_vfx_scale = 2.0
+attack_vfx_offset = Vector2(0, 8)
+skill_name = "연쇄 번개"
+skill_description = "가까운 적 5마리에 번개"
+skill_interval = 8.0
+skill_radius = 220.0
+skill_damage = 34.0
+skill_damage_per_level = 12.0
+skill_targets = 5
+skill_on_target = true
+skill_element = 2
+skill_vfx = ExtResource("5")
+skill_vfx_scale = 2.0
+skill_vfx_offset = Vector2(0, 24)
+skill_slow = 0
+skill_slow_duration = 0
+skill_heal = 0
+skill_wall_heal = 0

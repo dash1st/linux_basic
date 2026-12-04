@@ -76,6 +76,16 @@ func toggle_deploy(hero: HeroData, stage: int) -> bool:
 	return true
 
 
+## [param hero] was hired mid-run (the service screen): it joins the hired heroes and
+## takes a free slot of [param stage] when there is one.
+func hire(hero: HeroData, stage: int) -> void:
+	if not _heroes.has(hero) or _hired.has(hero):
+		return
+	_hired.append(hero)
+	if deployed.size() < slot_count(stage):
+		deployed.append(hero)
+
+
 ## [param hero] died: it is no longer hired nor deployed this run.
 func dismiss(hero: HeroData) -> void:
 	_hired.erase(hero)

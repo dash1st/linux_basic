@@ -1,14 +1,16 @@
 class_name ServiceScreen
 extends CanvasLayer
 ## The service screen shown after each boss (end of a stage): title, TP counter,
-## the TP → gold exchange, two tabs and NEXT STAGE. Tab 무기고 (Armory) lists the
-## wall slots and the sub-weapons; tab 영웅 (Heroes) the heroes. Display and input
+## the TP → gold exchange, three tabs and NEXT STAGE. Tab 무기고 (Armory) lists the
+## wall slots and the sub-weapons; tab 영웅 (Heroes) the heroes (hire for gold, deploy,
+## level and skill for TP); tab 상점 (Shop) the battle items for gold. Display and input
 ## only: it reads the injected run state and emits requests; Main applies them
 ## and calls refresh(). Rows are rebuilt from the data on every refresh().
 ## Taps are ignored for input_delay s after it opens.
 ## Implements: story-019-stages-service-screen (design/combat-v3.md §2),
 ## story-020-sub-weapon-slots-levels (armory rows: equip / level / endless rank for TP; §3),
-## story-024-heroes (heroes tab: deploy, level and skill for TP; §7).
+## story-024-heroes (heroes tab: deploy, level and skill for TP; §7),
+## design/combat-v4.md §5 (hire and shop between stages).
 
 ## The player asked to trade one TP for gold.
 signal exchange_requested
@@ -20,24 +22,32 @@ signal hero_deploy_requested(hero: HeroData)
 signal hero_level_requested(hero: HeroData)
 ## A hero's skill-up button was tapped (buy its next skill level with TP).
 signal hero_skill_requested(hero: HeroData)
+## A hero's hire button was tapped (hire it for gold).
+signal hero_hire_requested(hero: HeroData)
+## A shop row's buy button was tapped (one item for gold).
+signal item_buy_requested(item: ItemData)
 ## NEXT STAGE was tapped.
 signal continue_requested
 
 ## Tabs of the screen.
 enum Tab {
 	ARMORY, ## Sub-weapons on the wall slots.
-	HEROES, ## Deployed heroes.
+	HEROES, ## Hire, deploy and level heroes.
+	SHOP, ## Battle items for gold.
 }
 
 const PANEL_TEXTURE: Texture2D = preload("res://assets/sprites/panel.png")
+const COIN_TEXTURE: Texture2D = preload("res://assets/sprites/coin.png")
 ## Screen pixels per art pixel of the wooden panels.
 const PIXEL_SCALE := 4.0
 ## Content rows: top-left of the first row, size and gap (px).
 const CONTENT_ORIGIN := Vector2(20.0, 330.0)
 const ROW_SIZE := Vector2(680.0, 96.0)
 const ROW_GAP := 8.0
-## Heroes tab row size (px).
-const HERO_ROW_SIZE := Vector2(680.0, 236.0)
+## Heroes tab row size (px); seven heroes fit above NEXT STAGE.
+const HERO_ROW_SIZE := Vector2(680.0, 106.0)
+## Shop tab row size (px).
+const SHOP_ROW_SIZE := Vector2(680.0, 88.0)
 ## Alpha of what cannot be used now.
 const DIM_ALPHA := 0.45
 ## Palette colours (tools/sprites/make_sprites.py).
@@ -52,6 +62,9 @@ var _tree: TechTree
 var _loadout: SubWeaponLoadout
 var _weapons: Array[SubWeaponData] = []
 var _roster: HeroRoster
+var _meta: MetaProgress
+## Gold the screen may spend (this run's plus the banked gold); Main sets it before refresh().
+var gold: int = 0
 var _tab: Tab = Tab.ARMORY
 var _stage: int = 0
 var _lock_left: float = 0.0
@@ -59,6 +72,7 @@ var _lock_left: float = 0.0
 var _root := Control.new()
 var _title: Label
 var _tp_label: Label
+var _gold_label: Label
 var _exchange_button: Button
 var _tab_buttons: Array[Button] = []
 var _content := Control.new()
@@ -76,7 +90,9 @@ func _ready() -> void:
 	dim.size = _root.size
 	_root.add_child(dim)
 	_title = _add_label(_root, "", Rect2(20.0, 24.0, 680.0, 80.0), 44, YELLOW, HORIZONTAL_ALIGNMENT_CENTER)
-	_tp_label = _add_label(_root, "", Rect2(30.0, 116.0, 300.0, 56.0), 36, WHITE)
+	_tp_label = _add_label(_root, "", Rect2(30.0, 116.0, 150.0, 56.0), 36, WHITE)
+	_add_texture(_root, COIN_TEXTURE, Rect2(190.0, 124.0, 40.0, 40.0))
+	_gold_label = _add_label(_root, "", Rect2(238.0, 116.0, 190.0, 56.0), 36, YELLOW)
 	_exchange_button = Button.new()
 	_exchange_button.position = Vector2(440.0, 116.0)
 	_exchange_button.size = Vector2(260.0, 56.0)
@@ -84,9 +100,9 @@ func _ready() -> void:
 	_exchange_button.add_theme_font_size_override(&"font_size", 22)
 	_exchange_button.pressed.connect(_on_exchange_pressed)
 	_root.add_child(_exchange_button)
-	var titles: Array[String] = [tr("무기고"), tr("영웅")]
+	var titles: Array[String] = [tr("무기고"), tr("영웅"), tr("상점")]
 	for i: int in titles.size():
-		var tab: Button = _add_tile(_root, Rect2(20.0 + i * 344.0, 200.0, 336.0, 96.0))
+		var tab: Button = _add_tile(_root, Rect2(20.0 + i * 229.0, 200.0, 222.0, 96.0))
 		_add_label(tab, titles[i], Rect2(Vector2.ZERO, tab.size), 40, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 		tab.pressed.connect(_on_tab_pressed.bind(i))
 		_tab_buttons.append(tab)
@@ -112,6 +128,12 @@ func setup_heroes(roster: HeroRoster) -> void:
 	_roster = roster
 
 
+## Injects the armory progress the Heroes tab (hire prices, energy) and the Shop tab
+## (items, owned counts) read.
+func setup_shop(meta: MetaProgress) -> void:
+	_meta = meta
+
+
 ## Opens the screen for the end of [param stage] on the Armory tab; taps count
 ## after [param input_delay] s.
 func open(stage: int, input_delay: float) -> void:
@@ -135,6 +157,7 @@ func refresh() -> void:
 	var locked: bool = _lock_left > 0.0
 	_title.text = "%s %d %s · %s" % [tr("스테이지"), _stage, tr("클리어"), tr("정비")]
 	_tp_label.text = "%s %d" % [tr("TP"), _tree.points]
+	_gold_label.text = str(gold)
 	_exchange_button.text = "%s → %d %s" % [tr("1 TP"), _config.tp_gold_rate, tr("골드")]
 	_exchange_button.disabled = locked or _tree.points <= 0
 	for i: int in _tab_buttons.size():
@@ -149,6 +172,8 @@ func refresh() -> void:
 			_build_armory()
 		Tab.HEROES:
 			_build_heroes()
+		Tab.SHOP:
+			_build_shop()
 
 
 func _process(delta: float) -> void:
@@ -192,9 +217,10 @@ func _build_armory() -> void:
 		row.pressed.connect(sub_weapon_requested.emit.bind(weapon))
 
 
-## Heroes tab: the deploy slots of the next stage, then one row per hero: sprite,
-## name, deploy state, level / HP / attack, the skill and two buttons buying the next
-## level or skill level with TP. Tapping a hired hero's row deploys it or sends it back.
+## Heroes tab: the deploy slots of the next stage, then one row per hero: sprite, name,
+## state, level / energy / attack and the skill; a hired hero has two buttons buying the
+## next level or skill level with TP, a hero not alive one hire button for gold.
+## Tapping a hired hero's row deploys it or sends it back.
 func _build_heroes() -> void:
 	if _roster == null:
 		return
@@ -209,37 +235,85 @@ func _build_heroes() -> void:
 		var hero: HeroData = heroes[i]
 		var hired: bool = _roster.is_hired(hero)
 		var deployed: bool = _roster.is_deployed(hero)
-		var row: Button = _add_tile(_content, Rect2(CONTENT_ORIGIN + Vector2(0.0, 40.0 + i * (HERO_ROW_SIZE.y
-			+ ROW_GAP)), HERO_ROW_SIZE))
+		var row: Button = _add_tile(_content, Rect2(CONTENT_ORIGIN + Vector2(0.0, 34.0 + i * (HERO_ROW_SIZE.y
+			+ 6.0)), HERO_ROW_SIZE))
 		if not hero.frames.is_empty():
-			_add_texture(row, hero.frames[0], Rect2(16.0, 20.0, 96.0, 96.0))
-		_add_label(row, tr(hero.display_name), Rect2(128.0, 8.0, 260.0, 44.0), 32, YELLOW if deployed else WHITE)
-		var state: String = tr("미고용 · 무기고에서 고용")
+			_add_texture(row, hero.frames[0], Rect2(10.0, 13.0, 80.0, 80.0))
+		var level: int = _roster.level_of(hero)
+		var state: String = tr("미고용")
 		var state_color: Color = GREY
 		if deployed:
 			state = tr("출전 중")
 			state_color = YELLOW
 		elif hired:
-			state = tr("대기 · 눌러서 출전") if _roster.deployed.size() < slots else tr("대기 · 칸 없음")
+			state = tr("대기") if _roster.deployed.size() < slots else tr("칸 없음")
 			state_color = WHITE
-		_add_label(row, state, Rect2(128.0, 52.0, 540.0, 36.0), 24, state_color)
-		var level: int = _roster.level_of(hero)
-		_add_label(row, "%s %d/%d   %s %d   %s %d" % [tr("Lv"), level, _config.hero_max_level, tr("체력"),
-			roundi(hero.hp_at(level)), tr("공격"), roundi(hero.damage_at(level))],
-			Rect2(128.0, 90.0, 540.0, 36.0), 24, WHITE if hired else GREY)
-		var skill: int = _roster.skill_level_of(hero)
-		_add_label(row, "%s %s %d/%d · %s" % [tr("스킬"), tr(hero.skill_name), skill, _config.hero_skill_max_level,
-			tr(hero.skill_description)], Rect2(16.0, 130.0, 650.0, 36.0), 22, YELLOW if skill > 0 else GREY)
-		_add_hero_button(row, Rect2(16.0, 174.0, 318.0, 52.0), tr("레벨 업"), _roster.level_cost(hero),
-			_roster.can_level(hero, _tree.points), level >= _config.hero_max_level, locked,
-			hero_level_requested.emit.bind(hero))
-		_add_hero_button(row, Rect2(346.0, 174.0, 318.0, 52.0), tr("스킬 업"), _roster.skill_cost(hero),
-			_roster.can_skill(hero, _tree.points), skill >= _config.hero_skill_max_level, locked,
-			hero_skill_requested.emit.bind(hero))
+		_add_label(row, "%s  %s" % [tr(hero.display_name), state], Rect2(100.0, 4.0, 340.0, 36.0), 26,
+			state_color if hired else WHITE)
+		var energy: String = ""
+		if hired and _meta != null:
+			energy = "  %s %d%%" % [tr("에너지"), roundi(_meta.hero_energy(hero.id) * 100.0)]
+		_add_label(row, "%s %d  %s %d%s" % [tr("Lv"), level, tr("공격"), roundi(hero.damage_at(level)), energy],
+			Rect2(100.0, 38.0, 340.0, 30.0), 20, WHITE if hired else GREY)
+		_add_label(row, "%s %s %d" % [tr("스킬"), tr(hero.skill_name), _roster.skill_level_of(hero)],
+			Rect2(100.0, 68.0, 340.0, 30.0), 20, YELLOW if hired else GREY)
+		if hired:
+			_add_hero_button(row, Rect2(446.0, 6.0, 226.0, 46.0), tr("레벨"), _roster.level_cost(hero),
+				_roster.can_level(hero, _tree.points), level >= _config.hero_max_level, locked,
+				hero_level_requested.emit.bind(hero))
+			_add_hero_button(row, Rect2(446.0, 54.0, 226.0, 46.0), tr("스킬"), _roster.skill_cost(hero),
+				_roster.can_skill(hero, _tree.points), _roster.skill_level_of(hero) >= _config.hero_skill_max_level,
+				locked, hero_skill_requested.emit.bind(hero))
+		else:
+			var price: int = _hire_price(hero)
+			var can_hire: bool = price > 0 and gold >= price
+			var hire: Button = _add_tile(row, Rect2(446.0, 14.0, 226.0, 78.0))
+			_add_label(hire, tr("고용"), Rect2(10.0, 0.0, 90.0, 78.0), 28, YELLOW if can_hire else GREY)
+			_add_texture(hire, COIN_TEXTURE, Rect2(104.0, 23.0, 32.0, 32.0))
+			_add_label(hire, str(price), Rect2(140.0, 0.0, 84.0, 78.0), 26, WHITE if can_hire else GREY)
+			hire.disabled = locked or not can_hire
+			hire.modulate.a = 1.0 if can_hire else 0.75
+			hire.pressed.connect(hero_hire_requested.emit.bind(hero))
 		row.disabled = locked or not hired or (not deployed and _roster.deployed.size() >= slots)
-		if not hired:
-			row.modulate.a = 0.75
 		row.pressed.connect(hero_deploy_requested.emit.bind(hero))
+
+
+## Gold price of hiring [param hero] (its armory HIRE item; 0 when none).
+func _hire_price(hero: HeroData) -> int:
+	if _meta == null:
+		return 0
+	for item: ArmoryItemData in _meta.get_items():
+		if item.is_hire() and item.unlock_id == hero.id:
+			return _meta.next_cost(item)
+	return 0
+
+
+## Shop tab: one row per battle item: icon, name, effect, owned x/max, price and a buy
+## button (dimmed at the stack limit or without enough gold).
+func _build_shop() -> void:
+	if _meta == null:
+		return
+	var items: Array[ItemData] = _meta.get_shop_items()
+	for i: int in items.size():
+		var item: ItemData = items[i]
+		var row: Button = _add_tile(_content, Rect2(CONTENT_ORIGIN + Vector2(0.0, i * (SHOP_ROW_SIZE.y + 6.0)),
+			SHOP_ROW_SIZE))
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_add_texture(row, item.icon, Rect2(14.0, 14.0, 60.0, 60.0))
+		var owned: int = _meta.item_count(item)
+		_add_label(row, tr(item.display_name), Rect2(88.0, 2.0, 300.0, 42.0), 30, YELLOW)
+		_add_label(row, "%s  %s %d/%d" % [tr(item.description), tr("보유"), owned, _meta.item_max_stack],
+			Rect2(88.0, 44.0, 330.0, 36.0), 18, WHITE)
+		_add_texture(row, COIN_TEXTURE, Rect2(420.0, 28.0, 32.0, 32.0))
+		var can_buy: bool = owned < _meta.item_max_stack and gold >= item.price
+		_add_label(row, str(item.price), Rect2(456.0, 0.0, 90.0, SHOP_ROW_SIZE.y), 28,
+			WHITE if can_buy else GREY)
+		var buy: Button = _add_tile(row, Rect2(556.0, 12.0, 112.0, 64.0))
+		_add_label(buy, tr("최대") if owned >= _meta.item_max_stack else tr("구매"),
+			Rect2(Vector2.ZERO, buy.size), 28, YELLOW if can_buy else GREY, HORIZONTAL_ALIGNMENT_CENTER)
+		buy.disabled = _lock_left > 0.0 or not can_buy
+		buy.modulate.a = 1.0 if can_buy else DIM_ALPHA
+		buy.pressed.connect(item_buy_requested.emit.bind(item))
 
 
 ## A buy button inside a hero row: "[param action] · N TP", or 최대 at the cap.
@@ -247,7 +321,7 @@ func _add_hero_button(row: Control, rect: Rect2, action: String, cost: int, can_
 		locked: bool, on_pressed: Callable) -> void:
 	var button: Button = _add_tile(row, rect)
 	var text: String = tr("최대") if maxed else "%s · %d %s" % [action, cost, tr("TP")]
-	_add_label(button, text, Rect2(Vector2.ZERO, rect.size), 24, YELLOW if can_buy else GREY,
+	_add_label(button, text, Rect2(Vector2.ZERO, rect.size), 22, YELLOW if can_buy else GREY,
 		HORIZONTAL_ALIGNMENT_CENTER)
 	button.disabled = locked or not can_buy
 	button.pressed.connect(on_pressed)

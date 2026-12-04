@@ -63,5 +63,18 @@ Choices: items used from an in-battle item bar (max 3 of each); existing enemies
 | 분열 거구 (18) | huge HP, splits into 3 zombies on death |
 | 강화 주술사 (20) | stays back; every 6 s gives allies in 160 a shield of 30 % max HP |
 
+## 5. Service-screen shop and hiring, more heroes (2026-12-04 follow-up)
+> "각 스테이지가 끝날때 마다 스테이지 정비 시간때 상점과 영웅 고용이 되어야되. … 마법사가 공격을 안하는거 같이
+> 보였는데? … 영웅도 종류가 좀더 많이 나와야 할거 같아."
+- Service screen tabs 무기고 / 영웅 / 상점, gold shown next to TP. Hero rows: hire for gold when not alive,
+  level/skill for TP when hired. 상점 tab sells the §3 items. Gold paid from this run's gold first, then the bank.
+  A hero hired there joins at full energy and takes a free slot of the next stage.
+- Armory (start) screen: pages 무기고 / 영웅 / 상점; hero cards moved off the unlock line to the 영웅 page.
+- The mage did attack (area, fire) but showed no projectile and fired every 1.4 s: now a red fireball bolt and
+  1.1 s. Ranged bolts take the element's colour; `hero_streak_time` 0.22.
+- New heroes (hire gold): 도적 250 (fast melee, shock; skill one target big hit), 서리 궁수 300 (ranged frost;
+  skill wide slow), 뇌전 술사 350 (area shock; skill 5-target lightning), 성직자 400 (ranged physical; skill
+  heals heroes in radius 30 % of max and the wall 8 %).
+
 ## Build order
-027 → 028 → 029 → 030.
+027 → 028 → 029 → 030 → §5.

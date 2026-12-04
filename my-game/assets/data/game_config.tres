@@ -106,6 +106,14 @@
 [ext_resource type="Resource" path="res://assets/data/heroes/knight.tres" id="hero_knight"]
 [ext_resource type="Resource" path="res://assets/data/heroes/ranger.tres" id="hero_ranger"]
 [ext_resource type="Resource" path="res://assets/data/heroes/mage.tres" id="hero_mage"]
+[ext_resource type="Resource" path="res://assets/data/armory/hire_rogue.tres" id="arm_hire_rogue"]
+[ext_resource type="Resource" path="res://assets/data/armory/hire_frost_archer.tres" id="arm_hire_frost_archer"]
+[ext_resource type="Resource" path="res://assets/data/armory/hire_storm_shaman.tres" id="arm_hire_storm_shaman"]
+[ext_resource type="Resource" path="res://assets/data/armory/hire_cleric.tres" id="arm_hire_cleric"]
+[ext_resource type="Resource" path="res://assets/data/heroes/rogue.tres" id="hero_rogue"]
+[ext_resource type="Resource" path="res://assets/data/heroes/frost_archer.tres" id="hero_frost_archer"]
+[ext_resource type="Resource" path="res://assets/data/heroes/storm_shaman.tres" id="hero_storm_shaman"]
+[ext_resource type="Resource" path="res://assets/data/heroes/cleric.tres" id="hero_cleric"]
 
 [ext_resource type="SpriteFrames" path="res://assets/vfx/hit_fire/hit_fire.frames.tres" id="vfx_hit_fire"]
 [ext_resource type="SpriteFrames" path="res://assets/vfx/hit_frost/hit_frost.frames.tres" id="vfx_hit_frost"]
@@ -276,11 +284,12 @@ explosion_vfx = ExtResource("55")
 active_skills = Array[ExtResource("a_script")]([ExtResource("a_meteor"), ExtResource("a_bulwark"), ExtResource("a_blizzard"), ExtResource("a_thunder")])
 active_loadout = Array[ExtResource("a_script")]([ExtResource("a_meteor"), ExtResource("a_bulwark")])
 loadout_size = 2
-armory_items = Array[ExtResource("arm_script")]([ExtResource("arm_wall_hp"), ExtResource("arm_start_tp"), ExtResource("arm_base_power"), ExtResource("arm_gold_gain"), ExtResource("arm_unlock_tesla_coil"), ExtResource("arm_unlock_ballista"), ExtResource("arm_unlock_blizzard"), ExtResource("arm_unlock_thunder"), ExtResource("arm_unlock_execute"), ExtResource("arm_unlock_midas"), ExtResource("arm_hire_knight"), ExtResource("arm_hire_ranger"), ExtResource("arm_hire_mage")])
+armory_items = Array[ExtResource("arm_script")]([ExtResource("arm_wall_hp"), ExtResource("arm_start_tp"), ExtResource("arm_base_power"), ExtResource("arm_gold_gain"), ExtResource("arm_unlock_tesla_coil"), ExtResource("arm_unlock_ballista"), ExtResource("arm_unlock_blizzard"), ExtResource("arm_unlock_thunder"), ExtResource("arm_unlock_execute"), ExtResource("arm_unlock_midas"), ExtResource("arm_hire_knight"), ExtResource("arm_hire_ranger"), ExtResource("arm_hire_mage"), ExtResource("arm_hire_rogue"), ExtResource("arm_hire_frost_archer"), ExtResource("arm_hire_storm_shaman"), ExtResource("arm_hire_cleric")])
 coin_fly_time = 0.5
-heroes = Array[ExtResource("hero_script")]([ExtResource("hero_knight"), ExtResource("hero_ranger"), ExtResource("hero_mage")])
+heroes = Array[ExtResource("hero_script")]([ExtResource("hero_knight"), ExtResource("hero_ranger"), ExtResource("hero_mage"), ExtResource("hero_rogue"), ExtResource("hero_frost_archer"), ExtResource("hero_storm_shaman"), ExtResource("hero_cleric")])
 hero_stage_heal = 0.25
 hero_dash_speed = 900.0
+hero_streak_time = 0.22
 element_hit_vfx = Array[SpriteFrames]([ExtResource("vfx_hit_fire"), ExtResource("vfx_hit_frost"), ExtResource("vfx_hit_shock"), ExtResource("vfx_hit_physical")])
 element_kill_vfx = Array[SpriteFrames]([ExtResource("vfx_kill_fire"), ExtResource("vfx_kill_frost"), ExtResource("vfx_kill_shock"), null])
 music_streams = Dictionary[StringName, AudioStream]({&"meadow": ExtResource("mus_meadow"), &"desert": ExtResource("mus_desert"), &"snowfield": ExtResource("mus_snowfield"), &"swamp": ExtResource("mus_swamp"), &"volcano": ExtResource("mus_volcano")})

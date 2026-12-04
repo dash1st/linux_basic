@@ -86,6 +86,11 @@ enum AttackKind {
 @export var skill_slow: float = 0.0
 ## Seconds the skill's slow lasts.
 @export var skill_slow_duration: float = 0.0
+## Share of max HP the skill restores to each living hero within skill_radius (0 = none;
+## the cleric, design/combat-v4.md §5).
+@export var skill_heal: float = 0.0
+## Share of the wall's max HP the skill restores (0 = none).
+@export var skill_wall_heal: float = 0.0
 
 
 ## Max HP at [param level] (1-based).
