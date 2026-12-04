@@ -7,10 +7,15 @@ extends CanvasLayer
 ## it reads the injected TechTree and asks Main to buy through buy_requested;
 ## Main buys, rebuilds the RunStats and calls refresh(). Taps are ignored for a
 ## short delay after it opens (the release that picked the card cannot buy).
-## Implements: story-012-cannon-tech-tree (TECH screen; design/combat-v2.md §4).
+## Maxed nodes show and sell their endless ranks, and a TP → gold button trades
+## one TP for GameConfig.tp_gold_rate gold per tap (exchange_requested).
+## Implements: story-012-cannon-tech-tree (TECH screen; design/combat-v2.md §4),
+## story-018-endless-tech (design/combat-v3.md §1).
 
 ## The player asked to buy one level of [param node] (Main checks and buys).
 signal buy_requested(node: TechNodeData)
+## The player asked to trade one TP for gold (Main spends it and adds the gold).
+signal exchange_requested
 ## The player closed the screen (unspent TP carry over).
 signal closed
 
@@ -57,6 +62,10 @@ var _buttons: Dictionary[StringName, TechNodeButton] = {}
 var _selected: TechNodeData
 var _bought_this_visit: bool = false
 var _lock_left: float = 0.0
+var _gold_rate: int = 0
+var _tree_rank_bonus: float = 0.0
+## TP → gold button (built in setup, top right beside the TP counter).
+var _exchange_button := Button.new()
 
 @onready var _tree_view: Control = $TreeView
 @onready var _tp_label: Label = $TPLabel
@@ -78,8 +87,17 @@ func _ready() -> void:
 
 ## Injects the config and the run's [param tree] and builds one button per node
 ## plus the column headers. Call once, after the screen is in the tree.
-func setup(_config: GameConfig, tree: TechTree) -> void:
+func setup(config: GameConfig, tree: TechTree) -> void:
 	_tree = tree
+	_gold_rate = config.tp_gold_rate
+	_tree_rank_bonus = config.tech_endless_rank_bonus
+	_exchange_button.position = Vector2(470.0, 104.0)
+	_exchange_button.size = Vector2(230.0, 56.0)
+	_exchange_button.add_theme_font_size_override(&"font_size", 22)
+	_exchange_button.add_theme_color_override(&"font_outline_color", OUTLINE_COLOR)
+	_exchange_button.add_theme_constant_override(&"outline_size", 6)
+	_exchange_button.pressed.connect(_on_exchange_pressed)
+	add_child(_exchange_button)
 	for branch: TechNodeData.Branch in BRANCH_TITLES.keys():
 		var header := Label.new()
 		header.text = tr(BRANCH_TITLES[branch])
@@ -129,7 +147,10 @@ func refresh() -> void:
 	_tp_label.text = "%s %d" % [tr("TP"), _tree.points]
 	for node: TechNodeData in _tree.get_nodes():
 		_buttons[node.id].show_node(node, _tree.state(node), _tree.level_of(node),
-			_tree.points >= node.cost, node == _selected)
+			_tree.points >= _tree.cost_of(node), node == _selected, _tree.rank_of(node),
+			_tree.cost_of(node))
+	_exchange_button.text = "%s → %d %s" % [tr("1 TP"), _gold_rate, tr("골드")]
+	_exchange_button.disabled = _lock_left > 0.0 or _tree.points <= 0
 	_done_label.text = tr("완료") if _bought_this_visit else tr("건너뛰기")
 	if _selected == null:
 		_info_name.text = tr("노드를 탭하세요")
@@ -138,9 +159,17 @@ func refresh() -> void:
 		_buy_button.visible = false
 	else:
 		var level: int = _tree.level_of(_selected)
+		var cost: int = _tree.cost_of(_selected)
 		_info_name.text = _selected.display_name
-		_info_cost.text = "%s %d/%d   %d %s" % [tr("Lv"), level, _selected.max_level, _selected.cost, tr("TP")]
 		_info_description.text = _selected.description
+		if level >= _selected.max_level:
+			var stat: String = tr("공격 속도") if _selected.endless_stat == TechNodeData.EndlessStat.FIRE_RATE \
+				else tr("피해")
+			_info_cost.text = "%s %d   %d %s" % [tr("∞ 랭크"), _tree.rank_of(_selected), cost, tr("TP")]
+			_info_description.text = "%s\n%s" % [_selected.description,
+				tr("무한 강화: 랭크당 %s +%d%%") % [stat, roundi(_tree_rank_bonus * 100.0)]]
+		else:
+			_info_cost.text = "%s %d/%d   %d %s" % [tr("Lv"), level, _selected.max_level, cost, tr("TP")]
 		_buy_button.visible = true
 		_buy_button.disabled = _lock_left > 0.0 or not _tree.can_buy(_selected)
 		_buy_button.modulate = Color.WHITE if _tree.can_buy(_selected) else LOCKED_MODULATE
@@ -159,6 +188,7 @@ func _set_locked(locked: bool) -> void:
 	for button: TechNodeButton in _buttons.values():
 		button.disabled = locked
 	_done_button.disabled = locked
+	_exchange_button.disabled = locked or (_tree != null and _tree.points <= 0)
 	_buy_button.disabled = locked
 
 
@@ -253,6 +283,12 @@ func _on_buy_pressed() -> void:
 		return
 	_bought_this_visit = true
 	buy_requested.emit(_selected)
+
+
+func _on_exchange_pressed() -> void:
+	if _lock_left > 0.0 or _tree.points <= 0:
+		return
+	exchange_requested.emit()
 
 
 func _on_done_pressed() -> void:

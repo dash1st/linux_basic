@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/zombie_spitter_0.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/zombie_spitter_1.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/poison_glob.png" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"zombie_spitter"
+frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
+frame_time = 0.45
+first_wave = 11
+weight = 1.0
+speed = 45.0
+base_hp = 18.0
+weaknesses = Array[int]([0])
+resistances = Array[int]([])
+damage = 1
+radius = 32.0
+points = 45
+gold = 4
+puff_colors = PackedColorArray(0.541, 0.667, 0.431, 1, 0.361, 0.478, 0.322, 1, 0.376, 0.329, 0.471, 1, 0.502, 0.141, 0.204, 1)
+shot_texture = ExtResource("4")
+stop_path_progress = 0.55
+shot_interval = 2.5
+arrow_damage = 1
+arrow_speed = 380.0
+shot_range = 400.0
+shot_hero_damage = 8.0
+poison_reload_multiplier = 1.5
+poison_reload_duration = 3.0

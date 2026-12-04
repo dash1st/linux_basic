@@ -15,5 +15,6 @@ slot = 0
 order = 1
 max_level = 3
 cost = 1
+endless_stat = 1
 effect = 1
 amount = 0.1

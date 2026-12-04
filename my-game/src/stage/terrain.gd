@@ -18,8 +18,19 @@ var cells: Array[Vector2i] = []
 var cell_size: float = 0.0
 ## Seconds of hit flash left (drawn by TerrainView).
 var flash_left: float = 0.0
-## True once removed from its field (broken tree, exploded barrel).
+## True once removed from its field (broken tree, exploded barrel, expired).
 var removed: bool = false
+## Seconds until it expires (living terrain, story-022); below 0 = permanent.
+var life_left: float = -1.0
+## Cannonballs lodged in it (boulders, story-023); it glows at lodge_release_min.
+var lodged_count: int = 0
+## Seconds of its appear blink left (living terrain, story-022).
+var appear_left: float = 0.0
+
+
+## True while it blinks: appearing, or within [param blink_time] s of expiring.
+func is_blinking(blink_time: float) -> bool:
+	return appear_left > 0.0 or (life_left >= 0.0 and life_left < blink_time)
 
 
 ## A feature of [param terrain_data] centred at [param at].

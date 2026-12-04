@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://src/items/item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/item_blizzard.png" id="2"]
+[ext_resource type="SpriteFrames" path="res://assets/vfx/frost_nova/frost_nova.frames.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"blizzard"
+display_name = "블리자드"
+description = "5초 빙결, 피해 +25%"
+icon = ExtResource("2")
+price = 600
+effect = 1
+duration = 5.0
+multiplier = 0.25
+element = 1
+vfx = ExtResource("3")
+vfx_scale = 3.0
+vfx_start_frame = 10
+flash_color = Color(0.63, 0.9, 1, 0.35)
+flash_time = 0.4

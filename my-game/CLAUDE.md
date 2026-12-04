@@ -1,3 +1,15 @@
+## Context & Token Budget Rules
+
+1. 새 세션 시작 시 `PROGRESS.md`만 읽고 전체 프로젝트 스캔을 수행하지 않는다.
+2. 사용자가 명시한 파일과 `@`로 멘션된 파일 외에는 필요한 경우에만 최소한으로 읽는다.
+3. 스튜디오 역할 템플릿은 현재 요청된 단일 역할만 활성화하며, 불필요한 다중 에이전트 시뮬레이션을 생략한다.
+4. 작업 완료 또는 세션 종료 요청 시 `PROGRESS.md`를 50줄 이내로 최신화한다.
+5. 맥락의 우선순위는 `PROGRESS.md`(현황) → 오늘 날짜의 `production/devlog/YYYY-MM-DD.md`(오늘 한 일) 순서다. `production/session-state/active.md`는 스토리 001 시점에서 멈춘 기록이라 `PROGRESS.md`와 다르면 `PROGRESS.md`를 따른다. 지난 날짜 개발 일지는 다시 읽지 않는다.
+6. 파일은 필요한 부분만 읽는다. 긴 문서는 Grep으로 제목(`^#`)이나 함수 이름을 찾은 뒤 offset/limit으로 읽고, 이미 읽은 파일은 바뀌지 않았으면 다시 읽지 않는다.
+7. 서브 에이전트는 사용자가 원하거나 스킬이 요구할 때만 쓰고, 지시문에는 문서 내용을 붙여 넣지 않고 파일 경로와 절 이름만 적는다.
+8. 답변은 한국어로 짧게 쓴다. 한 일, 확인 결과, 남은 일만 적고 같은 내용을 되풀이하지 않는다.
+9. `PROGRESS.md`에 "미기록"으로 표시한 항목(시그널 구조, 물리 레이어)은 관련 작업에서 처음 확인할 때 채워 넣어, 다음 세션이 같은 탐색을 반복하지 않게 한다.
+
 # Claude Code Game Studios -- Game Studio Agent Architecture
 
 Indie game development managed through 49 coordinated Claude Code subagents.
@@ -14,18 +26,34 @@ Each agent owns a specific domain, enforcing separation of concerns and quality.
 > **Note**: Engine-specialist agents exist for Godot, Unity, and Unreal with
 > dedicated sub-specialists. Use the set matching your engine.
 
-## Project Structure
+## Imports Removed to Save Tokens (2026-12-03)
 
-@.claude/docs/directory-structure.md
+The user chose to stop auto-loading four docs on every session. They are read
+**on demand** only. The essentials of each are kept below.
 
-## Engine Version Reference
+| Was imported | Read it when |
+|---|---|
+| `.claude/docs/directory-structure.md` | creating new top-level folders or unsure where a file belongs |
+| `docs/engine-reference/godot/VERSION.md` | before using a Godot API you are not sure exists in 4.7 |
+| `.claude/docs/coordination-rules.md` | an orchestration or `team-*` skill spawns several agents |
+| `.claude/docs/coding-standards.md` | a skill checks story evidence, tests or commit format |
 
-<!-- ENGINE-REFERENCE-IMPORT: the line under this comment is engine-specific,
-     and there is none until an engine is set. /setup-engine, the grow's record
-     step and /project-settings (engine.name) write
-     @docs/engine-reference/<engine>/VERSION.md here for the chosen engine. Skills
-     that need the pinned version read that file on demand either way. -->
-@docs/engine-reference/godot/VERSION.md
+Essentials kept inline:
+- Code in `src/`, assets in `assets/`, tests in `tests/unit|integration/`, throwaway games in `prototypes/`.
+- Godot 4.7.2 is newer than the model's training data: check `docs/engine-reference/godot/` before a doubtful API.
+- Parse check is `--import`, then `godot-parse-check.gd`. A parse check is not a run: anything the
+  player sees gets a retained screenshot in `production/qa/evidence/`.
+- Gameplay values live in data (`assets/data/*.tres`), never hardcoded. Doc comments on public APIs.
+- Commits use Conventional Commits (`feat:`, `fix:` …). Never file anything upstream.
+
+**To undo** (if skills start missing rules), put these lines back. Each goes under its own heading:
+`@.claude/docs/directory-structure.md` under Project Structure,
+`@docs/engine-reference/godot/VERSION.md` under Engine Version Reference,
+`@.claude/docs/coordination-rules.md` under Coordination Rules,
+`@.claude/docs/coding-standards.md` under Coding Standards.
+Alternatively, `git checkout c255658 -- CLAUDE.md` restores the pre-change file (this also drops
+the Context & Token Budget Rules at the top). `/setup-engine` and `/project-settings` (engine.name) may
+re-add the VERSION.md import line on their own; delete it again if you still want it off.
 
 
 ## Technical Preferences
@@ -38,10 +66,6 @@ naming, platform, performance, modes. Skills resolve it via `resolve_config`
 when a key is absent from `project.yaml`. It is not imported here: before
 `/setup-engine` runs it is almost entirely `[TO BE CONFIGURED]` placeholders, and
 after it runs `project.yaml` holds the real values.
-
-## Coordination Rules
-
-@.claude/docs/coordination-rules.md
 
 ## Collaboration Protocol
 
@@ -81,9 +105,6 @@ The user asked for these on every piece of development work (2026-12-03):
   `bash tools/serve-releases.sh` (port 8060; `tailscale serve --bg 8060` for phones).
   Missing build folders are rebuilt from tags with `bash tools/release.sh --rebuild`.
 
-## Coding Standards
-
-@.claude/docs/coding-standards.md
 
 ## Context Management
 

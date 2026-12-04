@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/zombie_warlock_0.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/zombie_warlock_1.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"zombie_warlock"
+frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
+frame_time = 0.45
+first_wave = 20
+weight = 0.6
+speed = 35.0
+base_hp = 26.0
+weaknesses = Array[int]([2])
+resistances = Array[int]([])
+damage = 1
+radius = 34.0
+points = 60
+gold = 6
+puff_colors = PackedColorArray(0.541, 0.667, 0.431, 1, 0.361, 0.478, 0.322, 1, 0.376, 0.329, 0.471, 1, 0.502, 0.141, 0.204, 1)
+stop_path_progress = 0.2
+shield_aura_interval = 6.0
+shield_aura_radius = 160.0
+shield_aura_percent = 0.3

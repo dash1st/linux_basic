@@ -12,6 +12,10 @@ extends Node
 ## Emitted each time a sound actually starts (not when muted or unconfigured).
 signal sound_played(sound: StringName)
 
+## Group the player joins so enemy shots can play the wall-hit sound without a
+## reference from Main (story-030-siege-zombies).
+const GROUP := &"sfx"
+
 const SHOT := &"shot"
 const BOUNCE := &"bounce"
 const HIT := &"hit"
@@ -37,6 +41,10 @@ func setup(config: GameConfig, muted: bool) -> void:
 		var player := AudioStreamPlayer.new()
 		add_child(player)
 		_players.append(player)
+
+
+func _enter_tree() -> void:
+	add_to_group(GROUP)
 
 
 ## Plays [param sound] (one of the constants above) on a free pool player, or on

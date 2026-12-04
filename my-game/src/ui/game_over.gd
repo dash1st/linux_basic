@@ -8,7 +8,8 @@ extends CanvasLayer
 ## retry_pressed / armory_pressed and Main acts on them.
 ## Implements: story-002-wall-hp-game-over (game-over screen),
 ## story-006-score-high-score (score, best, new best),
-## story-016-gold-armory (run gold, then back to the armory; design/combat-v2.md §7).
+## story-016-gold-armory (run gold, then back to the armory; design/combat-v2.md §7),
+## story-025-flow-polish (result: stage, waves, kills, gold earned, best; design/combat-v3.md §8).
 
 ## RETRY was tapped.
 signal retry_pressed
@@ -22,6 +23,7 @@ var _wait_left: float = 0.0
 
 @onready var _score_label: Label = $ScoreLabel
 @onready var _waves_label: Label = $WavesLabel
+@onready var _kills_label: Label = $KillsLabel
 @onready var _best_label: Label = $BestLabel
 @onready var _new_best_label: Label = $NewBestLabel
 @onready var _gold_label: Label = $GoldLabel
@@ -35,14 +37,16 @@ func _ready() -> void:
 	_armory_button.pressed.connect(armory_pressed.emit)
 
 
-## Shows the overlay with the run's [param score], the number of waves survived,
-## the [param best_score], the NEW BEST! line when [param is_new_best] and the
-## run's [param gold].
-func show_result(waves_survived: int, score: int, best_score: int, is_new_best: bool, gold: int) -> void:
+## Shows the result: the run's [param score], the [param stage] reached and the
+## [param waves_survived], the [param kills], the [param gold] earned (already banked),
+## the best score and best stage, and the NEW BEST line when [param is_new_best].
+func show_result(stage: int, waves_survived: int, kills: int, score: int, best_score: int,
+		best_stage: int, is_new_best: bool, gold: int) -> void:
 	_score_label.text = "%s %d" % [tr("점수"), score]
-	_waves_label.text = "%s %d" % [tr("웨이브"), waves_survived]
-	_best_label.text = "%s %d" % [tr("최고"), best_score]
-	_gold_label.text = "%s +%d" % [tr("골드"), gold]
+	_waves_label.text = "%s %d · %s %d" % [tr("스테이지"), stage, tr("웨이브"), waves_survived]
+	_kills_label.text = "%s %d" % [tr("처치"), kills]
+	_best_label.text = "%s %d · %s %d" % [tr("최고"), best_score, tr("스테이지"), best_stage]
+	_gold_label.text = "%s +%d" % [tr("번 골드"), gold]
 	_new_best_label.visible = is_new_best
 	_wait_left = input_delay
 	_set_buttons_enabled(_wait_left <= 0.0)

@@ -45,6 +45,13 @@ PALETTE = {
     "M": (46, 62, 40, 255),     # dark swamp
     "h": (98, 78, 54, 255),     # mud
     "w": (58, 92, 84, 255),     # murky water
+    # Siege zombies (story-030-siege-zombies; design/combat-v4.md §4).
+    "z": (138, 170, 110, 255),  # zombie skin
+    "Z": (92, 122, 82, 255),    # zombie skin shade
+    "x": (128, 36, 52, 255),    # dried blood
+    "P": (170, 232, 70, 255),   # poison green
+    "q": (96, 84, 120, 255),    # rotten rags
+    "Q": (64, 56, 84, 255),     # rotten rags shade
 }
 
 
@@ -900,6 +907,22 @@ SPEAKER_OFF = [
     "............",
 ]
 
+# HUD pause button (12x12, drawn at 4x): two white bars (story-025-flow-polish).
+PAUSE = [
+    "............",
+    "..KKK..KKK..",
+    "..KWK..KWK..",
+    "..KWK..KWK..",
+    "..KWK..KWK..",
+    "..KWK..KWK..",
+    "..KWK..KWK..",
+    "..KWK..KWK..",
+    "..KWK..KWK..",
+    "..KWK..KWK..",
+    "..KKK..KKK..",
+    "............",
+]
+
 
 # --- Stage theme tiles (story-010-random-map-themes) ---------------------------
 # Ground tiles are 16x16 speckled fills, path tiles 8x8 (paths are drawn as
@@ -1264,6 +1287,7 @@ SPRITES = {
     "icon_max_wall": ICON_MAX_WALL,
     "speaker_on": SPEAKER_ON,
     "speaker_off": SPEAKER_OFF,
+    "pause": PAUSE,
 }
 SPRITES.update(THEME_SPRITES)
 SPRITES.update(TERRAIN_SPRITES)
@@ -1941,6 +1965,464 @@ ARMORY_SPRITES = {
 }
 SPRITES.update(ARMORY_SPRITES)
 
+
+# Heroes (story-024-heroes; design/combat-v3.md §7): knight (steel helm, blue tabard),
+# ranger (green hood, brown cloak), mage (blue pointed hat, white beard).
+HERO_KNIGHT_0 = mirror_half([
+    "........",
+    ".....KKK",
+    "....KLWL",
+    "....KLLL",
+    "....KSKK",
+    "....KSTK",
+    "....KKSS",
+    "..KKSKcc",
+    ".KSSKccc",
+    ".KLSKcyy",
+    ".KSSKccc",
+    "..KKKuuu",
+    "....KSSK",
+    "....KDDK",
+    "....KKKK",
+    "........",
+    "........",
+])
+
+HERO_RANGER_0 = mirror_half([
+    "........",
+    "......KK",
+    ".....KGG",
+    "....KGGG",
+    "....KGTT",
+    "....KGKT",
+    "....KGTT",
+    "...KGGKK",
+    "..KbGGGG",
+    ".KbBBGyG",
+    "..KbBBBB",
+    "..KbBBBB",
+    "....KBBK",
+    "....KbbK",
+    "....KKKK",
+    "........",
+    "........",
+])
+
+HERO_MAGE_0 = mirror_half([
+    ".......K",
+    "......Ku",
+    "......Ku",
+    ".....Kuy",
+    "....Kuuu",
+    "..KKKKKK",
+    "....KTTT",
+    "....KTKT",
+    "....KWWW",
+    "...KuKWW",
+    "..Kuuucu",
+    "..Kuuuuu",
+    "..Kucuuu",
+    "...Kuuuu",
+    "...KKKKK",
+    "........",
+    "........",
+])
+
+HERO_SPRITES = {}
+for _name, _rows in (("knight", HERO_KNIGHT_0), ("ranger", HERO_RANGER_0), ("mage", HERO_MAGE_0)):
+    HERO_SPRITES["hero_%s_0" % _name] = _rows
+    HERO_SPRITES["hero_%s_1" % _name] = bob(_rows)
+SPRITES.update(HERO_SPRITES)
+
+
+
+# Siege zombies (story-030-siege-zombies; design/combat-v4.md §4): pale green skin,
+# purple rags, hollow eyes. Creatures bob; the two wheeled engines turn their wheels.
+def paint(rows, x, y, block):
+    """Copy of rows with block's non-'.' pixels drawn with its top-left at (x, y)."""
+    out = [list(row) for row in rows]
+    for dy, line in enumerate(block):
+        for dx, ch in enumerate(line):
+            if ch != ".":
+                out[y + dy][x + dx] = ch
+    return ["".join(row) for row in out]
+
+
+def spin(rows, y0, y1):
+    """Second frame of a wheeled engine: swaps the wheel spoke shades in rows y0..y1."""
+    return [recolor([row], {"D": "L", "L": "D"})[0] if y0 <= i <= y1 else row
+            for i, row in enumerate(rows)]
+
+
+ZOMBIE_0 = mirror_half([
+    "........",
+    "....KKKK",
+    "...KZzzz",
+    "...Kzzzz",
+    "...KzKKz",
+    "...KzzzZ",
+    "...KZzKK",
+    "....KZZZ",
+    "..KKqqqq",
+    ".KzKqQqq",
+    "KzKKqqqx",
+    "KZK.KqQq",
+    ".K..KqqQ",
+    "....KQQK",
+    "....KZK.",
+    "....KZK.",
+    "...KKKK.",
+    "........",
+])
+
+THROWER_0 = mirror_half([
+    "........",
+    ".....KKK",
+    "....KLLL",
+    "...KLSSS",
+    "...KSSSD",
+    ".KK.KKKK",
+    "KzK.KZZZ",
+    "KzK.Kzzz",
+    "KzKKzKKz",
+    ".KzKzzzz",
+    "..KKZKKK",
+    "...KqqqQ",
+    "...KqqQq",
+    "...KqqqQ",
+    "....KQKK",
+    "....KZK.",
+    "...KKKK.",
+    "........",
+])
+
+SPITTER_0 = mirror_half([
+    "........",
+    "....KKKK",
+    "...KZzzz",
+    "..KzzKPz",
+    "..KzzzzZ",
+    "...KzKKK",
+    "...KzKPP",
+    "....KKKP",
+    ".KK.KqPP",
+    "KzKKqPPP",
+    "KZKqPPyP",
+    ".KKqPPPP",
+    "...KqPPP",
+    "....KqqK",
+    "....KZK.",
+    "....KZK.",
+    "...KKKK.",
+    "........",
+])
+
+BOMBER_0 = paint(mirror_half([
+    "........",
+    "........",
+    "........",
+    "....KKKK",
+    "...KZzzz",
+    "...KzKKz",
+    "...KzrKz",
+    "....KZZK",
+    "..KKKKKK",
+    ".KzKrrrr",
+    ".KzKrxrr",
+    ".KzKrrrr",
+    "..KKrxrr",
+    "...KKKKK",
+    "....KZK.",
+    "....KZK.",
+    "...KKKK.",
+    "........",
+]), 9, 0, [".y.", "yKy", ".K.", ".K."])
+
+SHIELD_ZOMBIE_0 = mirror_half([
+    ".........",
+    ".....KKKK",
+    "....KZzzz",
+    "....KzKKz",
+    "....KzzzZ",
+    "....KZKKK",
+    ".KKKKKKKK",
+    "KbBBBBBBB",
+    "KbBTBBbBB",
+    "KbBBBBbBB",
+    "KbSSSSSSS",
+    "KbBBBBbBB",
+    "KbBTBBbBB",
+    "KbBBBBbBB",
+    ".KKKKKKKK",
+    ".....KZK.",
+    "....KKKK.",
+    ".........",
+])
+
+# Battering ram: iron-plated roof over a log cart, iron-capped log poking out front.
+RAM_0 = mirror_half([
+    "..............",
+    "..........KKKK",
+    "........KKSSSS",
+    "......KKSLSSSS",
+    "....KKSLSSSDSS",
+    "..KKSLSSSSSDSS",
+    ".KSLSSSSSSSDSS",
+    ".KDDDDDDDDDDDD",
+    ".KbBBBBBBBKbTT",
+    ".KbBTBBBBBKbTT",
+    ".KbBBBBBBBKbTb",
+    "KKKKKKKKBBKbTT",
+    "KDLDK.KbBBKbTT",
+    "KLDLK.KbBBKbTb",
+    "KDLDK.KKKKKbTT",
+    "KKKKK.....KSSS",
+    "..........KSLS",
+    "...........KSS",
+    "............KK",
+    "..............",
+])
+
+# Siege ballista: wide bow arms and string over a wooden carriage, red-fletched bolt
+# pointing down the middle, wheels at the sides.
+BALLISTA_0 = mirror_half([
+    "............KK",
+    "KKK........KrS",
+    "KBBKK......KrS",
+    ".KBBBKKK....KS",
+    "..KKBBBBKKKKKS",
+    "...LKKBBBBBBBS",
+    "....L.KKKKKKbS",
+    ".....L....KbBS",
+    "......L...KbBS",
+    ".......L.KbBBS",
+    "........LKbBBS",
+    "..KKKKKKKKKKKS",
+    ".KbBBBBBBBBBBS",
+    ".KbBTBBBBBBBBS",
+    ".KbBBBBBBBBBBS",
+    "KKKKKKKKKKKKKL",
+    "KDLDK......KLW",
+    "KLDLK.......KL",
+    "KDLDK........K",
+    "KKKKK.........",
+    "..............",
+])
+
+# Splitting brute: huge stitched zombie (splits into three zombies).
+BRUTE_0 = mirror_half([
+    "..............",
+    "..........KKKK",
+    "........KKZzzz",
+    ".......KZzzzzz",
+    ".......KzzKKzz",
+    ".......KzzKrzz",
+    ".......KZzzzzz",
+    "........KZzKKK",
+    "....KKKKKKZZZZ",
+    "...KzzzKqqqqqq",
+    "..KzzzzKqqqqQq",
+    ".KzzzZKzzzzzzz",
+    ".KzzZKzzzzzzzz",
+    ".KzZKZzzzzxKxz",
+    "KzzKZzzzzzzKzz",
+    "KzZKZzzzzzxKxz",
+    "KZZKZzzzzzzKzz",
+    "KzzKZZzzzzzzzz",
+    ".KKKKZZZZZZZZZ",
+    ".....KqqqqqqqQ",
+    ".....KqQqqqqQq",
+    ".....KqqqKKKKK",
+    ".....KZzzK....",
+    ".....KZzzK....",
+    "....KZzzzK....",
+    "....KKKKKK....",
+    "..............",
+])
+
+# Warlock: hooded zombie in purple robes with a staff topped by a cyan shield orb.
+WARLOCK_0 = paint(mirror_half([
+    ".........",
+    "......KKK",
+    ".....KQqq",
+    "....KQqqq",
+    "....KqZzz",
+    "....KqzKz",
+    "....KqzzZ",
+    "...KQqKKK",
+    "..KQqqqqq",
+    "..KqqyqqQ",
+    "..KqqqqqQ",
+    "..KqQqqqq",
+    "..KqqqqqQ",
+    "...KqqqqQ",
+    "...KQqqqq",
+    "...KKKKKK",
+    ".........",
+]), 0, 1, [".K.", "KCK", "KcK", ".K.", ".B.", ".B.", ".B.", ".B.", ".B.", ".B.", ".B.", ".B.", ".B.", ".K."])
+
+# Enemy shots: catapult rock, poison glob (drips trail up), siege bolt (points down).
+ZOMBIE_ROCK = [
+    ".KKKK.",
+    "KLLSSK",
+    "KLSSDK",
+    "KSSDDK",
+    "KSDDDK",
+    ".KKKK.",
+]
+
+POISON_GLOB = [
+    ".P.",
+    "...",
+    ".P.",
+    "KPK",
+    "PyP",
+    "KPK",
+]
+
+SIEGE_BOLT = [
+    "KrK",
+    "rSr",
+    ".S.",
+    ".S.",
+    ".S.",
+    ".S.",
+    ".S.",
+    "KSK",
+    "KLK",
+    ".W.",
+]
+
+ZOMBIE_SPRITES = {"zombie_rock": ZOMBIE_ROCK, "poison_glob": POISON_GLOB, "siege_bolt": SIEGE_BOLT}
+for _name, _rows in (("zombie", ZOMBIE_0), ("zombie_thrower", THROWER_0),
+                     ("zombie_spitter", SPITTER_0), ("zombie_bomber", BOMBER_0),
+                     ("zombie_shield", SHIELD_ZOMBIE_0), ("zombie_brute", BRUTE_0),
+                     ("zombie_warlock", WARLOCK_0)):
+    ZOMBIE_SPRITES["%s_0" % _name] = _rows
+    ZOMBIE_SPRITES["%s_1" % _name] = bob(_rows)
+ZOMBIE_SPRITES["zombie_ram_0"] = RAM_0
+ZOMBIE_SPRITES["zombie_ram_1"] = spin(RAM_0, 12, 14)
+ZOMBIE_SPRITES["zombie_ballista_0"] = BALLISTA_0
+ZOMBIE_SPRITES["zombie_ballista_1"] = spin(BALLISTA_0, 16, 18)
+SPRITES.update(ZOMBIE_SPRITES)
+
+
+# Shop item icons (story-029-shop-items; design/combat-v4.md §3).
+ITEM_SPRITES = {
+    "item_nuke": [
+        "........yW..",
+        ".......y.y..",
+        "......KK....",
+        "....KKDDKK..",
+        "...KDDDDDDK.",
+        "..KDSDDDDDDK",
+        "..KSDDrrDDDK",
+        "..KDDrrrrDDK",
+        "..KDDDrrDDDK",
+        "..KDDDDDDDDK",
+        "...KDDDDDDK.",
+        "....KKKKKK..",
+    ],
+    "item_blizzard": [
+        ".....CC.....",
+        "..C..CC..C..",
+        "...C.CC.C...",
+        "....CWWC....",
+        "CC..WCCW..CC",
+        "CCCCCWWCCCCC",
+        "CCCCCWWCCCCC",
+        "CC..WCCW..CC",
+        "....CWWC....",
+        "...C.CC.C...",
+        "..C..CC..C..",
+        ".....CC.....",
+    ],
+    "item_firewall": [
+        "..o....o....",
+        "..oo..ooo.o.",
+        ".oyo..oyo.oo",
+        ".oyoo.oyooyo",
+        "ooyyooyyooyo",
+        "oyyyyoyyyoyy",
+        "oyWyyyyWyyyy",
+        "ryyWyyyyWyyr",
+        "rryyyyyyyyrr",
+        "rrrrrrrrrrrr",
+        "KbbKbbKbbKbb",
+        "KKKKKKKKKKKK",
+    ],
+    "item_storm": [
+        "...LLLL.....",
+        "..LWWWWLLL..",
+        ".LWWWWWWWWL.",
+        "LSSSSSSSSSSL",
+        ".SSSyySSSSS.",
+        ".....yy.....",
+        "....yy......",
+        "...yyyyy....",
+        ".....yy.....",
+        "....yy......",
+        "...yy.......",
+        "...y........",
+    ],
+    "item_time_slow": [
+        "KKKKKKKKKKKK",
+        "KBBBBBBBBBBK",
+        ".KCCCCCCCCK.",
+        "..KyyyyyyK..",
+        "...KyyyyK...",
+        "....KyyK....",
+        "....KCCK....",
+        "...KCyyCK...",
+        "..KCyyyyCK..",
+        ".KyyyyyyyyK.",
+        "KBBBBBBBBBBK",
+        "KKKKKKKKKKKK",
+    ],
+    "item_repair": [
+        "....KKKK....",
+        "....KllK....",
+        "....KlGK....",
+        "KKKKKlGKKKKK",
+        "KlllllGllllK",
+        "KlGGGGGGGGGK",
+        "KKKKKlGKKKKK",
+        "....KlGK....",
+        "....KlGK....",
+        "....KKKK....",
+        "..SSSSSSSS..",
+        "..LLLLLLLL..",
+    ],
+    "item_mines": [
+        "............",
+        ".....rr.....",
+        ".....rr.....",
+        "....KKKK....",
+        "..KKSSSSKK..",
+        ".KSLLSSSSSK.",
+        "KSLSSSSSSDSK",
+        "KDSSSSSSSDDK",
+        ".KDDDDDDDDK.",
+        "..KKKKKKKK..",
+        "............",
+        "............",
+    ],
+    "item_barrage": [
+        "....KK......",
+        "...KDDK.....",
+        "...KSDK..KK.",
+        "....KK..KDDK",
+        ".KK..y..KSDK",
+        "KDDK.y...KK.",
+        "KSDK.y....y.",
+        ".KK..y....y.",
+        "..y..yy...y.",
+        "..y...y...yy",
+        "..yy..y....y",
+        "...y.......y",
+    ],
+}
+SPRITES.update(ITEM_SPRITES)
 
 def png_bytes(rows):
     """Encodes an ASCII grid as an RGBA PNG."""

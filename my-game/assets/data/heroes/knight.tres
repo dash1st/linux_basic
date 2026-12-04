@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="HeroData" format=3]
+
+[ext_resource type="Script" path="res://src/heroes/hero_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hero_knight_0.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hero_knight_1.png" id="3"]
+[ext_resource type="SpriteFrames" path="res://assets/vfx/sword_slash/sword_slash.frames.tres" id="4"]
+[ext_resource type="SpriteFrames" path="res://assets/vfx/spin_slash/spin_slash.frames.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+id = &"knight"
+display_name = "기사"
+frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
+frame_time = 0.3
+attack = 0
+element = 3
+radius = 28.0
+speed = 150.0
+max_hp = 90.0
+hp_per_level = 22.0
+damage = 14.0
+damage_per_level = 4.0
+attack_interval = 0.7
+attack_range = 14.0
+sight_range = 520.0
+area_radius = 0.0
+attack_vfx = ExtResource("4")
+attack_vfx_scale = 2.0
+attack_vfx_offset = Vector2(0, 20)
+skill_name = "회오리 베기"
+skill_description = "주변 적을 모두 벤다"
+skill_interval = 6.0
+skill_radius = 130.0
+skill_damage = 30.0
+skill_damage_per_level = 12.0
+skill_targets = 0
+skill_on_target = false
+skill_element = 3
+skill_vfx = ExtResource("5")
+skill_vfx_scale = 2.0
+skill_vfx_offset = Vector2(0, 20)
+skill_slow = 0
+skill_slow_duration = 0

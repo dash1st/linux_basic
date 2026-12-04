@@ -15,6 +15,10 @@ signal health_changed(current: int, maximum: int)
 ## Emitted once, when the HP reaches 0.
 signal wall_destroyed
 
+## Group the wall joins so enemy shots can hit it without a reference from Main
+## (story-030-siege-zombies).
+const GROUP := &"wall"
+
 const BATTLEMENT_TEXTURE: Texture2D = preload("res://assets/sprites/battlement.png")
 const FLOOR_TEXTURE: Texture2D = preload("res://assets/sprites/courtyard_floor.png")
 const PEDESTAL_TEXTURE: Texture2D = preload("res://assets/sprites/pedestal.png")
@@ -31,6 +35,12 @@ const SHIELD_STRIPE_SPEED := 24.0
 ## Current wall HP (0 = destroyed). Change it only through take_damage().
 var health: int = 0
 
+## Sub-weapon slot centres (px) whose pedestals are drawn on the battlement; Main
+## sets them as the slot count grows (story-020-sub-weapon-slots-levels).
+var slot_positions: Array[Vector2] = []:
+	set(value):
+		slot_positions = value
+		queue_redraw()
 var _config: GameConfig
 var _run_stats: RunStats
 ## Seconds since the last WALL_REGEN heal.
@@ -48,6 +58,10 @@ func setup(config: GameConfig, run_stats: RunStats) -> void:
 	health = run_stats.wall_max_health
 	health_changed.emit(health, run_stats.wall_max_health)
 	queue_redraw()
+
+
+func _enter_tree() -> void:
+	add_to_group(GROUP)
 
 
 ## Removes [param amount] HP (clamped at 0). Ignored once the wall is destroyed.
@@ -113,7 +127,7 @@ func _draw() -> void:
 	draw_texture_rect(FLOOR_TEXTURE,
 		Rect2(left, top + tile_height, row_width, art_size.y - top - tile_height), true)
 	draw_texture_rect(BATTLEMENT_TEXTURE, Rect2(left, top, row_width, tile_height), true)
-	for slot: Vector2 in _config.turret_slot_positions:
+	for slot: Vector2 in slot_positions:
 		draw_texture(PEDESTAL_TEXTURE, (slot / scale_factor).round() - (PEDESTAL_TEXTURE.get_size() * 0.5).floor())
 	if is_shielded():
 		_draw_shield(Rect2(0.0, top, art_size.x, tile_height))

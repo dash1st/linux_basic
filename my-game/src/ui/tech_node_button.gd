@@ -39,21 +39,24 @@ const SHORT_TEXT_COLOR := Color(1.0, 0.45, 0.45, 1.0)
 
 
 ## Shows [param node] in [param state] at [param level]; [param affordable] is
-## whether the TP cover its cost, [param selected] draws the selection frame.
+## whether the TP cover its cost, [param selected] draws the selection frame,
+## [param rank] is its endless rank and [param cost] the TP its next purchase
+## costs (node.cost while levelling, the rank cost once maxed; -1 = node.cost).
 ## Call after the button is in the tree.
 func show_node(node: TechNodeData, state: TechTree.State, level: int, affordable: bool,
-		selected: bool) -> void:
+		selected: bool, rank: int = 0, cost: int = -1) -> void:
 	_icon.texture = node.icon
 	_name_label.text = node.display_name
 	_panel.modulate = PANEL_TINTS[state]
 	_icon.modulate = ICON_TINTS[state]
 	_selection.visible = selected
 	var buyable: bool = state == TechTree.State.AVAILABLE or state == TechTree.State.OWNED
-	var cost_text: String = "%d %s" % [node.cost, tr("TP")]
+	var cost_text: String = "%d %s" % [node.cost if cost < 0 else cost, tr("TP")]
 	match state:
 		TechTree.State.MAXED:
-			_badge.texture = BADGE_CHECK
-			_info_label.text = tr("최대") if node.max_level > 1 else tr("보유")
+			# Maxed nodes sell endless ranks (story-018-endless-tech).
+			_badge.texture = BADGE_PLUS if affordable else BADGE_CHECK
+			_info_label.text = "∞%d  %s" % [rank, cost_text]
 		TechTree.State.LOCKED:
 			_badge.texture = BADGE_LOCK
 			_info_label.text = cost_text

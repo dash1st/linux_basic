@@ -7,14 +7,19 @@ extends Control
 ## only: it reads MetaProgress and emits buy_requested / skill_toggled /
 ## start_requested; the App applies them and calls refresh().
 ## Rows and tiles are rebuilt from the data on every refresh().
-## Implements: design/combat-v2.md §7, story-016-gold-armory.
+## Implements: design/combat-v2.md §7, story-016-gold-armory; story-024-heroes;
+## story-027-hero-energy (design/combat-v4.md §1: hero cards follow the unlock tiles on
+## their last line, each with portrait, energy bar and "고용 <price>" or
+## "출전 중 · 에너지 a/b"; a hero not alive can always be hired again).
 
-## A row or unlock tile was tapped (the App buys it when affordable).
+## A row, unlock tile or hero card was tapped (the App buys it when affordable).
 signal buy_requested(item: ArmoryItemData)
 ## A skill tile was tapped (the App picks or drops it).
 signal skill_toggled(skill: ActiveSkillData)
 ## START was tapped with a complete loadout.
 signal start_requested
+## A shop item's buy button was tapped (the App buys it when allowed; story-029-shop-items).
+signal item_buy_requested(item: ItemData)
 
 const PANEL_TEXTURE: Texture2D = preload("res://assets/sprites/panel.png")
 const COIN_TEXTURE: Texture2D = preload("res://assets/sprites/coin.png")
@@ -22,13 +27,16 @@ const LOCK_TEXTURE: Texture2D = preload("res://assets/sprites/badge_lock.png")
 const CHECK_TEXTURE: Texture2D = preload("res://assets/sprites/badge_check.png")
 ## Screen pixels per art pixel of the wooden panels.
 const PIXEL_SCALE := 4.0
+## Shop tab toggle (right of the gold) and the area of the shop rows.
+const TAB_RECT := Rect2(548.0, 110.0, 152.0, 56.0)
+const SHOP_RECT := Rect2(20.0, 212.0, 680.0, 780.0)
 ## Upgrade rows: size and vertical gap (px).
 const ROW_SIZE := Vector2(680.0, 88.0)
 const ROW_GAP := 8.0
 ## Unlock tiles: size, gap and tiles per line.
-const TILE_SIZE := Vector2(220.0, 120.0)
+const TILE_SIZE := Vector2(128.0, 120.0)
 const TILE_GAP := 10.0
-const TILES_PER_LINE := 3
+const TILES_PER_LINE := 5
 ## Skill tiles: size and horizontal gap; width of the gold frame around a picked one.
 const SKILL_TILE_SIZE := Vector2(164.0, 130.0)
 const SKILL_TILE_GAP := 8.0
@@ -43,8 +51,17 @@ const WHITE := Color(0.96, 0.96, 0.96)
 const GREY := Color(0.6, 0.6, 0.66)
 const OUTLINE := Color(0.1, 0.11, 0.17)
 const SELECT_COLOR := Color8(255, 214, 110)
+## Hero card energy bar (palette colours of the field bar).
+const HERO_BAR_BACK := Color8(26, 28, 44)
+const HERO_BAR_FILL := Color8(130, 190, 80)
+const HERO_BAR_LOW := Color8(240, 124, 44)
+const HERO_BAR_LOW_SHARE := 0.35
 
 var _meta: MetaProgress
+## Shop tab (design/combat-v4.md §3): item rows replace the armory sections while shown.
+var _show_shop: bool = false
+var _shop := Control.new()
+var _tab_label: Label
 
 @onready var _gold_label: Label = $GoldLabel
 @onready var _upgrades: Control = $Upgrades
@@ -56,6 +73,15 @@ var _meta: MetaProgress
 
 func _ready() -> void:
 	_start_button.pressed.connect(_on_start_pressed)
+	_shop.position = SHOP_RECT.position
+	_shop.size = SHOP_RECT.size
+	_shop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_shop)
+	var tab: Button = _add_tile(self, TAB_RECT)
+	_tab_label = _add_label(tab, "", Rect2(Vector2.ZERO, TAB_RECT.size), 32, YELLOW,
+		HORIZONTAL_ALIGNMENT_CENTER)
+	tab.pressed.connect(_on_tab_pressed)
+	_apply_tab()
 	if _meta != null:
 		refresh()
 
@@ -70,19 +96,26 @@ func setup(meta: MetaProgress) -> void:
 ## Redraws gold, rows, tiles and START from the progress.
 func refresh() -> void:
 	_gold_label.text = str(_meta.total_gold)
-	for container: Control in [_upgrades, _unlocks, _skills]:
+	for container: Control in [_upgrades, _unlocks, _skills, _shop]:
 		for child: Node in container.get_children():
 			container.remove_child(child)
 			child.queue_free()
 	var upgrade_index: int = 0
 	var unlock_index: int = 0
+	var hires: Array[ArmoryItemData] = []
 	for item: ArmoryItemData in _meta.get_items():
-		if item.is_unlock():
+		if item.is_hire():
+			hires.append(item)
+		elif item.is_unlock():
 			_add_unlock_tile(item, unlock_index)
 			unlock_index += 1
 		else:
 			_add_upgrade_row(item, upgrade_index)
 			upgrade_index += 1
+	_add_hero_cards(hires, unlock_index)
+	var shop_items: Array[ItemData] = _meta.get_shop_items()
+	for i: int in shop_items.size():
+		_add_shop_row(shop_items[i], i)
 	var skills: Array[ActiveSkillData] = _meta.get_skills()
 	for i: int in skills.size():
 		_add_skill_tile(skills[i], i)
@@ -107,6 +140,40 @@ func _add_upgrade_row(item: ArmoryItemData, index: int) -> void:
 	row.pressed.connect(buy_requested.emit.bind(item))
 
 
+## One shop row: icon, name, effect line with owned x/max, price and a 구매 button
+## (dimmed and disabled at the stack limit or without enough gold).
+func _add_shop_row(item: ItemData, index: int) -> void:
+	var row: Button = _add_tile(_shop, Rect2(Vector2(0.0, index * (ROW_SIZE.y + ROW_GAP)), ROW_SIZE))
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_texture(row, item.icon, Rect2(16.0, 12.0, 64.0, 64.0))
+	_add_label(row, tr(item.display_name), Rect2(96.0, 4.0, 300.0, 42.0), 32, YELLOW)
+	var owned: int = _meta.item_count(item)
+	_add_label(row, "%s  %s %d/%d" % [tr(item.description), tr("보유"), owned, _meta.item_max_stack],
+		Rect2(96.0, 44.0, 300.0, 36.0), 20, WHITE)
+	_add_price(row, item.price, Rect2(404.0, 24.0, 40.0, 40.0), 32)
+	var can_buy: bool = _meta.can_buy_item(item)
+	var buy: Button = _add_tile(row, Rect2(556.0, 12.0, 112.0, 64.0))
+	_add_label(buy, tr("최대") if owned >= _meta.item_max_stack else tr("구매"),
+		Rect2(Vector2.ZERO, buy.size), 30, YELLOW if can_buy else GREY, HORIZONTAL_ALIGNMENT_CENTER)
+	buy.disabled = not can_buy
+	buy.modulate.a = 1.0 if can_buy else DIM_ALPHA
+	buy.pressed.connect(item_buy_requested.emit.bind(item))
+
+
+func _on_tab_pressed() -> void:
+	_show_shop = not _show_shop
+	_apply_tab()
+
+
+## Shows the shop rows or the armory sections, and names the tab button after the other one.
+func _apply_tab() -> void:
+	for path: String in ["UpgradesTitle", "Upgrades", "UnlocksTitle", "Unlocks", "SkillsTitle", "Skills"]:
+		(get_node(path) as CanvasItem).visible = not _show_shop
+	_shop.visible = _show_shop
+	($TitleLabel as Label).text = tr("상점") if _show_shop else tr("무기고")
+	_tab_label.text = tr("무기고") if _show_shop else tr("상점")
+
+
 func _add_unlock_tile(item: ArmoryItemData, index: int) -> void:
 	var cell := Vector2(index % TILES_PER_LINE, index / TILES_PER_LINE)
 	var tile: Button = _add_tile(_unlocks, Rect2(cell * (TILE_SIZE + Vector2(TILE_GAP, TILE_GAP)), TILE_SIZE))
@@ -120,9 +187,59 @@ func _add_unlock_tile(item: ArmoryItemData, index: int) -> void:
 		_add_label(tile, tr("보유"), Rect2(0.0, 88.0, TILE_SIZE.x, 28.0), 24, GREY,
 			HORIZONTAL_ALIGNMENT_CENTER)
 	else:
-		_add_price(tile, _meta.next_cost(item), Rect2(64.0, 90.0, 24.0, 24.0), 24)
+		_add_price(tile, _meta.next_cost(item), Rect2((TILE_SIZE.x - 92.0) * 0.5, 90.0, 24.0, 24.0), 24)
 	tile.disabled = not _meta.can_buy(item)
 	tile.pressed.connect(buy_requested.emit.bind(item))
+
+
+## Hero cards share the last unlock line (after [param unlock_count] tiles; a new line
+## when that one is full), splitting its free width evenly.
+func _add_hero_cards(hires: Array[ArmoryItemData], unlock_count: int) -> void:
+	if hires.is_empty():
+		return
+	var used: int = unlock_count % TILES_PER_LINE
+	@warning_ignore("integer_division")
+	var line: int = unlock_count / TILES_PER_LINE
+	var left: float = used * (TILE_SIZE.x + TILE_GAP)
+	var line_width: float = TILES_PER_LINE * TILE_SIZE.x + (TILES_PER_LINE - 1) * TILE_GAP
+	var width: float = (line_width - left - (hires.size() - 1) * TILE_GAP) / hires.size()
+	for i: int in hires.size():
+		var origin := Vector2(left + i * (width + TILE_GAP), line * (TILE_SIZE.y + TILE_GAP))
+		_add_hero_card(hires[i], Rect2(origin, Vector2(width, TILE_SIZE.y)))
+
+
+func _add_hero_card(item: ArmoryItemData, rect: Rect2) -> void:
+	var card: Button = _add_tile(_unlocks, rect)
+	var hired: bool = _meta.is_hired(item.unlock_id)
+	var hero: HeroData = _meta.hero_data(item.unlock_id)
+	_add_texture(card, item.icon, Rect2(8.0, 6.0, 48.0, 48.0))
+	_add_label(card, tr(item.display_name), Rect2(62.0, 6.0, rect.size.x - 66.0, 48.0), 24,
+		YELLOW if hired else WHITE)
+	var share: float = _meta.hero_energy(item.unlock_id)
+	var bar := Rect2(10.0, 96.0, rect.size.x - 20.0, 10.0)
+	var back := ColorRect.new()
+	back.color = HERO_BAR_BACK
+	back.position = bar.position - Vector2(2.0, 2.0)
+	back.size = bar.size + Vector2(4.0, 4.0)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(back)
+	if share > 0.0:
+		var fill := ColorRect.new()
+		fill.color = HERO_BAR_FILL if share > HERO_BAR_LOW_SHARE else HERO_BAR_LOW
+		fill.position = bar.position
+		fill.size = Vector2(bar.size.x * share, bar.size.y)
+		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(fill)
+	if hired:
+		var max_energy: float = hero.hp_at(1) if hero != null else 0.0
+		_add_label(card, "%s %d/%d" % [tr("에너지"), roundi(share * max_energy),
+			roundi(max_energy)], Rect2(4.0, 58.0, rect.size.x - 8.0, 32.0), 20, GREY,
+			HORIZONTAL_ALIGNMENT_CENTER)
+	else:
+		_add_label(card, tr("고용"), Rect2(10.0, 58.0, 48.0, 32.0), 20, WHITE)
+		_add_price(card, _meta.next_cost(item), Rect2(60.0, 62.0, 24.0, 24.0), 24)
+	card.disabled = not _meta.can_buy(item)
+	card.pressed.connect(buy_requested.emit.bind(item))
 
 
 func _add_skill_tile(skill: ActiveSkillData, index: int) -> void:

@@ -4,7 +4,10 @@ extends Node2D
 ## 1-art-pixel rim and a shimmer (frames cycled every frame_time), then the solid
 ## features centred on their spots, lower ones in front. Hit features flash.
 ## Main creates it under the field and hands it each stage's TerrainField.
-## Implements: design/combat-v2.md §3 (terrain features), story-011-terrain-features.
+## Appearing and expiring features blink (terrain_blink_period, terrain_blink_alpha).
+## Implements: design/combat-v2.md §3 (terrain features), story-011-terrain-features,
+## story-022-living-terrain (blink), story-023-lodged-balls-release (a boulder holding
+## lodge_release_min lodged balls glows: a pulsing lodge_glow_color disc behind it).
 
 const NEIGHBOURS: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 
@@ -45,7 +48,7 @@ func _draw() -> void:
 		if feature.data.is_solid():
 			solids.append(feature)
 		else:
-			_draw_area(feature, pixel)
+			_draw_area(feature, pixel, _alpha(feature))
 	solids.sort_custom(func(a: Terrain, b: Terrain) -> bool: return a.position.y < b.position.y)
 	for feature: Terrain in solids:
 		var texture: Texture2D = feature.data.texture_for(_theme_id, 0)
@@ -54,19 +57,35 @@ func _draw() -> void:
 		var tint := Color.WHITE
 		if feature.flash_left > 0.0:
 			tint = Color(_config.hit_flash_brightness, _config.hit_flash_brightness, _config.hit_flash_brightness)
+		tint.a = _alpha(feature)
+		var art_center: Vector2 = (feature.position / pixel).floor()
+		if feature.lodged_count >= _config.lodge_release_min and _config.lodge_glow_period > 0.0:
+			var pulse: float = 0.5 + 0.5 * sin(TAU * _time / _config.lodge_glow_period)
+			var glow: Color = _config.lodge_glow_color
+			glow.a *= lerpf(0.6, 1.0, pulse)
+			var base: float = maxf(feature.data.radius / pixel, texture.get_size().x * 0.5)
+			draw_circle(art_center, roundf(base + 1.0 + _config.lodge_glow_pixels * pulse), glow)
 		draw_texture(texture, (feature.position / pixel).floor() - (texture.get_size() * 0.5).floor(), tint)
 
 
+## Draw alpha of [param feature]: terrain_blink_alpha in the off half of each blink period.
+func _alpha(feature: Terrain) -> float:
+	var period: float = _config.terrain_blink_period
+	if period <= 0.0 or not feature.is_blinking(_config.terrain_blink_time):
+		return 1.0
+	return _config.terrain_blink_alpha if fmod(_time, period) >= period * 0.5 else 1.0
+
+
 ## One patch: a tile per cell (shimmer frame from the clock) and a rim on every
-## cell side that borders ground outside the patch.
-func _draw_area(feature: Terrain, pixel: float) -> void:
+## cell side that borders ground outside the patch, at [param alpha].
+func _draw_area(feature: Terrain, pixel: float, alpha: float) -> void:
 	var frame: int = floori(_time / feature.data.frame_time) if feature.data.frame_time > 0.0 else 0
 	var texture: Texture2D = feature.data.texture_for(_theme_id, frame)
 	var step: float = feature.cell_size / pixel
 	for cell: Vector2i in feature.cells:
 		var corner := Vector2(cell) * step
 		if texture != null:
-			draw_texture_rect(texture, Rect2(corner, Vector2(step, step)), true)
+			draw_texture_rect(texture, Rect2(corner, Vector2(step, step)), true, Color(1.0, 1.0, 1.0, alpha))
 		for side: Vector2i in NEIGHBOURS:
 			if _field.area_at_cell(cell + side) == feature:
 				continue
@@ -82,4 +101,6 @@ func _draw_area(feature: Terrain, pixel: float) -> void:
 				_:
 					rim.position.y += step - 1.0
 					rim.size.y = 1.0
-			draw_rect(rim, feature.data.edge_color)
+			var rim_color: Color = feature.data.edge_color
+			rim_color.a *= alpha
+			draw_rect(rim, rim_color)

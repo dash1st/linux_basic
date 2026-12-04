@@ -5,7 +5,9 @@ extends Resource
 ## Implements: design/game-brief.md (Challenge, Look and references), story-004-enemy-types,
 ## story-006-score-high-score (points), story-007-juice (death puff colours),
 ## story-008-elements-and-hp (base HP, weaknesses, resistances; design/combat-v2.md §2),
-## story-009-new-monsters-bosses (freeze, phase, heal, archer, summon, charge switches).
+## story-009-new-monsters-bosses (freeze, phase, heal, archer, summon, charge switches),
+## story-030-siege-zombies (hero targeting, lobbed area shots, poison, piercing bolts,
+## explosions, last-stretch charge, ally shield aura; design/combat-v4.md §4).
 
 @export_group("Look")
 ## Short name used in logs and debug output.
@@ -90,15 +92,35 @@ extends Resource
 @export var heal_percent: float = 0.0
 
 @export_group("Archer")
-## Fraction (0..1) of its path's length where it stops walking and starts
-## shooting; 0 = never stops.
+## Fraction (0..1) of the way from the top of the field to the wall line where it
+## stops walking and starts shooting; 0 = never stops.
 @export var stop_path_progress: float = 0.0
 ## Seconds between arrows once stopped (the first comes one interval after stopping).
 @export var shot_interval: float = 0.0
 ## Wall HP removed by one arrow.
 @export var arrow_damage: int = 0
-## Arrow flight speed (px/s), straight down to the wall line.
+## Shot flight speed (px/s) toward its target (a hero or the wall line below it).
 @export var arrow_speed: float = 0.0
+## Distance (px) within which it shoots the nearest hero (group "heroes") instead of the
+## wall; 0 = always shoots the wall (story-030-siege-zombies).
+@export var shot_range: float = 0.0
+## Hero HP removed by one shot (before GameConfig.enemy_damage_multiplier).
+@export var shot_hero_damage: float = 0.0
+## Shot sprite, drawn pointing along its flight; null = the arrow sprite.
+@export var shot_texture: Texture2D
+## Radius (px) of the lobbed shot's impact: it flies in an arc to the point it was aimed at
+## and hurts every hero within this radius on landing; 0 = a direct shot that hits its target.
+@export var shot_area_radius: float = 0.0
+## The shot flies on past its aim point to the wall line, hurting every hero on its line
+## (siege ballista bolt). Off = it stops at its target.
+@export var shot_pierce: bool = false
+## Hero hit radius (px) of a piercing shot: heroes whose centre comes this close are hit.
+@export var shot_pierce_width: float = 0.0
+## Cannon reload time multiplier applied when one of its shots hits the wall (poison);
+## 1 = no effect.
+@export var poison_reload_multiplier: float = 1.0
+## Seconds the poisoned reload lasts (a new hit restarts it).
+@export var poison_reload_duration: float = 0.0
 
 @export_group("Summon")
 ## Type summoned next to it; null = never summons.
@@ -117,3 +139,22 @@ extends Resource
 @export var charge_duration: float = 0.0
 ## Speed multiplier while charging.
 @export var charge_speed_multiplier: float = 1.0
+## Fraction (0..1) of the way from the top of the field to the wall line from which it
+## charges non-stop (battering ram's last stretch); 0 = off. Uses charge_speed_multiplier.
+@export var charge_after_progress: float = 0.0
+
+@export_group("Explode")
+## Radius (px) of the blast when it dies or reaches the wall: heroes inside take
+## explode_hero_damage; 0 = never explodes. Its wall damage is the normal damage.
+@export var explode_radius: float = 0.0
+## Hero HP removed by the blast (before GameConfig.enemy_damage_multiplier).
+@export var explode_hero_damage: float = 0.0
+
+@export_group("Shield Aura")
+## Seconds between shield pulses; 0 = never. The first pulse comes one interval after spawn.
+@export var shield_aura_interval: float = 0.0
+## Radius (px) of the pulse around this enemy (itself included).
+@export var shield_aura_radius: float = 0.0
+## Barrier given to each enemy in the pulse as a fraction of that enemy's max HP (0.3 = 30 %).
+## A barrier absorbs damage before HP; a new pulse tops it up, it does not stack.
+@export var shield_aura_percent: float = 0.0

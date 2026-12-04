@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://src/items/item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/item_nuke.png" id="2"]
+[ext_resource type="SpriteFrames" path="res://assets/vfx/barrel_explosion/barrel_explosion.frames.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"nuke"
+display_name = "핵폭탄"
+description = "적 전멸 (보스 30%)"
+icon = ExtResource("2")
+price = 1000
+effect = 0
+hp_share = 1.0
+boss_hp_share = 0.3
+vfx = ExtResource("3")
+vfx_scale = 6.0
+flash_color = Color(1, 1, 1, 0.85)
+flash_time = 0.6

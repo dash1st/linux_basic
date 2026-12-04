@@ -19,6 +19,8 @@ var score: int = 0
 var best_score: int = 0
 ## Whole gold earned this run.
 var gold: int = 0
+## Monsters killed this run (result screen, story-025-flow-polish).
+var kills: int = 0
 
 var _config: GameConfig
 ## Gold earned including fractions, so a +10% bonus on 1-gold monsters still adds up.
@@ -40,6 +42,7 @@ func points_for_kill(data: EnemyData, kill_index: int) -> int:
 
 ## Adds the points for a kill (see points_for_kill) and returns them.
 func add_kill(data: EnemyData, kill_index: int) -> int:
+	kills += 1
 	var gained: int = points_for_kill(data, kill_index)
 	if gained > 0:
 		score += gained
@@ -62,6 +65,16 @@ func add_gold(data: EnemyData, multiplier: float) -> int:
 		gold = whole
 		gold_changed.emit(gold)
 	return gained
+
+
+## Adds [param amount] whole gold that did not come from a kill (the TP → gold
+## exchange, story-018-endless-tech); it is banked with the rest at the end of the run.
+func add_bonus_gold(amount: int) -> void:
+	if amount <= 0:
+		return
+	_gold_exact += amount
+	gold += amount
+	gold_changed.emit(gold)
 
 
 ## Ends the run: when the score beats the best, it becomes the best. Returns

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://src/items/item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/item_mines.png" id="2"]
+[ext_resource type="SpriteFrames" path="res://assets/vfx/barrel_explosion/barrel_explosion.frames.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"mines"
+display_name = "지뢰밭"
+description = "지뢰 6개 설치"
+icon = ExtResource("2")
+price = 350
+effect = 6
+count = 6
+radius = 90.0
+trigger_radius = 18.0
+hp_share = 0.6
+boss_hp_share = 0.06
+field_y_share = 0.5
+element = 3
+vfx = ExtResource("3")
+vfx_scale = 2.0

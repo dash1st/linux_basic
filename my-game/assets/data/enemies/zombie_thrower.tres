@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/zombie_thrower_0.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/zombie_thrower_1.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/zombie_rock.png" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"zombie_thrower"
+frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
+frame_time = 0.45
+first_wave = 8
+weight = 1.0
+speed = 40.0
+base_hp = 20.0
+weaknesses = Array[int]([0])
+resistances = Array[int]([])
+damage = 1
+radius = 34.0
+points = 40
+gold = 4
+puff_colors = PackedColorArray(0.541, 0.667, 0.431, 1, 0.361, 0.478, 0.322, 1, 0.376, 0.329, 0.471, 1, 0.502, 0.141, 0.204, 1)
+shot_texture = ExtResource("4")
+stop_path_progress = 0.45
+shot_interval = 3.5
+arrow_damage = 2
+arrow_speed = 300.0
+shot_range = 420.0
+shot_hero_damage = 14.0
+shot_area_radius = 60.0

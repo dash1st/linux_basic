@@ -6,7 +6,8 @@ extends Node2D
 ## Cooldown and balls per shot come from the injected RunStats (upgradable).
 ## Implements: design/game-brief.md (Controls, Look and references), story-001-pull-and-shoot,
 ## story-005-upgrade-cards, story-009-new-monsters-bosses (frozen by ice wisps: cannot fire,
-## frost tint; GameConfig.cannon_freeze_tint_strength).
+## frost tint; GameConfig.cannon_freeze_tint_strength), story-030-siege-zombies (poisoned by
+## spitter zombies: slower reload for a while, poison tint; joins group GROUP so enemy shots find it).
 
 ## Emitted once per ball when a shot leaves the muzzle (several times for a multi-ball shot). [param origin] is in field coordinates.
 signal shot_fired(origin: Vector2, velocity: Vector2)
@@ -16,6 +17,10 @@ const BARREL_TEXTURE: Texture2D = preload("res://assets/sprites/cannon_barrel.pn
 const HUB_TEXTURE: Texture2D = preload("res://assets/sprites/cannon_hub.png")
 ## Pivot inside cannon_barrel.png (art pixels); the sprite points up from it.
 const BARREL_PIVOT := Vector2(4.0, 18.0)
+## Group the cannon joins so enemy shots can poison it without a reference from Main.
+const GROUP := &"cannon"
+## Palette poison green (tools/sprites/make_sprites.py "P") for the poisoned tint.
+const POISON_COLOR := Color8(170, 232, 70)
 const AIM_READY_COLOR := Color(1.0, 1.0, 1.0, 0.85)
 const AIM_COOLDOWN_COLOR := Color(1.0, 1.0, 1.0, 0.3)
 ## Aim dot side and spacing, in art pixels.
@@ -28,7 +33,16 @@ var _aim_direction: Vector2 = Vector2.UP
 var _pull_ratio: float = 0.0
 var _is_aiming: bool = false
 var _cooldown_left: float = 0.0
+## Shot cooldown factor (BARRAGE shop item sets it below 1; story-029-shop-items).
+var cooldown_scale: float = 1.0
 var _frozen_left: float = 0.0
+## Reload time multiplier while poisoned and the seconds it lasts.
+var _poison_multiplier: float = 1.0
+var _poison_left: float = 0.0
+
+
+func _enter_tree() -> void:
+	add_to_group(GROUP)
 
 
 ## Injects the config and the run stats, and places the cannon at its configured position.
@@ -44,8 +58,29 @@ func _process(delta: float) -> void:
 	if _frozen_left > 0.0:
 		_frozen_left = maxf(_frozen_left - delta, 0.0)
 		queue_redraw()
+	if _poison_left > 0.0:
+		_poison_left = maxf(_poison_left - delta, 0.0)
+		if _poison_left <= 0.0:
+			_poison_multiplier = 1.0
+		queue_redraw()
 	if _is_aiming:
 		queue_redraw()
+
+
+## Poisons the reload: shots fired in the next [param duration] s cool down
+## [param multiplier] times longer. A new poison restarts the time and keeps the
+## stronger multiplier. Multipliers of 1 or less, or no duration, do nothing.
+func poison_reload(multiplier: float, duration: float) -> void:
+	if multiplier <= 1.0 or duration <= 0.0:
+		return
+	_poison_multiplier = maxf(_poison_multiplier, multiplier) if _poison_left > 0.0 else multiplier
+	_poison_left = duration
+	queue_redraw()
+
+
+## True while the reload is poisoned.
+func is_poisoned() -> bool:
+	return _poison_left > 0.0
 
 
 ## Freezes the cannon for [param duration] s (an overlapping freeze keeps the
@@ -79,7 +114,7 @@ func aim(pull: Vector2) -> void:
 func release() -> void:
 	if _is_aiming and _cooldown_left <= 0.0 and not is_frozen():
 		var speed: float = lerpf(_config.min_shot_speed, _config.max_shot_speed, _pull_ratio)
-		_cooldown_left = _run_stats.shot_cooldown
+		_cooldown_left = _run_stats.shot_cooldown * _poison_multiplier * cooldown_scale
 		var count: int = maxi(_run_stats.balls_per_shot, 1)
 		var spread: float = deg_to_rad(_config.multishot_spread_degrees)
 		for i: int in count:
@@ -105,6 +140,8 @@ func _draw() -> void:
 	var tint := Color.WHITE
 	if is_frozen():
 		tint = tint.lerp(Element.COLORS[Element.Type.FROST], _config.cannon_freeze_tint_strength)
+	elif is_poisoned():
+		tint = tint.lerp(POISON_COLOR, _config.status_tint_strength)
 	draw_texture(BASE_TEXTURE, -(BASE_TEXTURE.get_size() * 0.5).floor(), tint)
 	# The barrel sprite points up (-Y); the aim angle is measured from +X.
 	draw_set_transform(Vector2.ZERO, _aim_direction.angle() + PI * 0.5, art_scale)

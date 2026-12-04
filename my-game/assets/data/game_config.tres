@@ -99,6 +99,46 @@
 [ext_resource type="Resource" path="res://assets/data/armory/unlock_execute.tres" id="arm_unlock_execute"]
 [ext_resource type="Resource" path="res://assets/data/armory/unlock_midas.tres" id="arm_unlock_midas"]
 
+[ext_resource type="Resource" path="res://assets/data/armory/hire_knight.tres" id="arm_hire_knight"]
+[ext_resource type="Resource" path="res://assets/data/armory/hire_ranger.tres" id="arm_hire_ranger"]
+[ext_resource type="Resource" path="res://assets/data/armory/hire_mage.tres" id="arm_hire_mage"]
+[ext_resource type="Script" path="res://src/heroes/hero_data.gd" id="hero_script"]
+[ext_resource type="Resource" path="res://assets/data/heroes/knight.tres" id="hero_knight"]
+[ext_resource type="Resource" path="res://assets/data/heroes/ranger.tres" id="hero_ranger"]
+[ext_resource type="Resource" path="res://assets/data/heroes/mage.tres" id="hero_mage"]
+
+[ext_resource type="SpriteFrames" path="res://assets/vfx/hit_fire/hit_fire.frames.tres" id="vfx_hit_fire"]
+[ext_resource type="SpriteFrames" path="res://assets/vfx/hit_frost/hit_frost.frames.tres" id="vfx_hit_frost"]
+[ext_resource type="SpriteFrames" path="res://assets/vfx/hit_shock/hit_shock.frames.tres" id="vfx_hit_shock"]
+[ext_resource type="SpriteFrames" path="res://assets/vfx/hit_physical/hit_physical.frames.tres" id="vfx_hit_physical"]
+[ext_resource type="SpriteFrames" path="res://assets/vfx/kill_fire/kill_fire.frames.tres" id="vfx_kill_fire"]
+[ext_resource type="SpriteFrames" path="res://assets/vfx/kill_frost/kill_frost.frames.tres" id="vfx_kill_frost"]
+[ext_resource type="SpriteFrames" path="res://assets/vfx/kill_shock/kill_shock.frames.tres" id="vfx_kill_shock"]
+[ext_resource type="AudioStream" path="res://assets/audio/music_meadow.wav" id="mus_meadow"]
+[ext_resource type="AudioStream" path="res://assets/audio/music_desert.wav" id="mus_desert"]
+[ext_resource type="AudioStream" path="res://assets/audio/music_snowfield.wav" id="mus_snowfield"]
+[ext_resource type="AudioStream" path="res://assets/audio/music_swamp.wav" id="mus_swamp"]
+[ext_resource type="AudioStream" path="res://assets/audio/music_volcano.wav" id="mus_volcano"]
+[ext_resource type="Resource" path="res://assets/data/enemies/zombie.tres" id="z_zombie"]
+[ext_resource type="Resource" path="res://assets/data/enemies/zombie_thrower.tres" id="z_zombie_thrower"]
+[ext_resource type="Resource" path="res://assets/data/enemies/zombie_spitter.tres" id="z_zombie_spitter"]
+[ext_resource type="Resource" path="res://assets/data/enemies/zombie_bomber.tres" id="z_zombie_bomber"]
+[ext_resource type="Resource" path="res://assets/data/enemies/zombie_shield.tres" id="z_zombie_shield"]
+[ext_resource type="Resource" path="res://assets/data/enemies/zombie_ram.tres" id="z_zombie_ram"]
+[ext_resource type="Resource" path="res://assets/data/enemies/zombie_ballista.tres" id="z_zombie_ballista"]
+[ext_resource type="Resource" path="res://assets/data/enemies/zombie_brute.tres" id="z_zombie_brute"]
+[ext_resource type="Resource" path="res://assets/data/enemies/zombie_warlock.tres" id="z_zombie_warlock"]
+
+[ext_resource type="Script" path="res://src/items/item_data.gd" id="item_script"]
+[ext_resource type="Resource" path="res://assets/data/items/nuke.tres" id="item_nuke"]
+[ext_resource type="Resource" path="res://assets/data/items/blizzard.tres" id="item_blizzard"]
+[ext_resource type="Resource" path="res://assets/data/items/firewall.tres" id="item_firewall"]
+[ext_resource type="Resource" path="res://assets/data/items/storm.tres" id="item_storm"]
+[ext_resource type="Resource" path="res://assets/data/items/time_slow.tres" id="item_time_slow"]
+[ext_resource type="Resource" path="res://assets/data/items/repair.tres" id="item_repair"]
+[ext_resource type="Resource" path="res://assets/data/items/mines.tres" id="item_mines"]
+[ext_resource type="Resource" path="res://assets/data/items/barrage.tres" id="item_barrage"]
+
 [resource]
 script = ExtResource("1")
 field_size = Vector2(720, 1280)
@@ -134,7 +174,10 @@ slow_max = 0.8
 status_tint_strength = 0.45
 hit_flash_time = 0.15
 hit_flash_brightness = 2.5
-enemy_types = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("27"), ExtResource("28"), ExtResource("29"), ExtResource("30"), ExtResource("31"), ExtResource("32")])
+enemy_hp_multiplier = 1.25
+enemy_damage_multiplier = 1.25
+enemy_lob_height = 120.0
+enemy_types = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("27"), ExtResource("28"), ExtResource("29"), ExtResource("30"), ExtResource("31"), ExtResource("32"), ExtResource("z_zombie"), ExtResource("z_zombie_thrower"), ExtResource("z_zombie_spitter"), ExtResource("z_zombie_bomber"), ExtResource("z_zombie_shield"), ExtResource("z_zombie_ram"), ExtResource("z_zombie_ballista"), ExtResource("z_zombie_brute"), ExtResource("z_zombie_warlock")])
 boss_types = Array[ExtResource("2")]([ExtResource("9"), ExtResource("33"), ExtResource("34")])
 boss_wave_interval = 5
 boss_wave_escort_ratio = 0.5
@@ -156,6 +199,20 @@ wall_max_health = 10
 game_over_restart_delay = 0.5
 upgrades = Array[ExtResource("10")]([ExtResource("16"), ExtResource("56"), ExtResource("57"), ExtResource("58"), ExtResource("59"), ExtResource("p_wall_regen"), ExtResource("p_critical"), ExtResource("p_exploit"), ExtResource("p_execute"), ExtResource("p_cooldown"), ExtResource("p_midas")])
 tech_nodes = Array[ExtResource("t_script")]([ExtResource("t_power"), ExtResource("t_reload"), ExtResource("t_caliber"), ExtResource("t_ricochet"), ExtResource("t_multishot"), ExtResource("t_fire_shells"), ExtResource("t_searing"), ExtResource("t_blast"), ExtResource("t_inferno"), ExtResource("t_frost_shells"), ExtResource("t_frostbite"), ExtResource("t_freeze"), ExtResource("t_shatter"), ExtResource("t_shock_shells"), ExtResource("t_chain"), ExtResource("t_overcharge"), ExtResource("t_storm"), ExtResource("t_heavy_shells"), ExtResource("t_breaker"), ExtResource("t_impact"), ExtResource("t_siege")])
+tech_endless_rank_bonus = 0.03
+tech_endless_cost_base = 1
+tech_endless_cost_step = 3
+tech_endless_cost_max = 5
+tp_gold_rate = 15
+sub_slots_start = 2
+max_sub_slots = 6
+sub_slot_y = 1032.0
+sub_slot_edge_x = 40.0
+sub_slot_cannon_gap = 48.0
+sub_equip_cost = 1
+sub_level_cost_base = 1
+sub_level_cost_step = 3
+sub_level_cost_max = 4
 upgrade_choice_count = 3
 upgrade_pick_delay = 0.5
 max_passives = 4
@@ -219,5 +276,13 @@ explosion_vfx = ExtResource("55")
 active_skills = Array[ExtResource("a_script")]([ExtResource("a_meteor"), ExtResource("a_bulwark"), ExtResource("a_blizzard"), ExtResource("a_thunder")])
 active_loadout = Array[ExtResource("a_script")]([ExtResource("a_meteor"), ExtResource("a_bulwark")])
 loadout_size = 2
-armory_items = Array[ExtResource("arm_script")]([ExtResource("arm_wall_hp"), ExtResource("arm_start_tp"), ExtResource("arm_base_power"), ExtResource("arm_gold_gain"), ExtResource("arm_unlock_tesla_coil"), ExtResource("arm_unlock_ballista"), ExtResource("arm_unlock_blizzard"), ExtResource("arm_unlock_thunder"), ExtResource("arm_unlock_execute"), ExtResource("arm_unlock_midas")])
+armory_items = Array[ExtResource("arm_script")]([ExtResource("arm_wall_hp"), ExtResource("arm_start_tp"), ExtResource("arm_base_power"), ExtResource("arm_gold_gain"), ExtResource("arm_unlock_tesla_coil"), ExtResource("arm_unlock_ballista"), ExtResource("arm_unlock_blizzard"), ExtResource("arm_unlock_thunder"), ExtResource("arm_unlock_execute"), ExtResource("arm_unlock_midas"), ExtResource("arm_hire_knight"), ExtResource("arm_hire_ranger"), ExtResource("arm_hire_mage")])
 coin_fly_time = 0.5
+heroes = Array[ExtResource("hero_script")]([ExtResource("hero_knight"), ExtResource("hero_ranger"), ExtResource("hero_mage")])
+hero_stage_heal = 0.25
+hero_dash_speed = 900.0
+element_hit_vfx = Array[SpriteFrames]([ExtResource("vfx_hit_fire"), ExtResource("vfx_hit_frost"), ExtResource("vfx_hit_shock"), ExtResource("vfx_hit_physical")])
+element_kill_vfx = Array[SpriteFrames]([ExtResource("vfx_kill_fire"), ExtResource("vfx_kill_frost"), ExtResource("vfx_kill_shock"), null])
+music_streams = Dictionary[StringName, AudioStream]({&"meadow": ExtResource("mus_meadow"), &"desert": ExtResource("mus_desert"), &"snowfield": ExtResource("mus_snowfield"), &"swamp": ExtResource("mus_swamp"), &"volcano": ExtResource("mus_volcano")})
+shop_items = Array[ExtResource("item_script")]([ExtResource("item_nuke"), ExtResource("item_blizzard"), ExtResource("item_firewall"), ExtResource("item_storm"), ExtResource("item_time_slow"), ExtResource("item_repair"), ExtResource("item_mines"), ExtResource("item_barrage")])
+item_max_stack = 3

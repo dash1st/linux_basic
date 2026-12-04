@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://src/items/item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/item_barrage.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"barrage"
+display_name = "포격 폭주"
+description = "10초 속사·관통"
+icon = ExtResource("2")
+price = 450
+effect = 7
+duration = 10.0
+multiplier = 0.25

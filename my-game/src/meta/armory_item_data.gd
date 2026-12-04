@@ -13,6 +13,7 @@ enum Kind {
 	BASE_POWER, ## +amount (fraction) of the cannon's base damage, per level.
 	GOLD_GAIN, ## +amount (fraction) gold earned, per level.
 	UNLOCK, ## Unlocks the sub-weapon / active / passive whose id is unlock_id.
+	HIRE, ## Hires the hero whose id is unlock_id at full energy; bought again after it dies (story-027).
 }
 
 ## Save key of this item (unique among the armory items).
@@ -29,7 +30,8 @@ enum Kind {
 @export var amount: float = 0.0
 ## Gold price of each level, level 1 first. Its size is the max level.
 @export var costs: PackedInt32Array = PackedInt32Array()
-## UNLOCK only: id of the SubWeaponData, ActiveSkillData or PassiveData it unlocks.
+## UNLOCK: id of the SubWeaponData, ActiveSkillData or PassiveData it unlocks.
+## HIRE: id of the HeroData it hires.
 @export var unlock_id: StringName = &""
 
 
@@ -41,3 +43,8 @@ func max_level() -> int:
 ## True for a one-time unlock (as opposed to a levelled upgrade).
 func is_unlock() -> bool:
 	return kind == Kind.UNLOCK
+
+
+## True for a hero hire (re-buyable whenever the hero is not alive; story-027-hero-energy).
+func is_hire() -> bool:
+	return kind == Kind.HIRE

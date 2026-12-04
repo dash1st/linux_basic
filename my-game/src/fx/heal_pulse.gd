@@ -12,13 +12,18 @@ const OUTLINE_COLOR := Color8(26, 28, 44)
 
 var _config: GameConfig
 var _radius: float = 0.0
+var _colors: Array[Color] = COLORS
 var _age: float = 0.0
 
 
-## Ring grows to [param radius] (px). Call before adding to the tree, with position set.
-func setup(config: GameConfig, radius: float) -> void:
+## Ring grows to [param radius] (px). [param colors] replaces the green squares (enemy
+## shield aura and blasts, story-030-siege-zombies); empty = green. Call before adding
+## to the tree, with position set.
+func setup(config: GameConfig, radius: float, colors: Array[Color] = []) -> void:
 	_config = config
 	_radius = radius
+	if not colors.is_empty():
+		_colors = colors
 
 
 func _process(delta: float) -> void:
@@ -42,4 +47,4 @@ func _draw() -> void:
 		var corner: Vector2 = (spot - Vector2(side, side) * 0.5).snapped(Vector2(pixel, pixel))
 		draw_rect(Rect2(corner - Vector2(pixel, pixel), Vector2(side, side) + Vector2(pixel, pixel) * 2.0),
 			OUTLINE_COLOR)
-		draw_rect(Rect2(corner, Vector2(side, side)), COLORS[i % COLORS.size()])
+		draw_rect(Rect2(corner, Vector2(side, side)), _colors[i % _colors.size()])

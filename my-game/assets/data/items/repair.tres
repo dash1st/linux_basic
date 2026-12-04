@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://src/items/item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/item_repair.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"repair"
+display_name = "수리 키트"
+description = "성벽 50% 회복"
+icon = ExtResource("2")
+price = 300
+effect = 5
+hp_share = 0.5
+flash_color = Color(0.5, 1, 0.5, 0.3)
+flash_time = 0.3

@@ -93,7 +93,7 @@ chore(release): v$VER — $TITLE
 
 Version history: production/releases/CHANGELOG.md
 Dev journal: production/devlog/
-Design: design/game-brief.md, design/combat-v2.md
+Design: design/game-brief.md, design/combat-v2.md, design/combat-v3.md, design/combat-v4.md
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 EOF

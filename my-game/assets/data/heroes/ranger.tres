@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="HeroData" format=3]
+
+[ext_resource type="Script" path="res://src/heroes/hero_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hero_ranger_0.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hero_ranger_1.png" id="3"]
+[ext_resource type="SpriteFrames" path="res://assets/vfx/hit_physical/hit_physical.frames.tres" id="4"]
+[ext_resource type="SpriteFrames" path="res://assets/vfx/arrow_rain/arrow_rain.frames.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+id = &"ranger"
+display_name = "레인저"
+frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
+frame_time = 0.3
+attack = 1
+element = 3
+radius = 26.0
+speed = 140.0
+max_hp = 55.0
+hp_per_level = 12.0
+damage = 9.0
+damage_per_level = 3.0
+attack_interval = 0.9
+attack_range = 260.0
+sight_range = 600.0
+area_radius = 0.0
+attack_vfx = ExtResource("4")
+attack_vfx_scale = 2.0
+attack_vfx_offset = Vector2(0, 8)
+skill_name = "화살 비"
+skill_description = "목표 주변에 화살을 쏟는다"
+skill_interval = 7.0
+skill_radius = 110.0
+skill_damage = 24.0
+skill_damage_per_level = 10.0
+skill_targets = 0
+skill_on_target = true
+skill_element = 3
+skill_vfx = ExtResource("5")
+skill_vfx_scale = 2.0
+skill_vfx_offset = Vector2(0, 24)
+skill_slow = 0
+skill_slow_duration = 0

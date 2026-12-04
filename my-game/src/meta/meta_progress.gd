@@ -10,12 +10,19 @@ extends RefCounted
 ## Rules (design/combat-v2.md §7): every item is capped (max level = its number of
 ## costs); level n+1 costs costs[n]; anything no UNLOCK item names starts unlocked;
 ## the loadout is exactly loadout_size different unlocked active skills.
-## Implements: story-016-gold-armory.
+## Heroes (design/combat-v4.md §1): a HIRE item hires its hero at full energy; the
+## hero stays hired while its saved energy is above 0 and its hire can be bought
+## again once it died. Energy is kept as a fraction of the hero's max (0..1].
+## Implements: story-016-gold-armory, story-027-hero-energy.
 
 ## Banked gold.
 var total_gold: int = 0
 ## Active skills a run takes (GameConfig.loadout_size).
 var loadout_size: int = 0
+## Every hero type (GameConfig.heroes; the armory reads their max energy).
+var heroes: Array[HeroData] = []
+## Most of each shop item owned (GameConfig.item_max_stack; design/combat-v4.md §3).
+var item_max_stack: int = 0
 
 var _items: Array[ArmoryItemData] = []
 var _skills: Array[ActiveSkillData] = []
@@ -23,6 +30,11 @@ var _default_loadout: Array[ActiveSkillData] = []
 ## Item id -> bought level (0 when absent).
 var _levels: Dictionary[StringName, int] = {}
 var _loadout: Array[ActiveSkillData] = []
+## Hired hero id -> energy fraction in (0, 1] (absent = not hired).
+var _hero_energy: Dictionary[StringName, float] = {}
+var _shop_items: Array[ItemData] = []
+## Shop item id -> owned count (absent = none).
+var _item_counts: Dictionary[StringName, int] = {}
 
 
 ## [param items] are the armory's items, [param skills] every active skill,
@@ -43,8 +55,58 @@ func _init(items: Array[ArmoryItemData], skills: Array[ActiveSkillData],
 ## Progress made of [param config]'s armory items, active skills and default
 ## loadout, with nothing bought.
 static func from_config(config: GameConfig) -> MetaProgress:
-	return MetaProgress.new(config.armory_items, config.active_skills, config.active_loadout,
+	var progress := MetaProgress.new(config.armory_items, config.active_skills, config.active_loadout,
 		config.loadout_size)
+	for hero: HeroData in config.heroes:
+		if hero != null:
+			progress.heroes.append(hero)
+	progress.item_max_stack = maxi(config.item_max_stack, 0)
+	for item: ItemData in config.shop_items:
+		if item != null:
+			progress._shop_items.append(item)
+	return progress
+
+
+## Shop items in shop order (story-029-shop-items).
+func get_shop_items() -> Array[ItemData]:
+	return _shop_items
+
+
+## Owned count of shop [param item].
+func item_count(item: ItemData) -> int:
+	return _item_counts.get(item.id, 0) if item != null else 0
+
+
+## Copy of the owned counts (item id -> count) for the HUD item bar.
+func item_counts() -> Dictionary[StringName, int]:
+	return _item_counts.duplicate()
+
+
+## True when [param item] is sold here, below item_max_stack and affordable.
+func can_buy_item(item: ItemData) -> bool:
+	return item != null and _shop_items.has(item) and item_count(item) < item_max_stack \
+			and total_gold >= item.price
+
+
+## Buys one [param item] for its price. Returns false (nothing changes) when it cannot.
+func buy_item(item: ItemData) -> bool:
+	if not can_buy_item(item):
+		return false
+	total_gold -= item.price
+	_item_counts[item.id] = item_count(item) + 1
+	return true
+
+
+## Takes one owned [param item] out of the stock. Returns false when none is owned.
+func use_item(item: ItemData) -> bool:
+	var owned: int = item_count(item)
+	if owned <= 0:
+		return false
+	if owned == 1:
+		_item_counts.erase(item.id)
+	else:
+		_item_counts[item.id] = owned - 1
+	return true
 
 
 ## The armory items in display order.
@@ -57,8 +119,11 @@ func get_skills() -> Array[ActiveSkillData]:
 	return _skills
 
 
-## Bought level of [param item] (0 = none; an unlock is 0 or 1).
+## Bought level of [param item] (0 = none; an unlock is 0 or 1; a hire is 1 while
+## its hero is alive).
 func level_of(item: ArmoryItemData) -> int:
+	if item.is_hire():
+		return 1 if is_hired(item.unlock_id) else 0
 	return _levels.get(item.id, 0)
 
 
@@ -84,7 +149,10 @@ func buy(item: ArmoryItemData) -> bool:
 	if not can_buy(item):
 		return false
 	total_gold -= next_cost(item)
-	_levels[item.id] = level_of(item) + 1
+	if item.is_hire():
+		_hero_energy[item.unlock_id] = 1.0
+	else:
+		_levels[item.id] = level_of(item) + 1
 	return true
 
 
@@ -100,6 +168,35 @@ func is_unlocked(id: StringName) -> bool:
 		if item.is_unlock() and item.unlock_id == id:
 			return level_of(item) > 0
 	return true
+
+
+## True when the hero with [param id] is hired (alive with energy above 0).
+func is_hired(id: StringName) -> bool:
+	return _hero_energy.has(id)
+
+
+## The hero type with [param id] (null when unknown).
+func hero_data(id: StringName) -> HeroData:
+	for hero: HeroData in heroes:
+		if hero.id == id:
+			return hero
+	return null
+
+
+## Saved energy of the hero with [param id] as a fraction of its max (0 = not hired).
+func hero_energy(id: StringName) -> float:
+	return _hero_energy.get(id, 0.0)
+
+
+## Stores the energy fraction of hired hero [param id]; 0 or less means it died and
+## its hire ends (the armory sells it again). Ignored for a hero that is not hired.
+func set_hero_energy(id: StringName, fraction: float) -> void:
+	if not _hero_energy.has(id):
+		return
+	if fraction <= 0.0:
+		_hero_energy.erase(id)
+	else:
+		_hero_energy[id] = minf(fraction, 1.0)
 
 
 ## Ids of everything still locked (CardContext keeps their cards out of the draw).
@@ -163,7 +260,8 @@ func gold_multiplier() -> float:
 	return 1.0 + _total(ArmoryItemData.Kind.GOLD_GAIN)
 
 
-## Takes gold, levels, unlocks and loadout from [param save], dropping unknown ids,
+## Takes gold, levels, unlocks, hero energy (a v3 hero unlock = hired at full energy)
+## and loadout from [param save], dropping unknown ids,
 ## clamping levels to each item's max and resetting a loadout that is not exactly
 ## loadout_size different unlocked skills to the default.
 func load_from(save: SaveData) -> void:
@@ -173,7 +271,26 @@ func load_from(save: SaveData) -> void:
 		var level: int = save.armory_levels.get(item.id, 0)
 		if item.is_unlock():
 			level = 1 if save.unlocks.has(item.unlock_id) else 0
+		elif item.is_hire():
+			continue
 		_levels[item.id] = clampi(level, 0, item.max_level())
+	_hero_energy.clear()
+	for item: ArmoryItemData in _items:
+		if not item.is_hire():
+			continue
+		var id: StringName = item.unlock_id
+		if save.hero_energy.has(id):
+			var fraction: float = save.hero_energy[id]
+			if fraction > 0.0:
+				_hero_energy[id] = minf(fraction, 1.0)
+		elif save.unlocks.has(id):
+			# A v3 save: the hero bought as an unlock counts as hired at full energy.
+			_hero_energy[id] = 1.0
+	_item_counts.clear()
+	for item: ItemData in _shop_items:
+		var owned: int = clampi(save.items.get(item.id, 0), 0, item_max_stack)
+		if owned > 0:
+			_item_counts[item.id] = owned
 	_loadout.clear()
 	for id: StringName in save.loadout:
 		var skill: ActiveSkillData = _find_skill(id)
@@ -183,7 +300,7 @@ func load_from(save: SaveData) -> void:
 		_reset_loadout()
 
 
-## Writes gold, levels, unlocks and loadout into [param save] (not to disk).
+## Writes gold, levels, unlocks, hero energy and loadout into [param save] (not to disk).
 func store_to(save: SaveData) -> void:
 	save.total_gold = total_gold
 	var levels: Dictionary[StringName, int] = {}
@@ -192,10 +309,14 @@ func store_to(save: SaveData) -> void:
 		if item.is_unlock():
 			if level_of(item) > 0:
 				unlocked.append(item.unlock_id)
+		elif item.is_hire():
+			continue
 		elif level_of(item) > 0:
 			levels[item.id] = level_of(item)
 	save.armory_levels = levels
 	save.unlocks = unlocked
+	save.hero_energy = _hero_energy.duplicate()
+	save.items = _item_counts.duplicate()
 	var ids: Array[StringName] = []
 	for skill: ActiveSkillData in _loadout:
 		ids.append(skill.id)

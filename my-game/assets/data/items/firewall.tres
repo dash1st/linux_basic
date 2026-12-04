@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://src/items/item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/item_firewall.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"firewall"
+display_name = "파이어월"
+description = "불의 벽 8초"
+icon = ExtResource("2")
+price = 500
+effect = 2
+duration = 8.0
+hp_share = 0.25
+boss_hp_share = 0.03
+radius = 14.0
+field_y_share = 0.6
+element = 0

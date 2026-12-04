@@ -36,13 +36,8 @@ static func generate(seed_value: int, config: GameConfig, theme: StageTheme,
 		return field
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var types: Array[TerrainData] = []
-	var weights := PackedFloat32Array()
-	for data: TerrainData in config.terrain_types:
-		var weight: float = theme.terrain_weights.get(data.id, 0.0) if data != null else 0.0
-		if weight > 0.0:
-			types.append(data)
-			weights.append(weight)
+	var types: Array[TerrainData] = theme_types(config, theme)
+	var weights: PackedFloat32Array = theme_weights(types, theme)
 	if types.is_empty():
 		return field
 	var count: int = rng.randi_range(config.terrain_count_min, config.terrain_count_max)
@@ -57,6 +52,25 @@ static func generate(seed_value: int, config: GameConfig, theme: StageTheme,
 				field.place(data, spot, rng)
 				break
 	return field
+
+
+## Terrain types of [param config] with a weight above 0 in [param theme].
+static func theme_types(config: GameConfig, theme: StageTheme) -> Array[TerrainData]:
+	var types: Array[TerrainData] = []
+	if theme == null:
+		return types
+	for data: TerrainData in config.terrain_types:
+		if data != null and theme.terrain_weights.get(data.id, 0.0) > 0.0:
+			types.append(data)
+	return types
+
+
+## The [param theme] weight of each entry of [param types] (for rand_weighted).
+static func theme_weights(types: Array[TerrainData], theme: StageTheme) -> PackedFloat32Array:
+	var weights := PackedFloat32Array()
+	for data: TerrainData in types:
+		weights.append(theme.terrain_weights.get(data.id, 0.0))
+	return weights
 
 
 ## True when a [param data] feature centred at [param spot] keeps every placement rule
@@ -95,6 +109,11 @@ func place(data: TerrainData, at: Vector2, rng: RandomNumberGenerator = null) ->
 					_area_cells[cell] = feature
 	features.append(feature)
 	return feature
+
+
+## Y (px) where the wall clear zone begins on this field's map (nothing is placed below it).
+func clear_zone_top() -> float:
+	return _layout.clear_zone_top
 
 
 ## Takes [param feature] off the map (broken or exploded).

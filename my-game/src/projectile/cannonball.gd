@@ -10,7 +10,9 @@ extends Node2D
 ## story-006-score-high-score / story-007-juice (kill_count for multi-kills, bounced for the sound),
 ## story-008-elements-and-hp (damage element), story-011-terrain-features (bounces off
 ## boulders via bounce_off, takes a crystal's element via set_element and tints to it),
-## story-012-cannon-tech-tree (carries the RunStats whose tech riders Main applies on hits).
+## story-012-cannon-tech-tree (carries the RunStats whose tech riders Main applies on hits),
+## story-023-lodged-balls-release (stalls against a boulder -> lodged: still and harmless,
+## until a tap on the glowing boulder fires it out again; design/combat-v3.md §6).
 
 ## Emitted when the ball reflects off a side wall or a boulder (not when that bounce removes it).
 signal bounced
@@ -33,6 +35,11 @@ var stats: RunStats
 ## multi-kill bonus, shake and combo label.
 var kill_count: int = 0
 
+## True while it sits lodged in a boulder (no movement, no hits; Main keeps it apart).
+var lodged: bool = false
+## Boulder it is lodged in (null when flying).
+var lodged_on: Terrain
+
 ## Position at the start of the latest move; Main sweeps previous_position -> position
 ## for hit tests so fast balls on slow frames cannot tunnel through enemies.
 var previous_position: Vector2 = Vector2.ZERO
@@ -45,6 +52,11 @@ var _trail_points: PackedVector2Array = PackedVector2Array()
 var _trail_ages: PackedFloat32Array = PackedFloat32Array()
 ## Instance ids of enemies this ball already hit (each enemy is damaged once per ball).
 var _hit_ids: Dictionary[int, bool] = {}
+## Seconds in flight; boulder reflections and the stall count behind lodging.
+var _age: float = 0.0
+var _last_boulder: Terrain
+var _last_boulder_time: float = 0.0
+var _boulder_stalls: int = 0
 
 
 ## Injects the config, the run stats (read once: a ball keeps the stats it was
@@ -108,6 +120,51 @@ func bounce_off(center: Vector2, clearance: float) -> bool:
 	return _count_bounce()
 
 
+## Records an inbound contact with [param boulder]; returns true once it reflected off
+## the same boulder lodge_stall_contacts times, each within lodge_contact_window s of
+## the previous one (it is stuck and should lodge).
+func note_boulder_contact(boulder: Terrain) -> bool:
+	if boulder == _last_boulder and _age - _last_boulder_time <= _config.lodge_contact_window:
+		_boulder_stalls += 1
+	else:
+		_boulder_stalls = 1
+	_last_boulder = boulder
+	_last_boulder_time = _age
+	return _boulder_stalls >= _config.lodge_stall_contacts
+
+
+## True when its next bounce would remove it (max_bounces spent).
+func is_last_bounce() -> bool:
+	return _bounces >= _max_bounces
+
+
+## Stops it at [param at] lodged in [param boulder]: no movement, no trail, no hits.
+func lodge(boulder: Terrain, at: Vector2) -> void:
+	lodged = true
+	lodged_on = boulder
+	_velocity = Vector2.ZERO
+	position = at
+	previous_position = at
+	_trail_points.clear()
+	_trail_ages.clear()
+	set_process(false)
+	queue_redraw()
+
+
+## Fires a lodged ball off with [param velocity]: bounces and hit memory start over,
+## its element stays.
+func release_from_lodge(velocity: Vector2) -> void:
+	lodged = false
+	lodged_on = null
+	_velocity = velocity
+	_bounces = 0
+	_boulder_stalls = 0
+	_last_boulder = null
+	_hit_ids.clear()
+	previous_position = position
+	set_process(true)
+
+
 ## Bounces counted so far (side walls and boulders).
 func get_bounce_count() -> int:
 	return _bounces
@@ -140,6 +197,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_age += delta
 	previous_position = position
 	position += _velocity * delta
 

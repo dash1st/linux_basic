@@ -181,6 +181,8 @@ func _recompute() -> void:
 	var radius: float = _config.ball_radius + _card_radius
 	var damage_fraction: float = _card_damage_fraction + _armory_damage_fraction
 	var cooldown_cut: float = 0.0
+	# Endless FIRE_RATE ranks: applied after the cooldown floor so ranks keep counting.
+	var endless_fire_rate: float = 0.0
 	max_bounces = _config.max_bounces + _card_bounces
 	balls_per_shot = _config.balls_per_shot + _card_balls
 	ball_element = _config.ball_element
@@ -190,6 +192,11 @@ func _recompute() -> void:
 		nodes = _tree.owned()
 	for node: TechNodeData in nodes:
 		var level: int = _tree.level_of(node)
+		var ranks: int = _tree.rank_of(node)
+		if node.endless_stat == TechNodeData.EndlessStat.FIRE_RATE:
+			endless_fire_rate += ranks * _config.tech_endless_rank_bonus
+		else:
+			damage_fraction += ranks * _config.tech_endless_rank_bonus
 		match node.effect:
 			TechNodeData.Effect.POWER:
 				damage_fraction += node.amount * level
@@ -250,7 +257,7 @@ func _recompute() -> void:
 	ball_radius = minf(radius, _config.ball_radius_max)
 	ball_damage = _config.ball_damage * (1.0 + damage_fraction)
 	shot_cooldown = maxf(_config.shot_cooldown * _card_cooldown_scale * maxf(1.0 - cooldown_cut, 0.0),
-		_config.shot_cooldown_min)
+		_config.shot_cooldown_min) / (1.0 + endless_fire_rate)
 	_apply_passives()
 
 

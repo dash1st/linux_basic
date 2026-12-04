@@ -1,0 +1,10 @@
+Reviewed-Content-Hash: src/ui/ui_kit.gd 39c82832e28a3185e4c1189edfb5e83832179067
+Reviewed-Content-Hash: src/ui/pause_menu.gd a1687a8846ff705ca8110ffd59a6de098e7953de
+Reviewed-Content-Hash: src/ui/guide_overlay.gd b277ce1682eed9f73c6a3f37b54cf1d2ed1b9d67
+Reviewed-Content-Hash: src/ui/hud.gd a4d54c6b62e56072675f8225eea046cc5c0a231c
+Reviewed-Content-Hash: src/ui/hud.tscn 7ffe3735cf95d7ff2e1c27961c8dd206d5db6aac
+Reviewed-Content-Hash: src/ui/game_over.gd 6ede56dcaf5f958b5a22f1024b37a23cd1e5fa46
+Reviewed-Content-Hash: src/ui/game_over.tscn ffe674b70ea379c25c8397d1c32981914c049b52
+Reviewed-Content-Hash: src/game/score.gd d71dbe8f4d81fadc92b434c34f5ac784323563c3
+Reviewed-Content-Hash: src/game/save_data.gd addb91a5ff1dd7c9e4ca3af6cd4bef325469a2d5
+Reviewed-Content-Hash: src/game/main.gd d8e1505c61ceb907b73ab17b3a8c9390ef8e344a

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://src/items/item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/item_storm.png" id="2"]
+[ext_resource type="SpriteFrames" path="res://assets/vfx/lightning_strike/lightning_strike.frames.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"storm"
+display_name = "낙뢰 폭풍"
+description = "낙뢰 12번 (3초)"
+icon = ExtResource("2")
+price = 700
+effect = 3
+duration = 3.0
+count = 12
+hp_share = 0.4
+boss_hp_share = 0.04
+element = 2
+vfx = ExtResource("3")
+vfx_scale = 1.0
+vfx_start_frame = 14
+vfx_offset = Vector2(0, 16)

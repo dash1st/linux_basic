@@ -46,6 +46,7 @@ func show_armory() -> void:
 	armory.setup(_meta)
 	armory.buy_requested.connect(_on_buy_requested)
 	armory.skill_toggled.connect(_on_skill_toggled)
+	armory.item_buy_requested.connect(_on_item_buy_requested)
 	armory.start_requested.connect(start_run, CONNECT_DEFERRED)
 	_swap_to(armory)
 
@@ -72,6 +73,11 @@ func _swap_to(screen: Node) -> void:
 
 func _on_buy_requested(item: ArmoryItemData) -> void:
 	if _meta.buy(item):
+		_save_meta()
+
+
+func _on_item_buy_requested(item: ItemData) -> void:
+	if _meta.buy_item(item):
 		_save_meta()
 
 

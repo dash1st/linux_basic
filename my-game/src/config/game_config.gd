@@ -61,6 +61,14 @@ extends Resource
 @export var hit_flash_time: float = 0.15
 ## Colour multiplier while flashing (above 1 brightens the sprite).
 @export var hit_flash_brightness: float = 2.5
+## Every enemy's spawn HP (bosses too) is multiplied by this (design/combat-v4.md §4).
+@export var enemy_hp_multiplier: float = 1.25
+## Every enemy's wall damage, hero contact damage and shot/blast damage (bosses too) is
+## multiplied by this (design/combat-v4.md §4). Wall damage stays whole: the fraction is
+## rounded up with that chance per enemy, so the average is exact.
+@export var enemy_damage_multiplier: float = 1.25
+## Peak height (px) of a lobbed enemy shot's arc (catapult zombie's rock).
+@export var enemy_lob_height: float = 120.0
 
 @export_group("Combat")
 ## Damage multiplier when the element is the target's weakness.
@@ -178,9 +186,26 @@ extends Resource
 @export var coin_fly_time: float = 0.5
 
 @export_group("Sub-weapons")
-## Turret slot centres on the wall battlement (px), left then right of the cannon.
-## One sub-weapon per slot (design/combat-v2.md §5, story-013-sub-weapons-cards).
-@export var turret_slot_positions: Array[Vector2] = [Vector2(176, 1032), Vector2(544, 1032)]
+## Wall slots at the start of a run; one more per cleared stage up to max_sub_slots
+## (design/combat-v3.md §3, story-020-sub-weapon-slots-levels).
+@export var sub_slots_start: int = 2
+## Most wall slots a run can reach.
+@export var max_sub_slots: int = 6
+## Height of the slot centres on the wall battlement (px).
+@export var sub_slot_y: float = 1032.0
+## Slot zone: from this x (px) on the left (and as far from the right edge) to the cannon gap.
+@export var sub_slot_edge_x: float = 40.0
+## Half-width (px) kept free around the cannon in the middle; the slots split into
+## a left and a right zone (left gets the odd one) and spread evenly in each.
+@export var sub_slot_cannon_gap: float = 48.0
+## TP to put a sub-weapon on a free slot from the service screen.
+@export var sub_equip_cost: int = 1
+## TP to raise a sub-weapon from level L to L+1 = min(base + floor((L - 1) / step), max).
+@export var sub_level_cost_base: int = 1
+## Levels per +1 TP of sub-weapon level cost.
+@export var sub_level_cost_step: int = 3
+## Highest sub-weapon level cost (TP). Past max_level, endless ranks use the tech_endless_* costs.
+@export var sub_level_cost_max: int = 4
 ## How fast a turret turns toward its target (degrees per second).
 @export var sub_weapon_turn_speed: float = 540.0
 ## A turret fires only when it points within this many degrees of its target.
@@ -205,6 +230,17 @@ extends Resource
 @export var tech_points_per_wave: int = 1
 ## Tech points for clearing a boss wave (instead of tech_points_per_wave).
 @export var tech_points_per_boss_wave: int = 2
+## Endless ranks (design/combat-v3.md §1, story-018-endless-tech): a maxed node keeps
+## taking ranks; each rank raises its EndlessStat by this fraction (0.03 = +3 %).
+@export var tech_endless_rank_bonus: float = 0.03
+## Endless rank cost = min(base + floor(rank / step), max) TP, rank = ranks already bought.
+@export var tech_endless_cost_base: int = 1
+## Ranks per +1 TP of endless rank cost.
+@export var tech_endless_cost_step: int = 3
+## Highest endless rank cost (TP).
+@export var tech_endless_cost_max: int = 5
+## Gold given per TP exchanged on the TECH / service screen (added to the run's gold, banked at the end).
+@export var tp_gold_rate: int = 15
 ## Seconds the TECH screen ignores taps after it opens.
 @export var tech_input_delay: float = 0.4
 ## Seconds a monster keeps burning after it leaves an Inferno fire patch (refreshed while inside).
@@ -228,7 +264,37 @@ extends Resource
 ## Seconds the stage banner takes to fade out afterwards.
 @export var stage_banner_fade_time: float = 0.5
 
+@export_group("Monster Movement")
+## Story 021 (design/combat-v3.md §4): monsters steer freely toward the wall (see Enemy).
+## Largest wander angle (degrees) off straight down.
+@export var monster_wander_max_degrees: float = 35.0
+## How fast (degrees/s) the wander angle turns toward its target.
+@export var monster_wander_turn_rate_degrees: float = 50.0
+## Shortest time (s) before a new wander target is rolled.
+@export var monster_wander_change_min: float = 0.8
+## Longest time (s) before a new wander target is rolled.
+@export var monster_wander_change_max: float = 2.2
+## How fast the heading turns toward the desired direction (fraction per second, x delta).
+@export var monster_steer_rate: float = 5.0
+## Least downward share (0..1) of the heading: monsters always make progress.
+@export var monster_min_forward: float = 0.3
+## Extra clearance (px) at which solid terrain and side walls start pushing a monster away.
+@export var monster_avoid_margin: float = 36.0
+## Weight of the solid-terrain push in the steering sum.
+@export var monster_avoid_weight: float = 2.5
+## Monsters closer than this x their radii sum push each other apart.
+@export var monster_separation_range: float = 1.3
+## Weight of the push between monsters in the steering sum.
+@export var monster_separation_weight: float = 1.0
+## Share (0..1) of an overlap between two monsters resolved per frame.
+@export var monster_overlap_push: float = 0.3
+## Random sideways offset (px, either side) of a spawn around its lane start.
+@export var monster_spawn_x_jitter: float = 50.0
+
 @export_group("Map")
+## Draw the generated lanes as trails (off since story 021: monsters roam freely;
+## the lanes only spread spawn points and keep solid terrain out of open corridors).
+@export var map_draw_trails: bool = false
 ## Fewest monster paths per stage map.
 @export var map_path_count_min: int = 2
 ## Most monster paths per stage map.
@@ -280,6 +346,38 @@ extends Resource
 @export var terrain_path_margin: float = 8.0
 ## Random spots tried per feature before it is skipped.
 @export var terrain_placement_attempts: int = 40
+## Living terrain (story-022, design/combat-v3.md §5): seconds between new features during a wave (0 = off).
+@export var terrain_spawn_interval: float = 8.0
+## Seconds a living feature stays before it expires (the stage's own terrain is permanent).
+@export var terrain_lifetime: float = 20.0
+## Seconds a feature blinks after appearing and before expiring.
+@export var terrain_blink_time: float = 1.5
+## Seconds of one blink (on, then off).
+@export var terrain_blink_period: float = 0.25
+## Draw alpha of a blinking feature in the off half of the period.
+@export var terrain_blink_alpha: float = 0.3
+## Extra gap (px) kept between a new living feature and any monster.
+@export var terrain_spawn_monster_margin: float = 16.0
+## Lodged balls (story-023, design/combat-v3.md §6): a boulder holding this many glows and can be tapped.
+@export var lodge_release_min: int = 3
+## A ball reflecting off the same boulder lodge_stall_contacts times, each within this many s, lodges.
+@export var lodge_contact_window: float = 0.3
+## Reflections off one boulder in quick succession that count as stalled.
+@export var lodge_stall_contacts: int = 3
+## A ball whose last allowed bounce would be on a boulder lodges there instead of vanishing.
+@export var lodge_on_last_bounce: bool = true
+## How deep (share of the ball radius) a lodged ball sits in the boulder's surface.
+@export var lodge_sink: float = 0.5
+## A tap this many px outside a glowing boulder's radius still releases it.
+@export var lodge_tap_margin: float = 16.0
+## A press that moves more than this (px) before release is an aim, not a boulder tap.
+@export var lodge_tap_max_drag: float = 24.0
+## Glow colour of a boulder ready to release.
+@export var lodge_glow_color: Color = Color(1.0, 0.84, 0.43, 0.85)
+## Extra glow radius (art pixels) at the pulse peak.
+@export var lodge_glow_pixels: float = 4.0
+## Seconds of one glow pulse.
+@export var lodge_glow_period: float = 0.7
 ## pixelfx effect played where a barrel explodes (null plays none).
 ## Re-render with `bash tools/pixelfx-export.sh explosions/barrel-explosion barrel_explosion`.
 @export var explosion_vfx: SpriteFrames = null
@@ -381,3 +479,88 @@ extends Resource
 @export var sfx_volume_db: Dictionary[StringName, float] = {}
 ## AudioStreamPlayers in the sound pool (most sounds that can overlap).
 @export var sfx_player_count: int = 8
+
+@export_group("Shop Items")
+## Shop items in shop and item-bar order (assets/data/items/; design/combat-v4.md §3,
+## story-029-shop-items).
+@export var shop_items: Array[ItemData] = []
+## Most of each shop item a player can own (the buy button stops there).
+@export var item_max_stack: int = 3
+
+@export_group("Heroes")
+## Hero types in display order (assets/data/heroes/); hired through armory UNLOCK items
+## whose unlock_id is the hero id (design/combat-v3.md §7, story-024-heroes).
+@export var heroes: Array[HeroData] = []
+## Deploy slots in stage 1.
+@export var hero_slots_start: int = 1
+## One more deploy slot every this many stages.
+@export var hero_slots_every: int = 3
+## Most deploy slots.
+@export var hero_slots_max: int = 3
+## Highest hero level bought with TP in a run.
+@export var hero_max_level: int = 10
+## TP price of level 2; +1 every hero_level_cost_step levels, at most hero_level_cost_max.
+@export var hero_level_cost_base: int = 1
+## Levels per +1 TP of the level price.
+@export var hero_level_cost_step: int = 3
+## Highest TP price of a hero level.
+@export var hero_level_cost_max: int = 4
+## Highest skill level bought with TP in a run (0 = skill not learned).
+@export var hero_skill_max_level: int = 5
+## TP price of skill level 1; +1 every hero_skill_cost_step levels, at most hero_skill_cost_max.
+@export var hero_skill_cost_base: int = 2
+## Skill levels per +1 TP of the skill price.
+@export var hero_skill_cost_step: int = 2
+## Highest TP price of a skill level.
+@export var hero_skill_cost_max: int = 5
+## Unused since v4 (design/combat-v4.md §1: a hero at 0 energy dies and must be hired
+## again; there is no timed revive). Kept so older config files still load.
+@export var hero_revive_time: float = 10.0
+## Fraction of max energy a deployed living hero heals when a stage is cleared
+## (design/combat-v4.md §1, story-027-hero-energy).
+@export var hero_stage_heal: float = 0.25
+## Speed (px/s) of a hero's dash to the tapped point of its manual skill
+## (design/combat-v4.md §2, story-028-hero-skill-control).
+@export var hero_dash_speed: float = 900.0
+## Height (px) of the heroes' posts (spread evenly across the field) where they appear.
+@export var hero_post_y: float = 880.0
+## Roaming area: top and bottom (px) and the margin from the side walls.
+@export var hero_roam_top: float = 260.0
+@export var hero_roam_bottom: float = 940.0
+@export var hero_roam_margin: float = 70.0
+## Seconds between roam point changes while no monster is in sight.
+@export var hero_roam_change_time: float = 2.5
+## Seconds between target searches (the nearest monster in sight).
+@export var hero_retarget_interval: float = 0.25
+## HP a hero loses per second per point of a touching monster's wall damage.
+@export var hero_contact_damage_scale: float = 1.5
+## Seconds the ranger's arrow streak stays visible.
+@export var hero_streak_time: float = 0.12
+## Width (px) of the HP bar above a hero.
+@export var hero_bar_width: float = 48.0
+
+@export_group("Element Effects")
+## pixelfx hit effect per element, indexed by Element.Type (FIRE, FROST, SHOCK, PHYSICAL);
+## null plays none (design/combat-v3.md §9, story-026-feel-fx-music).
+@export var element_hit_vfx: Array[SpriteFrames] = []
+## pixelfx kill effect per element of the killing blow (same order); null falls back to death_vfx.
+@export var element_kill_vfx: Array[SpriteFrames] = []
+## Screen pixels per effect pixel of the hit effects.
+@export var element_hit_vfx_scale: float = 2.0
+## Offset (px) from the monster's centre to a hit effect's pivot.
+@export var element_hit_vfx_offset: Vector2 = Vector2(0.0, 8.0)
+## Most pixelfx effects alive at once; new hit effects are skipped above it (kills still play
+## up to vfx_kill_max_live) so a crowded screen stays smooth on phones.
+@export var vfx_hit_max_live: int = 14
+## Most pixelfx effects alive at once before kill effects are skipped too.
+@export var vfx_kill_max_live: int = 28
+## Seconds between two hit effects on the same monster.
+@export var vfx_hit_cooldown: float = 0.15
+
+@export_group("Music")
+## Looping background music per stage theme id (generated by tools/audio/make_music.py).
+@export var music_streams: Dictionary[StringName, AudioStream] = {}
+## Music volume (dB).
+@export var music_volume_db: float = -14.0
+## Seconds the music fades between two themes.
+@export var music_fade_time: float = 0.8

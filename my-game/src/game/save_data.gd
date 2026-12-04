@@ -9,7 +9,9 @@ extends RefCounted
 ## (0 / not muted / nothing bought / no loadout); nothing here raises an error.
 ## Whether ids and levels make sense is MetaProgress's check, not this file's.
 ## Implements: story-006-score-high-score (best score), story-007-juice (mute kept),
-## story-016-gold-armory (gold, armory levels, unlocks, loadout; backward compatible).
+## story-016-gold-armory (gold, armory levels, unlocks, loadout; backward compatible),
+## story-025-flow-polish (first-run guide seen, best stage), story-027-hero-energy
+## (hired heroes' energy; a save without it keeps v3 hero unlocks in unlocks).
 
 const KEY_BEST_SCORE := "best_score"
 const KEY_MUTED := "muted"
@@ -17,6 +19,10 @@ const KEY_TOTAL_GOLD := "total_gold"
 const KEY_ARMORY_LEVELS := "armory_levels"
 const KEY_UNLOCKS := "unlocks"
 const KEY_LOADOUT := "loadout"
+const KEY_GUIDE_SEEN := "guide_seen"
+const KEY_BEST_STAGE := "best_stage"
+const KEY_HERO_ENERGY := "hero_energy"
+const KEY_ITEMS := "items"
 
 ## Best score of any finished run.
 var best_score: int = 0
@@ -30,6 +36,14 @@ var armory_levels: Dictionary[StringName, int] = {}
 var unlocks: Array[StringName] = []
 ## Ids of the chosen active skills, left skill-bar button first.
 var loadout: Array[StringName] = []
+## True once the first-run guide was shown (or skipped) (story-025-flow-polish).
+var guide_seen: bool = false
+## Highest stage reached in any run (story-025-flow-polish).
+var best_stage: int = 0
+## Hired hero id -> energy as a fraction of its max (story-027-hero-energy).
+var hero_energy: Dictionary[StringName, float] = {}
+## Owned shop items: item id -> count (story-029-shop-items; absent in older saves = none).
+var items: Dictionary[StringName, int] = {}
 
 var _path: String
 
@@ -59,6 +73,10 @@ func load_from_disk() -> bool:
 	armory_levels = {}
 	unlocks = []
 	loadout = []
+	guide_seen = false
+	best_stage = 0
+	hero_energy = {}
+	items = {}
 	if not FileAccess.file_exists(_path):
 		return false
 	var text: String = FileAccess.get_file_as_string(_path)
@@ -81,6 +99,23 @@ func load_from_disk() -> bool:
 				armory_levels[StringName(key)] = _to_count(level_values[key])
 	unlocks = _to_ids(values.get(KEY_UNLOCKS))
 	loadout = _to_ids(values.get(KEY_LOADOUT))
+	var stored_guide: Variant = values.get(KEY_GUIDE_SEEN, false)
+	if stored_guide is bool:
+		guide_seen = stored_guide
+	best_stage = _to_count(values.get(KEY_BEST_STAGE))
+	var stored_energy: Variant = values.get(KEY_HERO_ENERGY)
+	if stored_energy is Dictionary:
+		var energy_values: Dictionary = stored_energy
+		for key: Variant in energy_values:
+			var value: Variant = energy_values[key]
+			if key is String and (value is float or value is int) and is_finite(float(value)):
+				hero_energy[StringName(key)] = clampf(float(value), 0.0, 1.0)
+	var stored_items: Variant = values.get(KEY_ITEMS)
+	if stored_items is Dictionary:
+		var item_values: Dictionary = stored_items
+		for key: Variant in item_values:
+			if key is String:
+				items[StringName(key)] = _to_count(item_values[key])
 	return true
 
 
@@ -94,6 +129,12 @@ func save_to_disk() -> bool:
 	var levels: Dictionary = {}
 	for key: StringName in armory_levels:
 		levels[String(key)] = armory_levels[key]
+	var energy: Dictionary = {}
+	for key: StringName in hero_energy:
+		energy[String(key)] = hero_energy[key]
+	var owned: Dictionary = {}
+	for key: StringName in items:
+		owned[String(key)] = items[key]
 	file.store_string(JSON.stringify({
 		KEY_BEST_SCORE: best_score,
 		KEY_MUTED: muted,
@@ -101,6 +142,10 @@ func save_to_disk() -> bool:
 		KEY_ARMORY_LEVELS: levels,
 		KEY_UNLOCKS: _to_strings(unlocks),
 		KEY_LOADOUT: _to_strings(loadout),
+		KEY_GUIDE_SEEN: guide_seen,
+		KEY_BEST_STAGE: best_stage,
+		KEY_HERO_ENERGY: energy,
+		KEY_ITEMS: owned,
 	}))
 	file.close()
 	return true

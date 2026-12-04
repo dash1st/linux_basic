@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/zombie_bomber_0.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/zombie_bomber_1.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"zombie_bomber"
+frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
+frame_time = 0.45
+first_wave = 9
+weight = 1.2
+speed = 120.0
+base_hp = 10.0
+weaknesses = Array[int]([0])
+resistances = Array[int]([])
+damage = 4
+radius = 30.0
+points = 30
+gold = 3
+puff_colors = PackedColorArray(0.541, 0.667, 0.431, 1, 0.361, 0.478, 0.322, 1, 0.376, 0.329, 0.471, 1, 0.502, 0.141, 0.204, 1)
+explode_radius = 80.0
+explode_hero_damage = 25.0

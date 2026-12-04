@@ -48,6 +48,12 @@ enum Effect {
 	SIEGE, ## Targets above threshold of their max HP take amount × damage.
 }
 
+## Stat an endless rank raises once the node is at max_level (design/combat-v3.md §1).
+enum EndlessStat {
+	DAMAGE, ## Each rank: ball damage += GameConfig.tech_endless_rank_bonus × base damage.
+	FIRE_RATE, ## Each rank: fire rate += GameConfig.tech_endless_rank_bonus (shot cooldown divided).
+}
+
 @export_group("Display")
 ## Id used by TechTree, logs and the capture checks.
 @export var id: StringName = &""
@@ -73,6 +79,8 @@ enum Effect {
 @export var max_level: int = 1
 ## Tech points per level.
 @export var cost: int = 1
+## Stat each endless rank (bought after max_level) raises.
+@export var endless_stat: EndlessStat = EndlessStat.DAMAGE
 
 @export_group("Effect")
 ## What the node does (see Effect for the parameters each kind reads).
