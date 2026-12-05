@@ -5,7 +5,7 @@ extends Control
 
 const MAIN_SCENE := "res://src/game/main.tscn"
 const HERO_ORDER := ["knight", "elementalist"]
-const CARD_SIZE := Vector2(150, 96)
+const CARD_SIZE := Vector2(150, 106)
 
 ## [키, 설명]
 const CONTROLS := [
@@ -56,10 +56,10 @@ func _ready() -> void:
 		var k := UiKit.label(row[0], 10, UiKit.GOLD)
 		k.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		add_child(k)
-		UiKit.place(k, Vector2(0.5, 0), Vector2(-150, 152 + i * 14), Vector2(50, 12))
+		UiKit.place(k, Vector2(0.5, 0), Vector2(-150, 160 + i * 14), Vector2(50, 12))
 		var d := UiKit.label(row[1], 10)
 		add_child(d)
-		UiKit.place(d, Vector2(0.5, 0), Vector2(-92, 152 + i * 14))
+		UiKit.place(d, Vector2(0.5, 0), Vector2(-92, 160 + i * 14))
 
 	_hint = UiKit.label("직업 카드를 눌러 시작" if touch else "← → 직업 선택 · Space 시작", 12, UiKit.TEXT)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -112,6 +112,10 @@ func _make_card(h: HeroDef) -> Button:
 	var sk := UiKit.label(" · ".join(names), 10, UiKit.GOLD)
 	sk.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(sk)
+	var rec := UiKit.label(GameState.record_text(h.id), 10, Color("8fe3ff"))
+	rec.name = "Record"
+	rec.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(rec)
 	return b
 
 

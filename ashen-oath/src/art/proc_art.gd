@@ -1,9 +1,17 @@
-class_name SpiderArt
-## 거미 그림을 코드로 그린다 (0x72 시트에 거미가 없어서). 픽셀 단위로 Image에 찍어 SpriteFrames로.
-## kind: "spider_queen" (48x34, 4프레임), "spiderling" (12x8, 4프레임), "spider_egg" (10x12, 1프레임)
+class_name ProcArt
+## 0x72 시트에 없는 그림을 코드로 그린다. 픽셀 단위로 Image에 찍어 SpriteFrames로.
+## kind: "spider_queen" (48x34, 4프레임), "spiderling" (12x8, 4프레임), "spider_egg" (10x12),
+##       "phylactery" (리치의 성물함 12x18, 4프레임 반짝임)
 ## 애니메이션 이름은 Enemy가 쓰는 "run".
 
+const KINDS := ["spider_queen", "spiderling", "spider_egg", "phylactery"]
+
 static var _cache := {}
+
+
+static func has(kind: String) -> bool:
+	return kind in KINDS
+
 
 const BODY := Color("2b2233")
 const BODY_HI := Color("4a3a58")
@@ -31,6 +39,10 @@ static func frames(kind: String) -> SpriteFrames:
 			sf.set_animation_speed("run", 14.0)
 			for f in 4:
 				sf.add_frame("run", ImageTexture.create_from_image(_spider(12, 8, f, false)))
+		"phylactery":
+			sf.set_animation_speed("run", 6.0)
+			for f in 4:
+				sf.add_frame("run", ImageTexture.create_from_image(_phylactery(f)))
 		_:
 			sf.set_animation_speed("run", 1.0)
 			sf.add_frame("run", ImageTexture.create_from_image(_egg()))
@@ -86,6 +98,28 @@ static func _egg() -> Image:
 	_ellipse(img, Vector2(4, 4.5), Vector2(1.6, 2.0), EGG_HI)
 	_line(img, Vector2(6, 3), Vector2(7, 8), EGG_VEIN, 1)
 	_line(img, Vector2(3, 7), Vector2(4, 10), EGG_VEIN, 1)
+	return img
+
+
+## 뼈 받침 위에 떠 있는 보라 수정. 프레임마다 위아래로 1px, 빛 점이 돈다
+static func _phylactery(frame: int) -> Image:
+	var img := Image.create(12, 18, false, Image.FORMAT_RGBA8)
+	var bone := Color("d9d2bd")
+	_ellipse(img, Vector2(6, 16), Vector2(5, 1.6), bone)
+	_line(img, Vector2(3, 15), Vector2(4, 12), bone, 1)
+	_line(img, Vector2(9, 15), Vector2(8, 12), bone, 1)
+	var bob := -1 if frame % 2 == 0 else 0
+	var top := 1 + bob
+	var crystal := Color("8a4fd1")
+	var hi := Color("d7b6ff")
+	for y in range(top, top + 11):
+		var k := float(y - top) / 10.0
+		var half := 3.5 * (1.0 - absf(k - 0.45) * 1.6)
+		for x in range(int(6 - half), int(6 + half) + 1):
+			_px(img, x, y, crystal)
+	_line(img, Vector2(5, top + 2), Vector2(5, top + 6), hi, 1)
+	var spark: Vector2 = [Vector2(4, 3), Vector2(7, 5), Vector2(6, 8), Vector2(5, 6)][frame]
+	_px(img, int(spark.x), int(spark.y) + bob, Color(1, 1, 1))
 	return img
 
 

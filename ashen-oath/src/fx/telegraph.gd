@@ -10,6 +10,8 @@ var color := Color(2.0, 0.35, 0.3)
 ## 직선 예고: dir·length가 있으면 원 대신 선
 var dir := Vector2.ZERO
 var length := 0.0
+## 직선 폭 (0이면 가는 조준선, >0이면 그 폭의 피해 띠)
+var width := 0.0
 var follow: Node2D
 var follow_speed := 6.0
 ## 차오름을 멈추고 테두리만 (따라다니는 중)
@@ -63,6 +65,15 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	var blink := 0.6 + 0.4 * sin(Time.get_ticks_msec() * 0.02)
+	if length > 0.0 and width > 0.0:
+		var n := dir.orthogonal() * width / 2.0
+		var end2 := dir * length
+		var band := PackedVector2Array([n, end2 + n, end2 - n, -n])
+		draw_colored_polygon(band, Color(color, 0.12))
+		var fill := dir * length * progress()
+		draw_colored_polygon(PackedVector2Array([n, fill + n, fill - n, -n]), Color(color, 0.3))
+		draw_polyline(PackedVector2Array([n, end2 + n, end2 - n, -n, n]), Color(color, 0.8 * blink), 1.0)
+		return
 	if length > 0.0:
 		var end := dir * length
 		var w := 2.0 + 3.0 * progress()

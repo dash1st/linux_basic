@@ -37,6 +37,12 @@ func open(r: Dictionary) -> void:
 	_root.add_child(sub)
 	UiKit.wide(sub, 66.0, 16.0)
 
+	if r.get("new_record", false):
+		var nr := UiKit.label("새 기록!", 12, Color("8fe3ff"))
+		nr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_root.add_child(nr)
+		UiKit.wide(nr, 18.0, 14.0)
+
 	var t: float = r.get("time", 0.0)
 	var rows := [
 		["버틴 시간", "%02d:%02d" % [int(t) / 60, int(t) % 60]],

@@ -10,6 +10,8 @@ const DEFS := [
 	preload("res://assets/data/enemies/skeleton.tres"),
 	preload("res://assets/data/enemies/orc_warrior.tres"),
 	preload("res://assets/data/enemies/orc_shaman.tres"),
+	preload("res://assets/data/enemies/imp.tres"),
+	preload("res://assets/data/enemies/big_zombie.tres"),
 ]
 
 var config: GameConfig
@@ -19,6 +21,8 @@ var player: Player
 ## 경과 시간 (Main이 넣어줌)
 var elapsed := 0.0
 var enabled := true
+## 지금 층 (EnemyDef.min_floor 거름)
+var floor_num := 1
 ## 생성 속도 배율 (보스전 중 줄임), 엘리트 등장 여부
 var rate_mult := 1.0
 var elites := true
@@ -67,7 +71,7 @@ func pick_def() -> EnemyDef:
 	var pool: Array[EnemyDef] = []
 	var total := 0.0
 	for d: EnemyDef in DEFS:
-		if elapsed >= d.appear_after:
+		if elapsed >= d.appear_after and floor_num >= d.min_floor:
 			pool.append(d)
 			total += d.weight
 	var r := _rng.randf() * total
@@ -81,7 +85,7 @@ func pick_def() -> EnemyDef:
 func spawn_elite() -> Enemy:
 	var best: EnemyDef = null
 	for d: EnemyDef in DEFS:
-		if d.ranged or elapsed < d.appear_after:
+		if d.ranged or elapsed < d.appear_after or floor_num < d.min_floor:
 			continue
 		if best == null or d.max_hp > best.max_hp:
 			best = d

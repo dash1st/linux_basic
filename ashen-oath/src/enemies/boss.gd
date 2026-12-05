@@ -4,8 +4,13 @@ extends Enemy
 ## 체력 절반에서 2위상. 무기·스킬 피해·원소 효과는 일반 적과 같다.
 
 signal phase_changed(phase: int)
+## 화면 흔들림 요청 (착지·내리찍기)
+signal shake_requested(amount: float)
 
 var boss_name := ""
+## 2위상 진입 컷인 글자
+var phase2_text := "분노했다!"
+var _armor_note_t := 0.0
 var phase := 1
 var player: Player
 ## 투사체·예고 표시를 붙일 곳 (Main.fx_layer), 바닥 흔적 (Main.floor_layer)
@@ -28,7 +33,28 @@ func hp_ratio() -> float:
 	return clampf(hp / maxf(max_hp_value, 1.0), 0.0, 1.0)
 
 
+## 받는 피해 배율 (석상의 단단한 몸, 리치의 성물함 무적). 0이면 무적
+func damage_scale() -> float:
+	return 1.0
+
+
+## 피해가 줄었을 때 머리 위에 띄울 안내 (예: "룬을 노려라!")
+func armor_hint() -> String:
+	return ""
+
+
 func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: float = 0.0, crit: bool = false, proc: bool = true) -> void:
+	var k := damage_scale()
+	if k < 1.0 and not dead:
+		var now := Time.get_ticks_msec() / 1000.0
+		if now - _armor_note_t > 2.5 and armor_hint() != "":
+			_armor_note_t = now
+			Fx.text(get_parent(), body_center() - Vector2(0, radius + 12), armor_hint(), Color("bfb8d0"), 10)
+		if k <= 0.0:
+			_flash = 0.05
+			return
+		amount *= k
+		proc = proc and k >= 1.0  # 막히는 동안엔 원소 효과·치명타도 없다
 	super.take_damage(amount, knock_dir, knock_force, crit, proc)
 	if not dead and phase == 1 and hp_ratio() <= 0.5:
 		phase = 2

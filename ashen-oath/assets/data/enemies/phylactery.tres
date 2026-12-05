@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "phylactery"
+display_name = "성물함"
+sprite = "phylactery"
+max_hp = 90.0
+speed = 0.0
+damage = 0.0
+xp = 4.0
+radius = 6.0
+mass = 99.0
+appear_after = 99999.0
+weight = 0.0
+stationary = true

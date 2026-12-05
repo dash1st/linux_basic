@@ -20,6 +20,10 @@ var kind := ""
 ## 거미줄을 남길 곳 (Main.floor_layer)
 var floor_layer: Node2D
 var lifetime := LIFETIME
+## 판정 반경 (바위는 크다)
+var hit_radius := HIT_RADIUS
+## 쏜 적. 바위는 패링하면 이 적에게 되돌아간다
+var source: Enemy
 
 var _life := LIFETIME
 var _passed := false
@@ -50,17 +54,19 @@ func _physics_process(delta: float) -> void:
 		_pop()
 		return
 	if friendly:
-		for e in enemies.in_radius(global_position, HIT_RADIUS):
+		for e in enemies.in_radius(global_position, hit_radius):
 			if _hit.has(e):
 				continue
 			_hit[e] = true
+			if kind == "rock" and e.has_method("on_rock_returned"):
+				e.on_rock_returned()  # 먼저 기절·약점 노출 → 바위 피해가 그대로 들어간다
 			e.take_damage(damage, velocity, 120.0, true)
 			pierce -= 1
 			if pierce < 0:
 				_pop()
 				return
 	elif not _passed and player != null and not player.dead:
-		if global_position.distance_to(player.body_center()) <= HIT_RADIUS:
+		if global_position.distance_to(player.body_center()) <= hit_radius:
 			var res := player.hurt(damage, global_position, self)
 			match res:
 				Player.Hit.PARRIED:
@@ -96,6 +102,12 @@ func _color() -> Color:
 
 
 func _draw() -> void:
+	if kind == "rock":
+		var rot := _t * 9.0
+		draw_circle(Vector2(0, 2), 6.0, Color(0, 0, 0, 0.3))
+		draw_circle(Vector2.ZERO, 6.0, Color("6e6676") if not friendly else Color("c9a44a"))
+		draw_circle(Vector2.from_angle(rot) * 2.0, 2.5, Color("9a92a3") if not friendly else Color("ffe08a"))
+		return
 	var c := _color()
 	var r := 3.0 + 0.6 * sin(_t * 20.0)
 	draw_circle(Vector2.ZERO, r + 2.0, Color(c, 0.3))

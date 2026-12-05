@@ -78,10 +78,12 @@ func setup(d: EnemyDef) -> void:
 	add_child(_shadow)
 
 	sprite = AnimatedSprite2D.new()
-	if d.sprite.begins_with("spider"):
-		sprite.sprite_frames = SpiderArt.frames(d.sprite)
+	if ProcArt.has(d.sprite):
+		sprite.sprite_frames = ProcArt.frames(d.sprite)
 	else:
-		sprite.sprite_frames = SpriteAtlas.sprite_frames("enemy_" + d.sprite, {"run": d.sprite + "_run_anim"}, 9.0)
+		# 달리기 그림이 없는 것(강령술사)은 하나뿐인 애니메이션을 쓴다
+		var anim := d.sprite + "_run_anim" if SpriteAtlas.has(d.sprite + "_run_anim_f0") else d.sprite + "_anim"
+		sprite.sprite_frames = SpriteAtlas.sprite_frames("enemy_" + d.sprite, {"run": anim}, 9.0)
 	var h := sprite.sprite_frames.get_frame_texture("run", 0).get_height()
 	_sprite_y = -h / 2.0 + 1
 	sprite.position = Vector2(0, _sprite_y)
@@ -220,6 +222,8 @@ func _update_visual(delta: float) -> void:
 		c = SLOW_COLOR
 	elif elite:
 		c = Color(1.35, 1.15, 0.75)
+	if c == Color.WHITE:
+		c = def.tint
 	if def.hatch_time > 0.0:
 		# 알: 부화가 가까울수록 빠르게 꿈틀
 		var k := clampf(life_t / def.hatch_time, 0.0, 1.0)

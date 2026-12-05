@@ -5,7 +5,12 @@ extends Node2D
 ## final_floor 보스를 잡으면 승리.
 
 const CONFIG_PATH := "res://assets/data/game_config.tres"
-const BOSS_DEF := preload("res://assets/data/enemies/spider_queen.tres")
+## 층별 보스 [데이터, 스크립트] (마지막 층 다음은 처음부터 다시)
+var BOSSES := [
+	[preload("res://assets/data/enemies/spider_queen.tres"), SpiderQueen],
+	[preload("res://assets/data/enemies/stone_golem.tres"), StoneGolem],
+	[preload("res://assets/data/enemies/lich.tres"), Lich],
+]
 
 enum Phase { WAVES, BOSS, CLEARED }
 
@@ -223,17 +228,22 @@ func start_boss() -> Boss:
 	if pos == Vector2.INF:
 		pos = dungeon.center()
 	pos = player.global_position + (pos - player.global_position).limit_length(170.0)
-	var q := SpiderQueen.new()
-	enemies.spawn(BOSS_DEF, pos, q)
+	var entry: Array = BOSSES[(floor_num - 1) % BOSSES.size()]
+	var q: Boss = (entry[1] as GDScript).new()
+	enemies.spawn(entry[0], pos, q)
 	q.setup_boss(enemies, player, fx_layer, floor_layer, dungeon)
-	q.slammed.connect(func(_p): camera.shake(5.0))
+	q.shake_requested.connect(func(a: float): camera.shake(a))
 	q.phase_changed.connect(func(_ph):
-		screen_fx.cutin("여왕이 분노했다!", Color("ff6b6b"), 0.6)
+		screen_fx.cutin(q.phase2_text, Color("ff6b6b"), 0.6)
 		camera.shake(4.0))
 	boss = q
 	hud.show_boss(q)
 	hud.set_boss_timer(-1.0)
 	screen_fx.cutin(q.boss_name, Color("e05aff"), 0.9)
+	var hints := {"SpiderQueen": "", "StoneGolem": "기절시키면 룬이 드러난다", "Lich": "성물함부터 부숴라"}
+	var hint: String = hints.get((q.get_script() as Script).get_global_name(), "")
+	if hint != "":
+		Fx.text(fx_layer, player.body_center() - Vector2(0, 30), hint, Color("e9b6ff"))
 	screen_fx.vignette(Color(0.6, 0.1, 0.8, 0.4), 0.6, 0.6)
 	camera.shake(4.0)
 	Sfx.play("ult")
@@ -301,6 +311,7 @@ func _build_floor(n: int) -> void:
 	player.velocity = Vector2.ZERO
 	player.heal(player.max_hp() * config.floor_heal)
 	spawner.reset((n - 1) * config.floor_wave_head_start)
+	spawner.floor_num = n
 	if n - 1 < config.floor_ambient.size():
 		_ambient.color = config.floor_ambient[n - 1]
 	hud.set_floor(n)
@@ -312,7 +323,14 @@ func _win() -> void:
 	won = true
 	spawner.enabled = false
 	get_tree().paused = true
-	game_over.open(_result(true))
+	game_over.open(_finish(true))
+
+
+## 판 끝: 기록 저장 후 결과 화면용 사전 (new_record 포함)
+func _finish(victory: bool) -> Dictionary:
+	var r := _result(victory)
+	r["new_record"] = GameState.submit(player.hero.id, r)
+	return r
 
 
 ## 결과 화면에 넘길 기록
@@ -357,6 +375,8 @@ func _on_parried(attacker: Node) -> void:
 		# 투사체 반사: 가장 가까운 적에게 (없으면 온 방향으로)
 		var b := attacker as EnemyProjectile
 		var target := enemies.nearest(b.global_position, 260.0)
+		if b.kind == "rock" and is_instance_valid(b.source) and not b.source.dead:
+			target = b.source  # 바위는 던진 석상에게 되돌아간다
 		var dir := (target.body_center() - b.global_position) if target != null else -b.velocity
 		b.reflect(dir, b.damage * config.reflect_damage_mult * stats.damage_mult)
 	time_fx.hitstop_then_slowmo(config.parry_hitstop, config.parry_slowmo, config.parry_slowmo_scale)
@@ -430,7 +450,7 @@ func _on_player_died() -> void:
 	spawner.enabled = false
 	await get_tree().create_timer(0.8).timeout
 	get_tree().paused = true
-	game_over.open(_result(false))
+	game_over.open(_finish(false))
 
 
 func _restart() -> void:

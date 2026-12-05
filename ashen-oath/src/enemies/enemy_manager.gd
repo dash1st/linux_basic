@@ -83,9 +83,9 @@ func _physics_process(delta: float) -> void:
 		if e is Boss:
 			(e as Boss).think(delta)
 			continue
-		if e.def.hatch_time > 0.0:
+		if e.def.stationary or e.def.hatch_time > 0.0:
 			e.step(delta, Vector2.ZERO)
-			if e.life_t >= e.def.hatch_time and not e.dead:
+			if e.def.hatch_time > 0.0 and e.life_t >= e.def.hatch_time and not e.dead:
 				_hatch(e)
 			continue
 		var to_player := ppos - e.global_position

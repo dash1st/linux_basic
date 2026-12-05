@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "lich"
+display_name = "리치"
+sprite = "necromancer"
+max_hp = 1500.0
+speed = 32.0
+damage = 18.0
+xp = 100.0
+radius = 7.0
+mass = 30.0
+appear_after = 99999.0
+weight = 0.0
+tint = Color(0.85, 0.8, 1.15, 1)
+windup = 0.7
+attack_cooldown = 1.4
+keep_distance = 120.0
+projectile_speed = 90.0

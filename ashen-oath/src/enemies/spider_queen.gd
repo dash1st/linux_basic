@@ -32,6 +32,7 @@ var _mark: Telegraph
 
 func _init() -> void:
 	boss_name = "거미 여왕"
+	phase2_text = "여왕이 분노했다!"
 
 
 func bite_range() -> float:
@@ -247,6 +248,7 @@ func _land() -> void:
 	Fx.ring(world, global_position - Vector2(0, 2), SLAM_RADIUS, Color(1.8, 1.2, 1.0), 0.35)
 	Sfx.play("hit_heavy")
 	slammed.emit(global_position)
+	shake_requested.emit(5.0)
 	state = S.LANDED
 	_state_t = 1.0
 

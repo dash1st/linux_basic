@@ -11,6 +11,7 @@ var goblin: EnemyDef = load("res://assets/data/enemies/goblin.tres")
 
 
 func _initialize() -> void:
+	GameState.records_path = "user://test_records.cfg"  # 실제 기록을 건드리지 않게
 	_run.call_deferred()
 
 
@@ -247,7 +248,9 @@ func _run() -> void:
 	main._build_floor(3)
 	await _frames(2)
 	var q3 := main.start_boss()
-	_check(q3.hp >= q3.def.max_hp * 2.0 - 1.0, "3층 여왕 체력 %.0f" % q3.hp)
+	_check(q3 is Lich and q3.hp >= q3.def.max_hp * 2.0 - 1.0, "3층 보스 리치 체력 %.0f" % q3.hp)
+	for ph in (q3 as Lich).alive_phylacteries():
+		ph.take_damage(999999.0)
 	q3.take_damage(9999999.0)
 	var won := await _until_proc(func(): return main.game_over.visible, 600)
 	_check(won and main.won and main.game_over.victory, "마지막 층 보스 → 승리 화면")
@@ -324,6 +327,9 @@ func _screenshot(path: String) -> void:
 			break
 	await _save(path.replace(".png", "-slam.png"))
 	main._build_floor(3)
-	main.start_boss().take_damage(9999999.0)
+	var lich := main.start_boss() as Lich
+	for ph in lich.alive_phylacteries():
+		ph.take_damage(999999.0)
+	lich.take_damage(9999999.0)
 	await _until_proc(func(): return main.game_over.visible, 600)
 	await _save(path.replace(".png", "-win.png"))
