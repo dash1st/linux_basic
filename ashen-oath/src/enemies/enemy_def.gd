@@ -34,3 +34,9 @@ extends Resource
 ## 이 거리 안이면 공격 예고 시작 (px)
 @export var attack_range: float = 150.0
 @export var projectile_speed: float = 110.0
+
+@export_group("Egg")
+## > 0이면 알: 움직이지 않고 공격하지 않으며, 이 시간 뒤 hatch_into를 hatch_count마리 낳고 사라진다
+@export var hatch_time: float = 0.0
+@export var hatch_count: int = 0
+@export var hatch_into: EnemyDef

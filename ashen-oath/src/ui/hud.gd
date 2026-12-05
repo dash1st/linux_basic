@@ -30,6 +30,13 @@ var _t := 0.0
 var _br: Control
 var _br_size := Vector2.ZERO
 var _slot_root: Control
+## 층·보스
+var floor_label: Label
+var boss_timer_label: Label
+var _boss: Boss
+var _boss_root: Control
+var _boss_bar: ProgressBar
+var _boss_name: Label
 
 
 func setup(p: Player, sk: SkillSet = null) -> void:
@@ -53,6 +60,29 @@ func setup(p: Player, sk: SkillSet = null) -> void:
 	time_label = UiKit.label("00:00", 12)
 	add_child(time_label)
 	UiKit.place(time_label, Vector2(0.5, 0), Vector2(-18, 4))
+
+	floor_label = UiKit.label("1층", 10, UiKit.GOLD)
+	add_child(floor_label)
+	UiKit.place(floor_label, Vector2(0.5, 0), Vector2(-60, 6))
+	boss_timer_label = UiKit.label("", 10, Color("d99bff"))
+	boss_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(boss_timer_label)
+	UiKit.wide(boss_timer_label, 18.0, 12.0)
+
+	# 보스 체력 (보스전 중에만)
+	_boss_root = Control.new()
+	_boss_root.visible = false
+	_boss_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_boss_root)
+	UiKit.place(_boss_root, Vector2(0.5, 0), Vector2(-90, 20), Vector2(180, 20))
+	_boss_name = UiKit.label("", 10, Color("e9b6ff"))
+	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_root.add_child(_boss_name)
+	_boss_name.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_boss_name.offset_bottom = 12
+	_boss_bar = UiKit.bar(Color("b23ad9"), Vector2(180, 6))
+	_boss_root.add_child(_boss_bar)
+	_boss_bar.position = Vector2(0, 13)
 
 	kill_label = UiKit.label("처치 0", 10, UiKit.DIM)
 	kill_label.position = Vector2(6, 17)
@@ -91,6 +121,30 @@ func set_xp(xp: float, need: float, level: int) -> void:
 
 func set_time(t: float) -> void:
 	time_label.text = "%02d:%02d" % [int(t) / 60, int(t) % 60]
+
+
+func set_floor(n: int) -> void:
+	floor_label.text = "%d층" % n
+
+
+## 보스까지 남은 시간 (음수면 숨김)
+func set_boss_timer(t: float) -> void:
+	if t < 0.0:
+		boss_timer_label.text = ""
+		return
+	var s := ceili(t)
+	boss_timer_label.text = "보스까지 %d:%02d" % [s / 60, s % 60]
+
+
+## 보스 체력 막대 (null이면 숨김)
+func show_boss(b: Boss) -> void:
+	_boss = b
+	_boss_root.visible = b != null
+	if b != null:
+		_boss_name.text = b.boss_name
+		_boss_bar.max_value = 1.0
+		_boss_bar.step = 0.001
+		_boss_bar.value = 1.0
 
 
 func set_kills(n: int) -> void:
@@ -239,6 +293,12 @@ func _process(delta: float) -> void:
 		return
 	if skills != null:
 		_update_action_bar()
+	if _boss != null:
+		if is_instance_valid(_boss):
+			_boss_bar.value = _boss.hp_ratio()
+			_boss_name.text = _boss.boss_name + ("  (분노)" if _boss.phase >= 2 else "")
+		else:
+			show_boss(null)
 	if not _debug.visible:
 		return
 	_debug.text = "적 %d  fps %d" % [_enemy_count, int(Engine.get_frames_per_second())]

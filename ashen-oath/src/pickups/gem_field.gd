@@ -26,6 +26,17 @@ func drop(pos: Vector2, xp: float) -> void:
 	gems.append([pos + Vector2(randf_range(-3, 3), randf_range(-3, 3)), xp, false])
 
 
+## 바닥의 보석 전부 플레이어에게 끌려온다 (보스 처치)
+func magnet_all() -> void:
+	for g: Array in gems:
+		g[2] = true
+
+
+func clear() -> void:
+	gems.clear()
+	queue_redraw()
+
+
 func pickup_range() -> float:
 	return config.pickup_range * stats.pickup_mult
 

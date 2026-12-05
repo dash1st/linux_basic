@@ -37,6 +37,10 @@ var radius := 5.0
 var damage_mult := 1.0
 var xp_mult := 1.0
 var elite := false
+## true면 무기·스킬 검색에 안 잡힌다 (보스가 천장에 매달린 동안)
+var untargetable := false
+## 생긴 뒤 지난 시간 (알 부화용)
+var life_t := 0.0
 var _base_scale := 1.0
 var _shadow: Sprite2D
 var _col: CollisionShape2D
@@ -74,7 +78,10 @@ func setup(d: EnemyDef) -> void:
 	add_child(_shadow)
 
 	sprite = AnimatedSprite2D.new()
-	sprite.sprite_frames = SpriteAtlas.sprite_frames("enemy_" + d.sprite, {"run": d.sprite + "_run_anim"}, 9.0)
+	if d.sprite.begins_with("spider"):
+		sprite.sprite_frames = SpiderArt.frames(d.sprite)
+	else:
+		sprite.sprite_frames = SpriteAtlas.sprite_frames("enemy_" + d.sprite, {"run": d.sprite + "_run_anim"}, 9.0)
 	var h := sprite.sprite_frames.get_frame_texture("run", 0).get_height()
 	_sprite_y = -h / 2.0 + 1
 	sprite.position = Vector2(0, _sprite_y)
@@ -86,8 +93,8 @@ func setup(d: EnemyDef) -> void:
 ## 엘리트로 만든다: 크고 단단하고 아프며, 죽으면 경험치를 많이 준다
 func make_elite(hp_mult: float, dmg_mult: float, size_mult: float) -> void:
 	elite = true
-	hp = def.max_hp * hp_mult
-	damage_mult = dmg_mult
+	hp *= hp_mult  # 층 배율이 이미 들어 있다
+	damage_mult *= dmg_mult
 	xp_mult = 12.0
 	radius = def.radius * size_mult
 	_base_scale = size_mult
@@ -213,6 +220,13 @@ func _update_visual(delta: float) -> void:
 		c = SLOW_COLOR
 	elif elite:
 		c = Color(1.35, 1.15, 0.75)
+	if def.hatch_time > 0.0:
+		# 알: 부화가 가까울수록 빠르게 꿈틀
+		var k := clampf(life_t / def.hatch_time, 0.0, 1.0)
+		var w := sin(life_t * (4.0 + 22.0 * k)) * (0.04 + 0.12 * k)
+		squash = Vector2(1.0 + w, 1.0 - w)
+		if k > 0.7:
+			c = c.lerp(Color(1.6, 0.8, 0.8), (k - 0.7) / 0.3 * (0.5 + 0.5 * sin(life_t * 20.0)))
 	if _flash > 0.0:
 		_flash -= delta
 		c = Color(4, 4, 4)

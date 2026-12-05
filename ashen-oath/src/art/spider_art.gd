@@ -1,0 +1,111 @@
+class_name SpiderArt
+## 거미 그림을 코드로 그린다 (0x72 시트에 거미가 없어서). 픽셀 단위로 Image에 찍어 SpriteFrames로.
+## kind: "spider_queen" (48x34, 4프레임), "spiderling" (12x8, 4프레임), "spider_egg" (10x12, 1프레임)
+## 애니메이션 이름은 Enemy가 쓰는 "run".
+
+static var _cache := {}
+
+const BODY := Color("2b2233")
+const BODY_HI := Color("4a3a58")
+const MARK := Color("c8324a")
+const EYE := Color("ff4d4d")
+const LEG := Color("1d1724")
+const EGG := Color("d8d2bf")
+const EGG_HI := Color("f4f0e2")
+const EGG_VEIN := Color("9c8f74")
+
+
+static func frames(kind: String) -> SpriteFrames:
+	if _cache.has(kind):
+		return _cache[kind]
+	var sf := SpriteFrames.new()
+	sf.remove_animation("default")
+	sf.add_animation("run")
+	sf.set_animation_loop("run", true)
+	match kind:
+		"spider_queen":
+			sf.set_animation_speed("run", 8.0)
+			for f in 4:
+				sf.add_frame("run", ImageTexture.create_from_image(_spider(48, 34, f, true)))
+		"spiderling":
+			sf.set_animation_speed("run", 14.0)
+			for f in 4:
+				sf.add_frame("run", ImageTexture.create_from_image(_spider(12, 8, f, false)))
+		_:
+			sf.set_animation_speed("run", 1.0)
+			sf.add_frame("run", ImageTexture.create_from_image(_egg()))
+	_cache[kind] = sf
+	return sf
+
+
+## 위에서 비스듬히 본 거미: 뒤쪽 큰 배, 앞쪽 머리가슴, 다리 8개(프레임마다 번갈아 움직임)
+static func _spider(w: int, h: int, frame: int, queen: bool) -> Image:
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var s := w / 48.0  # 크기 비율
+	var cx := w / 2.0
+	var abd := Vector2(cx, h * 0.42)        # 배 중심
+	var head := Vector2(cx, h * 0.72)       # 머리가슴 중심
+	# 다리: 좌우 4쌍. 관절 = 몸 → 무릎(위로 솟음) → 발
+	for side in [-1, 1]:
+		for i in 4:
+			var phase := (frame + i + (0 if side < 0 else 2)) % 4
+			var lift := (1.0 if phase < 2 else -1.0) * 1.5 * s
+			var root := head + Vector2(side * 4.0 * s, (i - 1.5) * 2.2 * s)
+			var spread := 10.0 + i * 1.5
+			var knee := root + Vector2(side * spread * s, (-7.0 + i * 3.0) * s + lift)
+			var foot := root + Vector2(side * (spread + 8.0) * s, (2.0 + i * 3.5) * s - lift * 0.5)
+			var lw := 2 if queen else 1
+			_line(img, root, knee, LEG, lw)
+			_line(img, knee, foot, LEG, 1)
+	# 배
+	_ellipse(img, abd, Vector2(13.0, 11.0) * s, BODY)
+	_ellipse(img, abd - Vector2(3, 4) * s, Vector2(6.0, 4.0) * s, BODY_HI)
+	if queen:
+		# 붉은 모래시계 무늬
+		_ellipse(img, abd + Vector2(0, -2) * s, Vector2(3.0, 2.2) * s, MARK)
+		_ellipse(img, abd + Vector2(0, 3) * s, Vector2(3.0, 2.2) * s, MARK)
+		# 왕관 가시
+		for k in [-1, 0, 1]:
+			_line(img, head + Vector2(k * 3, -3) * s, head + Vector2(k * 4, -9 - absf(k) * -2) * s, Color("d9b44a"), 1)
+	# 머리가슴
+	_ellipse(img, head, Vector2(7.0, 5.5) * s, BODY)
+	_ellipse(img, head - Vector2(2, 2) * s, Vector2(3.0, 2.0) * s, BODY_HI)
+	# 눈 (작은 거미는 2개, 여왕은 6개)
+	var eyes := [Vector2(-2, 2), Vector2(2, 2)]
+	if queen:
+		eyes = [Vector2(-2.5, 2), Vector2(2.5, 2), Vector2(-4.5, 1), Vector2(4.5, 1), Vector2(-1, 3.5), Vector2(1, 3.5)]
+	for e: Vector2 in eyes:
+		var p := head + e * s
+		_px(img, int(p.x), int(p.y), EYE)
+	return img
+
+
+static func _egg() -> Image:
+	var img := Image.create(10, 12, false, Image.FORMAT_RGBA8)
+	_ellipse(img, Vector2(5, 6.5), Vector2(4.3, 5.3), EGG)
+	_ellipse(img, Vector2(4, 4.5), Vector2(1.6, 2.0), EGG_HI)
+	_line(img, Vector2(6, 3), Vector2(7, 8), EGG_VEIN, 1)
+	_line(img, Vector2(3, 7), Vector2(4, 10), EGG_VEIN, 1)
+	return img
+
+
+static func _px(img: Image, x: int, y: int, c: Color) -> void:
+	if x >= 0 and y >= 0 and x < img.get_width() and y < img.get_height():
+		img.set_pixel(x, y, c)
+
+
+static func _ellipse(img: Image, c: Vector2, r: Vector2, col: Color) -> void:
+	for y in range(floori(c.y - r.y), ceili(c.y + r.y) + 1):
+		for x in range(floori(c.x - r.x), ceili(c.x + r.x) + 1):
+			var d := pow((x + 0.5 - c.x) / maxf(r.x, 0.5), 2) + pow((y + 0.5 - c.y) / maxf(r.y, 0.5), 2)
+			if d <= 1.0:
+				_px(img, x, y, col)
+
+
+static func _line(img: Image, a: Vector2, b: Vector2, col: Color, width: int) -> void:
+	var n := int(maxf(absf(b.x - a.x), absf(b.y - a.y))) + 1
+	for i in n + 1:
+		var p := a.lerp(b, float(i) / n)
+		_px(img, int(p.x), int(p.y), col)
+		if width > 1:
+			_px(img, int(p.x) + 1, int(p.y), col)

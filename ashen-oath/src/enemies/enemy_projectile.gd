@@ -15,6 +15,11 @@ var dungeon: DungeonFloor
 ## true면 반사된 아군 탄
 var friendly := false
 var pierce := 1
+## "web" = 거미줄: 맞으면 2초 둔화, 빗나가면 바닥에 거미줄을 남긴다
+var kind := ""
+## 거미줄을 남길 곳 (Main.floor_layer)
+var floor_layer: Node2D
+var lifetime := LIFETIME
 
 var _life := LIFETIME
 var _passed := false
@@ -24,6 +29,7 @@ var _t := 0.0
 
 func _ready() -> void:
 	z_index = 12
+	_life = lifetime
 
 
 func reflect(dir: Vector2, dmg: float) -> void:
@@ -39,6 +45,8 @@ func _physics_process(delta: float) -> void:
 	_life -= delta
 	global_position += velocity * delta
 	if _life <= 0.0 or (dungeon != null and dungeon.is_blocked(global_position + Vector2(0, 6), 0.0)):
+		if kind == "web" and not friendly and _life <= 0.0:
+			_leave_web()
 		_pop()
 		return
 	if friendly:
@@ -60,8 +68,20 @@ func _physics_process(delta: float) -> void:
 				Player.Hit.DODGED, Player.Hit.NONE:
 					_passed = true  # 피했다 → 그대로 지나감
 				_:
+					if kind == "web":
+						player.slow(2.0)
+						Fx.text(get_parent(), player.body_center() - Vector2(0, 16), "거미줄!", Color("e8e2d0"), 10)
 					_pop()
 	queue_redraw()
+
+
+func _leave_web() -> void:
+	if floor_layer == null:
+		return
+	var w := WebPatch.new()
+	w.position = global_position + Vector2(0, 6)
+	w.player = player
+	floor_layer.add_child(w)
 
 
 func _pop() -> void:
@@ -70,7 +90,9 @@ func _pop() -> void:
 
 
 func _color() -> Color:
-	return Color(2.0, 1.6, 0.6) if friendly else Color(1.6, 0.6, 2.0)
+	if friendly:
+		return Color(2.0, 1.6, 0.6)
+	return Color(1.7, 1.7, 1.6) if kind == "web" else Color(1.6, 0.6, 2.0)
 
 
 func _draw() -> void:

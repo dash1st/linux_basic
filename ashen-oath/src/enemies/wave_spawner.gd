@@ -19,6 +19,9 @@ var player: Player
 ## 경과 시간 (Main이 넣어줌)
 var elapsed := 0.0
 var enabled := true
+## 생성 속도 배율 (보스전 중 줄임), 엘리트 등장 여부
+var rate_mult := 1.0
+var elites := true
 
 var _budget := 0.0
 var _next_elite := -1.0
@@ -38,16 +41,26 @@ func _physics_process(delta: float) -> void:
 		return
 	if _next_elite < 0.0:
 		_next_elite = config.elite_start
-	if elapsed >= _next_elite:
+	if elites and elapsed >= _next_elite:
 		_next_elite = elapsed + config.elite_interval
 		spawn_elite()
-	_budget += config.spawn_rate(elapsed) * delta
+	_budget += config.spawn_rate(elapsed) * rate_mult * delta
 	while _budget >= 1.0:
 		_budget -= 1.0
 		if manager.count() >= config.max_enemies:
 			_budget = 0.0
 			break
 		spawn_one()
+
+
+## 새 층: 엘리트 시계·쌓인 생성량 초기화
+func reset(start_elapsed: float) -> void:
+	elapsed = start_elapsed
+	_budget = 0.0
+	_next_elite = start_elapsed + config.elite_start
+	rate_mult = 1.0
+	elites = true
+	enabled = true
 
 
 func pick_def() -> EnemyDef:

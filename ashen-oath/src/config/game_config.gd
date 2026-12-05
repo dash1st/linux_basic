@@ -78,6 +78,23 @@ extends Resource
 ## 엘리트 처치 시 체력 회복
 @export var elite_heal: float = 15.0
 
+@export_group("Floors")
+## 층마다 이만큼 버티면 보스 등장 (초)
+@export var floor_time: float = 300.0
+## 마지막 층 (이 층 보스를 잡으면 승리)
+@export var final_floor: int = 3
+## 층이 오를 때마다 적 체력·피해 증가 비율 (2층 = 1 + 값)
+@export var floor_hp_scale: float = 0.5
+@export var floor_dmg_scale: float = 0.2
+## 층이 오를 때마다 웨이브를 이만큼 앞당긴다 (초) — 센 적이 일찍 나옴
+@export var floor_wave_head_start: float = 100.0
+## 보스전 중 일반 적 생성 배율
+@export var boss_spawn_mult: float = 0.3
+## 다음 층으로 내려갈 때 체력 회복 (최대 체력 비율)
+@export var floor_heal: float = 0.3
+## 층별 어둡기 색 (없으면 ambient_color)
+@export var floor_ambient: Array[Color] = [Color(0.66, 0.62, 0.76), Color(0.55, 0.62, 0.78), Color(0.74, 0.55, 0.58)]
+
 @export_group("Arena")
 ## 타일 한 칸 크기 (px)
 @export var tile_size: int = 16

@@ -1,8 +1,13 @@
 class_name Main
 extends Node2D
-## 한 층 플레이 씬: 조립 + 판 진행(시간·처치·경험치·레벨업·사망).
+## 플레이 씬: 조립 + 판 진행(시간·처치·경험치·레벨업·사망) + 층 진행.
+## 층: floor_time 버티면 보스 → 보스 처치 → 계단(F) → 다음 층 (적이 더 세고 웨이브가 앞당겨짐).
+## final_floor 보스를 잡으면 승리.
 
 const CONFIG_PATH := "res://assets/data/game_config.tres"
+const BOSS_DEF := preload("res://assets/data/enemies/spider_queen.tres")
+
+enum Phase { WAVES, BOSS, CLEARED }
 
 @export var config: GameConfig
 
@@ -42,6 +47,14 @@ var _bonus_cards := 0
 var roll_stack := 0
 var parries := 0
 var elite_kills := 0
+## 층 진행
+var floor_num := 1
+var floor_t := 0.0
+var phase := Phase.WAVES
+var boss: Boss
+var boss_kills := 0
+var won := false
+var _ambient: CanvasModulate
 
 
 func _ready() -> void:
@@ -53,6 +66,7 @@ func _ready() -> void:
 	ambient.name = "Ambient"
 	ambient.color = config.ambient_color
 	add_child(ambient)
+	_ambient = ambient
 
 	sfx = Sfx.new()
 	sfx.name = "Sfx"
@@ -166,6 +180,9 @@ func _ready() -> void:
 	if player.hero.start_weapon != "":
 		loadout.add_weapon(player.hero.start_weapon)
 	hud.set_xp(xp, config.xp_to_next(level), level)
+	hud.set_floor(floor_num)
+	if config.floor_ambient.size() > 0:
+		_ambient.color = config.floor_ambient[0]
 
 
 ## 휴대폰에서 앱을 내리거나 창이 포커스를 잃으면 자동 일시정지
@@ -176,12 +193,17 @@ func _notification(what: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if player.dead:
+	if player.dead or won:
 		return
 	elapsed += delta
+	floor_t += delta
 	Enemy.crit_chance = stats.crit_chance
-	spawner.elapsed = elapsed
+	spawner.elapsed = floor_t + (floor_num - 1) * config.floor_wave_head_start
 	hud.set_time(elapsed)
+	if phase == Phase.WAVES:
+		hud.set_boss_timer(config.floor_time - floor_t)
+		if floor_t >= config.floor_time:
+			start_boss()
 	hud.set_enemy_count(enemies.count())
 	# 구르는 동안 몸을 통과한 적 기록
 	if player.is_rolling():
@@ -189,7 +211,122 @@ func _physics_process(delta: float) -> void:
 			player.roll_passed[e.get_instance_id()] = true
 
 
+## 보스 등장: 일반 적 생성 줄이고 엘리트 멈춤
+func start_boss() -> Boss:
+	if phase != Phase.WAVES:
+		return boss
+	phase = Phase.BOSS
+	floor_t = maxf(floor_t, config.floor_time)
+	spawner.rate_mult = config.boss_spawn_mult
+	spawner.elites = false
+	var pos := spawner.find_spawn_point()
+	if pos == Vector2.INF:
+		pos = dungeon.center()
+	pos = player.global_position + (pos - player.global_position).limit_length(170.0)
+	var q := SpiderQueen.new()
+	enemies.spawn(BOSS_DEF, pos, q)
+	q.setup_boss(enemies, player, fx_layer, floor_layer, dungeon)
+	q.slammed.connect(func(_p): camera.shake(5.0))
+	q.phase_changed.connect(func(_ph):
+		screen_fx.cutin("여왕이 분노했다!", Color("ff6b6b"), 0.6)
+		camera.shake(4.0))
+	boss = q
+	hud.show_boss(q)
+	hud.set_boss_timer(-1.0)
+	screen_fx.cutin(q.boss_name, Color("e05aff"), 0.9)
+	screen_fx.vignette(Color(0.6, 0.1, 0.8, 0.4), 0.6, 0.6)
+	camera.shake(4.0)
+	Sfx.play("ult")
+	return q
+
+
+func _on_boss_killed(b: Boss) -> void:
+	boss_kills += 1
+	phase = Phase.CLEARED
+	spawner.enabled = false
+	hud.show_boss(null)
+	time_fx.hitstop_then_slowmo(0.12, 1.2, 0.25)
+	screen_fx.flash(Color(1, 1, 1, 0.7), 0.4)
+	screen_fx.cutin("%s 처치!" % b.boss_name, UiKit.GOLD, 1.2)
+	camera.shake(6.0)
+	Fx.ring(fx_layer, b.body_center(), 50.0, Color(2.0, 1.6, 0.6), 0.6)
+	# 남은 적은 모두 쓰러진다 (경험치는 준다)
+	for e in enemies.enemies.duplicate():
+		if is_instance_valid(e) and not e.dead:
+			e.take_damage(999999.0, Vector2.ZERO, 0.0, false, false)
+	gems.magnet_all()
+	if floor_num >= config.final_floor:
+		await get_tree().create_timer(2.5, true, false, true).timeout
+		_win()
+		return
+	var spot := b.global_position
+	if dungeon.is_blocked(spot, 12.0):
+		spot = dungeon.center()
+	interactions.spawn_stairs.call_deferred(spot)
+	interactions.spawn_chest.call_deferred(spot + Vector2(30, 0))
+	Fx.text(fx_layer, spot - Vector2(0, 30), "계단이 열렸다", Color("9fd8ff"))
+
+
+## 계단: 화면을 어둡게 했다가 새 층으로
+func next_floor() -> void:
+	if phase != Phase.CLEARED or player.dead:
+		return
+	player.input_enabled = false
+	await screen_fx.fade_out(0.4)
+	_build_floor(floor_num + 1)
+	await screen_fx.fade_in(0.4)
+	player.input_enabled = true
+	screen_fx.cutin("%d층" % floor_num, UiKit.GOLD, 0.8)
+
+
+func _build_floor(n: int) -> void:
+	floor_num = n
+	floor_t = 0.0
+	phase = Phase.WAVES
+	boss = null
+	enemies.clear()
+	enemies.hp_mult = 1.0 + config.floor_hp_scale * (n - 1)
+	enemies.dmg_mult = 1.0 + config.floor_dmg_scale * (n - 1)
+	gems.clear()
+	for c in fx_layer.get_children():
+		if c is EnemyProjectile:
+			c.queue_free()
+	for c in floor_layer.get_children():
+		c.queue_free()
+	var seed_value := config.arena_seed + n * 1000
+	dungeon.rebuild(seed_value)
+	interactions.reset(seed_value)
+	camera.setup(config, player, dungeon.floor_rect())
+	player.global_position = dungeon.center()
+	player.velocity = Vector2.ZERO
+	player.heal(player.max_hp() * config.floor_heal)
+	spawner.reset((n - 1) * config.floor_wave_head_start)
+	if n - 1 < config.floor_ambient.size():
+		_ambient.color = config.floor_ambient[n - 1]
+	hud.set_floor(n)
+
+
+func _win() -> void:
+	if player.dead:
+		return
+	won = true
+	spawner.enabled = false
+	get_tree().paused = true
+	game_over.open(_result(true))
+
+
+## 결과 화면에 넘길 기록
+func _result(victory: bool) -> Dictionary:
+	return {
+		"victory": victory, "hero": player.hero.display_name, "hero_color": player.hero.color,
+		"floor": floor_num, "time": elapsed, "kills": kills, "level": level,
+		"parries": parries, "elites": elite_kills, "bosses": boss_kills,
+	}
+
+
 func _on_enemy_killed(e: Enemy) -> void:
+	if e is Boss:
+		_on_boss_killed(e as Boss)
 	kills += 1
 	hud.set_kills(kills)
 	gems.drop(e.global_position - Vector2(0, 4), e.def.xp * e.xp_mult)
@@ -293,7 +430,7 @@ func _on_player_died() -> void:
 	spawner.enabled = false
 	await get_tree().create_timer(0.8).timeout
 	get_tree().paused = true
-	game_over.open(elapsed, kills, level)
+	game_over.open(_result(false))
 
 
 func _restart() -> void:

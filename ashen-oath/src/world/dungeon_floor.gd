@@ -24,19 +24,40 @@ var _fountain_cols: Array[int] = []
 var _anim_t := 0.0
 var _anim_frame := 0
 var _sheet: Texture2D
+## actors(y 정렬) 쪽에 붙인 기둥·상자 그림 (층을 다시 만들 때 지운다)
+var _props: Array[Node] = []
+var _sort_parent: Node2D
+var seed_used := 0
 
 
-func setup(cfg: GameConfig, sort_parent: Node2D) -> void:
+func setup(cfg: GameConfig, sort_parent: Node2D, seed_value: int = -1) -> void:
 	config = cfg
+	_sort_parent = sort_parent
 	_sheet = SpriteAtlas.sheet()
 	var rng := RandomNumberGenerator.new()
-	rng.seed = cfg.arena_seed
+	seed_used = cfg.arena_seed if seed_value < 0 else seed_value
+	rng.seed = seed_used
 	_roll_floor(rng)
 	_roll_wall_decor(rng)
 	_build_walls()
 	_build_obstacles(rng, sort_parent)
 	_build_lights(rng)
 	queue_redraw()
+
+
+## 다른 시드로 층을 새로 만든다 (다음 층). 벽·장애물·조명·장식 모두 교체
+func rebuild(seed_value: int) -> void:
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	for p in _props:
+		if is_instance_valid(p):
+			p.queue_free()
+	_props.clear()
+	obstacles.clear()
+	_wall_decor.clear()
+	_fountain_cols.clear()
+	setup(config, _sort_parent, seed_value)
 
 
 ## 바닥 영역 (월드 좌표)
@@ -134,7 +155,9 @@ func _build_obstacles(rng: RandomNumberGenerator, sort_parent: Node2D) -> void:
 				continue
 			obstacles.append(foot)
 			_add_box(body, foot)
-			sort_parent.add_child(_make_prop(item[0], foot))
+			var prop := _make_prop(item[0], foot)
+			sort_parent.add_child(prop)
+			_props.append(prop)
 			placed += 1
 
 

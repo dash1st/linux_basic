@@ -5,6 +5,7 @@ extends CanvasLayer
 var _flash: ColorRect
 var _vignette: TextureRect
 var _cutin: Label
+var _fade: ColorRect
 var _flash_tw: Tween
 var _vig_tw: Tween
 var _cut_tw: Tween
@@ -27,6 +28,12 @@ func _ready() -> void:
 	_flash.color = Color(1, 1, 1, 0)
 	add_child(_flash)
 	_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	_fade = ColorRect.new()
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.color = Color(0, 0, 0, 0)
+	add_child(_fade)
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	_cutin = UiKit.label("", 24, UiKit.GOLD)
 	_cutin.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -52,6 +59,19 @@ func vignette(color: Color, hold: float, fade: float = 0.4) -> void:
 	_vig_tw.tween_property(_vignette, "modulate:a", color.a, 0.1)
 	_vig_tw.tween_interval(hold)
 	_vig_tw.tween_property(_vignette, "modulate:a", 0.0, fade)
+
+
+## 화면을 검게 (층 이동). await 가능
+func fade_out(time: float) -> void:
+	var tw := create_tween().set_ignore_time_scale()
+	tw.tween_property(_fade, "color:a", 1.0, time)
+	await tw.finished
+
+
+func fade_in(time: float) -> void:
+	var tw := create_tween().set_ignore_time_scale()
+	tw.tween_property(_fade, "color:a", 0.0, time)
+	await tw.finished
 
 
 func cutin(text: String, color: Color = UiKit.GOLD, duration: float = 0.5) -> void:

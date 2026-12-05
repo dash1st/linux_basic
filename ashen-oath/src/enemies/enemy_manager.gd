@@ -15,6 +15,10 @@ var enemies: Array[Enemy] = []
 var world: Node2D
 var dungeon: DungeonFloor
 
+## 층 배율 (Main이 층마다 바꾼다): 새로 생기는 적의 체력·피해
+var hp_mult := 1.0
+var dmg_mult := 1.0
+
 var _grid := {}
 
 
@@ -27,9 +31,12 @@ func setup(cfg: GameConfig, p: Player, parent: Node2D) -> void:
 	Enemy.crit_chance = 0.0
 
 
-func spawn(def: EnemyDef, pos: Vector2) -> Enemy:
-	var e := Enemy.new()
+func spawn(def: EnemyDef, pos: Vector2, e: Enemy = null) -> Enemy:
+	if e == null:
+		e = Enemy.new()
 	e.setup(def)
+	e.hp *= hp_mult
+	e.damage_mult = dmg_mult
 	e.position = pos
 	e.died.connect(_on_died)
 	actors.add_child(e)
@@ -39,6 +46,20 @@ func spawn(def: EnemyDef, pos: Vector2) -> Enemy:
 
 func count() -> int:
 	return enemies.size()
+
+
+## 경험치·처치 없이 없앤다 (부화한 알, 층 이동)
+func remove(e: Enemy) -> void:
+	enemies.erase(e)
+	if is_instance_valid(e):
+		e.queue_free()
+
+
+func clear() -> void:
+	for e in enemies:
+		if is_instance_valid(e):
+			e.queue_free()
+	enemies.clear()
 
 
 func _on_died(e: Enemy) -> void:
@@ -56,6 +77,17 @@ func _physics_process(delta: float) -> void:
 	var ppos := player.global_position
 	var sep_r := config.enemy_separation
 	for e: Enemy in enemies.duplicate():  # 벽꿍 피해로 도중에 죽을 수 있어 복사본으로
+		if e.dead or not is_instance_valid(e):
+			continue
+		e.life_t += delta
+		if e is Boss:
+			(e as Boss).think(delta)
+			continue
+		if e.def.hatch_time > 0.0:
+			e.step(delta, Vector2.ZERO)
+			if e.life_t >= e.def.hatch_time and not e.dead:
+				_hatch(e)
+			continue
 		var to_player := ppos - e.global_position
 		var dist := to_player.length()
 		var desired := Vector2.ZERO
@@ -109,6 +141,19 @@ func _attack(e: Enemy, dist: float, delta: float) -> void:
 		e.windup_t = e.def.windup
 
 
+## 알이 깨진다: 새끼를 낳고 사라짐 (경험치 없음)
+func _hatch(egg: Enemy) -> void:
+	var into := egg.def.hatch_into
+	for i in egg.def.hatch_count:
+		if into != null:
+			var a := TAU * i / egg.def.hatch_count + randf() * 0.5
+			var s := spawn(into, egg.global_position + Vector2.from_angle(a) * 6.0)
+			s.knock = Vector2.from_angle(a) * 90.0
+	Fx.ring(actors, egg.body_center(), 12.0, Color(1.4, 1.6, 1.0), 0.25)
+	Sfx.play("enemy_die")
+	remove(egg)
+
+
 func _shoot(e: Enemy) -> void:
 	var b := EnemyProjectile.new()
 	var from := e.body_center()
@@ -153,6 +198,8 @@ func nearest(pos: Vector2, max_dist: float = INF) -> Enemy:
 	var best: Enemy = null
 	var best_d := max_dist * max_dist
 	for e in enemies:
+		if e.untargetable:
+			continue
 		var d := e.body_center().distance_squared_to(pos)
 		if d < best_d:
 			best_d = d
@@ -164,6 +211,8 @@ func nearest(pos: Vector2, max_dist: float = INF) -> Enemy:
 func in_radius(pos: Vector2, r: float) -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	for e in enemies:
+		if e.untargetable:
+			continue
 		var rr := r + e.radius
 		if e.body_center().distance_squared_to(pos) <= rr * rr:
 			out.append(e)

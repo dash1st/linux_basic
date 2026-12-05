@@ -152,10 +152,11 @@ func _run() -> void:
 	# 8) 새 패시브
 	await _clear()
 	main.stats.apply("crit", 1.0)
-	Enemy.crit_chance = main.stats.crit_chance
+	_check(is_equal_approx(main.stats.crit_chance, 0.75), "치명타 확률 상한 75%")
+	Enemy.crit_chance = 1.0  # 판정을 확정으로 (Main이 다음 프레임에 되돌림)
 	var c := _stunned(orc, Vector2(40, 0))
 	c.take_damage(5.0)
-	_check(is_equal_approx(c.hp, orc.max_hp - 10.0), "숫돌: 치명타 피해 2배")
+	_check(is_equal_approx(c.hp, orc.max_hp - 10.0), "숫돌: 치명타 피해 2배 (남은 체력 %.1f / %.0f)" % [c.hp, orc.max_hp])
 	main.stats.crit_chance = 0.0
 	Enemy.crit_chance = 0.0
 	var pw := p.hero.parry_window

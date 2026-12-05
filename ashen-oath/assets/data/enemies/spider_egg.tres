@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+[ext_resource type="Resource" path="res://assets/data/enemies/spiderling.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "spider_egg"
+display_name = "거미 알"
+sprite = "spider_egg"
+max_hp = 30.0
+speed = 0.0
+damage = 0.0
+xp = 1.0
+radius = 5.0
+mass = 99.0
+appear_after = 99999.0
+weight = 0.0
+hatch_time = 6.0
+hatch_count = 5
+hatch_into = ExtResource("2")

@@ -58,6 +58,9 @@ godot --headless --path . -s res://tools/scripts/action_test.gd
 godot --headless --path . -s res://tools/scripts/content_test.gd
 godot --headless --path . -s res://tools/scripts/hero_test.gd
 godot --headless --path . -s res://tools/scripts/mobile_test.gd -- --touch
+godot --headless --path . -s res://tools/scripts/boss_test.gd
+# 수치 점검 (5분 버틴 뒤 보스 잡는 시간): --fixed-fps 60 으로 빠르게
+godot --headless --fixed-fps 60 --path . -s res://tools/scripts/balance_sim.gd -- knight 1
 ```
 효과음 다시 만들기: `python tools/audio/gen_sfx.py`
 

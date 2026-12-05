@@ -21,6 +21,22 @@ func setup(m: Main) -> void:
 	_label.z_index = 70
 	_label.visible = false
 	m.fx_layer.add_child(_label)
+	_place()
+
+
+## 층을 바꿀 때: 있던 것 모두 지우고 새 시드로 다시 배치
+func reset(seed_value: int) -> void:
+	for it in items:
+		if is_instance_valid(it):
+			it.queue_free()
+	items.clear()
+	nearest = null
+	_rng.seed = seed_value + 101
+	_place()
+
+
+func _place() -> void:
+	var m := main
 	for i in START_CHESTS:
 		spawn_chest(_free_spot(80.0))
 	for i in TRAPS:
@@ -29,6 +45,12 @@ func setup(m: Main) -> void:
 		_add(trap, c + Vector2(36, 0))
 		trap.place_spikes(m.floor_layer, c)
 	_add(BloodAltar.new(), _free_spot(90.0))
+
+
+func spawn_stairs(pos: Vector2) -> Stairs:
+	var s := Stairs.new()
+	_add(s, pos)
+	return s
 
 
 func spawn_chest(pos: Vector2) -> Chest:

@@ -44,6 +44,8 @@ var blocking := false
 var damage_taken_mult := 1.0
 ## 성벽(궁극기) 중이면 적 공격이 닿지 않는다
 var walled := false
+## 거미줄 둔화 남은 시간
+var slow_t := 0.0
 ## 구르는 동안 통과한 적 (Main이 채운다)
 var roll_passed := {}
 
@@ -226,6 +228,11 @@ func hurt(amount: float, from: Vector2 = Vector2.INF, attacker: Node = null) -> 
 	return result
 
 
+## 거미줄: seconds 동안 이동 속도 절반 (구르기·점멸 속도는 그대로)
+func slow(seconds: float) -> void:
+	slow_t = maxf(slow_t, seconds)
+
+
 func heal(amount: float) -> void:
 	if dead:
 		return
@@ -250,6 +257,8 @@ func _physics_process(delta: float) -> void:
 	var top := hero.max_speed * stats.move_mult
 	if blocking:
 		top *= config.block_move_mult
+	if slow_t > 0.0:
+		top *= 0.5
 	if _dash_t > 0.0:
 		_dash_t -= delta
 		velocity = _dash_vel
@@ -279,6 +288,7 @@ func _physics_process(delta: float) -> void:
 
 func _tick_timers(delta: float) -> void:
 	parry_window = maxf(0.0, parry_window - delta)
+	slow_t = maxf(0.0, slow_t - delta)
 	parry_lock = maxf(0.0, parry_lock - delta)
 	_dodge_iframes = maxf(0.0, _dodge_iframes - delta)
 	if roll_charges < hero.roll_charges:
