@@ -276,7 +276,7 @@ func _marker_targets() -> Array:
 			out.append([e.body_center(), Color("ff9a5a")])
 	if phase == Phase.CLEARED:
 		for it in interactions.items:
-			if it is Stairs and is_instance_valid(it):
+			if is_instance_valid(it) and it is Stairs:  # 지워진 상자에 is를 먼저 쓰면 오류
 				out.append([it.global_position, Color("8fe3ff")])
 	return out
 
@@ -627,7 +627,8 @@ func _on_choice(choice: Dictionary) -> void:
 		_bonus_cards = maxi(0, _bonus_cards - 1)
 		if _bonus_cards == 0:
 			_bonus_title = "보물 상자!"
-	if _pending_levels > 0 or _bonus_cards > 0:
+	# 카드를 고르는 동안 반지 상자를 열었으면 그 반지 고르기도 이어서 (전엔 빠뜨리고 재개했다)
+	if _pending_levels > 0 or _bonus_cards > 0 or _ring_pending > 0:
 		_open_level_up.call_deferred()
 	else:
 		get_tree().paused = false

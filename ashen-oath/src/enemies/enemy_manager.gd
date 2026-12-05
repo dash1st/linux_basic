@@ -149,10 +149,12 @@ func _separation(e: Enemy, sep_r: float) -> Vector2:
 		for dy in range(-1, 2):
 			for dx in range(-1, 2):
 				var cell: Array = _grid.get(k + Vector2i(dx, dy), [])
-				for other: Enemy in cell:
+				for other in cell:
+					if not is_instance_valid(other):
+						continue
 					if other == e:
 						continue
-					var d := epos - other.global_position
+					var d: Vector2 = epos - other.global_position
 					var dl2 := d.length_squared()
 					if dl2 < sep_r * sep_r and dl2 > 0.0001:
 						var dl := sqrt(dl2)
@@ -276,8 +278,12 @@ func in_radius(pos: Vector2, r: float) -> Array[Enemy]:
 			var cell = _grid.get(Vector2i(cx, cy))
 			if cell == null:
 				continue
-			for e: Enemy in cell:
-				if e.untargetable or e.dead or not is_instance_valid(e):
+			# 격자는 이 프레임 처음에 만든 것이라, 그 사이 죽어 지워진 적이 있을 수 있다 → 먼저 확인하고 꺼낸다
+			for raw in cell:
+				if not is_instance_valid(raw):
+					continue
+				var e: Enemy = raw
+				if e.untargetable or e.dead:
 					continue
 				var rr := r + e.radius
 				if e.body_center().distance_squared_to(pos) <= rr * rr:

@@ -99,11 +99,13 @@ func _physics_process(_delta: float) -> void:
 	var pp := main.player.global_position
 	nearest = null
 	var best := Interactable.USE_RANGE
-	for raw in items.duplicate():
-		if not is_instance_valid(raw) or (raw as Node).is_queued_for_deletion():
-			items.erase(raw)
-			continue
-		var it: Interactable = raw
+	# 사라진 것(열고 나서 지워진 상자 등)은 번호로 뺀다.
+	# 전에는 items.erase(지워진 것)를 불렀는데, 타입이 정해진 배열은 지워진 객체를 비교하지 못해
+	# 매 프레임 오류만 내고 빼지 못했다 → 상자를 열수록 오류가 쌓여 웹에서 게임이 멈춘 듯 느려짐.
+	for i in range(items.size() - 1, -1, -1):
+		if not is_instance_valid(items[i]) or items[i].is_queued_for_deletion():
+			items.remove_at(i)
+	for it: Interactable in items:
 		var d: float = it.global_position.distance_to(pp)
 		if d <= best and it.can_use():
 			best = d
