@@ -35,6 +35,8 @@ SOUNDS = {
     "shield": "shield-on",
     "powerup": "powerup",
     "boss": "boss-intro",
+    "charged_shot": "grenade-launch",
+    "charge_full": "plink",
 }
 TAKES = 4
 OUT = Path(__file__).resolve().parents[2] / "assets" / "audio" / "sfx"

@@ -50,6 +50,10 @@ const SHIELD := &"shield"
 const POWERUP := &"powerup"
 ## A boss wave starts.
 const BOSS := &"boss"
+## The charged ball leaves the cannon (design/combat-v4.md §6).
+const CHARGED_SHOT := &"charged_shot"
+## The charge ring just filled.
+const CHARGE_FULL := &"charge_full"
 
 var _config: GameConfig
 var _players: Array[AudioStreamPlayer] = []

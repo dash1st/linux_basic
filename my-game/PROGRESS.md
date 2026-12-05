@@ -2,7 +2,7 @@
 
 > 최신 버전 v3.0.0 (커밋 b36fe81, 태그 v3.0.0, `/v3.0.0/`). 스토리 018–030 포함.
 > v3.1.0 (커밋 baabda9): 정비 화면 상점·고용 탭, 무기고 영웅 페이지, 마법사 화염구, 새 영웅 4명 (`design/combat-v4.md` §5).
-> v3.2.0 (12-05): 효과음 plinkfx(CC0) 20종 × 4테이크 OGG(`assets/audio/sfx/`, `tools/audio/import_plinkfx.py`, `Sfx` 상수 12개), 몹 골드 ×2(`kill_gold_scale`), 상점 아이템 ~30% 인하.
+> v3.2.0 (12-05): 효과음 plinkfx(CC0) 20종 × 4테이크 OGG(`assets/audio/sfx/`, `tools/audio/import_plinkfx.py`, `Sfx` 상수 12개), 몹 골드 ×2(`kill_gold_scale`), 상점 아이템 ~30% 인하. 대포: 누르고 있으면 연사, 링이 차면 놓아서 차지샷(`cannon.gd`, `design/combat-v4.md` §6).
 
 ## 1. 구현 완료 시스템과 핵심 경로
 - **진입:** `src/game/app.tscn` + `app.gd`가 무기고와 전투(`src/game/main.gd`) 교체.
@@ -39,5 +39,5 @@
 - `sim.py`는 v3·v4를 반영하지 않음. 옛 화살 경로(`arrow.gd`, main `_on_enemy_arrow_shot`) 미사용 잔재. gdUnit4 미설치. 갈무리 TTF 5MB.
 
 ## 4. 다음 세션 1순위
-- `/v3.2.0/`에서 효과음 음량·골드 밸런스 폰 피드백. `/v3.1.0/` 폰 플레이 피드백 반영. APK는 사용자가 원할 때 Android 프리셋 추가 후 내보내기(밸런스·아이템 가격·영웅 에너지 소모), 다음 버전에서 `sim.py` 갱신.
+- `/v3.2.0/`에서 연사·차지 손맛, 효과음 음량, 골드 밸런스 폰 피드백. 퍼펙트 타이밍은 원하면 추가. `/v3.1.0/` 폰 플레이 피드백 반영. APK는 사용자가 원할 때 Android 프리셋 추가 후 내보내기(밸런스·아이템 가격·영웅 에너지 소모), 다음 버전에서 `sim.py` 갱신.
 - 먼저 읽을 파일: `design/combat-v4.md`, `production/devlog/2026-12-04.md`, `src/config/game_config.gd`(수치 조정 시 해당 그룹만)

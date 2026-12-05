@@ -43,6 +43,22 @@ extends Resource
 @export var multishot_spread_degrees: float = 8.0
 ## FAST RELOAD never brings the cooldown below this many seconds.
 @export var shot_cooldown_min: float = 0.15
+## Seconds a valid aim must be held before the cannon starts firing on its own
+## (design/combat-v4.md §6); a quicker release fires one shot as before.
+@export var hold_fire_delay: float = 0.35
+## Cooldown factor for shots fired by holding (above 1 = a little slower than tapping).
+@export var hold_fire_cooldown_scale: float = 1.2
+## Seconds of holding a valid aim that fill the charge ring.
+@export var charge_time: float = 1.5
+## Damage factor of the charged shot (released on a full ring).
+@export var charge_damage_scale: float = 3.0
+## Radius factor of the charged ball.
+@export var charge_radius_scale: float = 1.6
+## Charge ring radius around the cannon pivot (px).
+@export var charge_ring_radius: float = 46.0
+## How far the barrel kicks back on a shot (art pixels) and how long it takes to return (s).
+@export var cannon_recoil_pixels: float = 3.0
+@export var cannon_recoil_time: float = 0.12
 
 @export_group("Cannonball")
 ## Collision/draw radius of the cannonball.

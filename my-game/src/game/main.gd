@@ -258,6 +258,7 @@ func _ready() -> void:
 	_wall.setup(CONFIG, _run_stats)
 	_cannon.setup(CONFIG, _run_stats)
 	_cannon.shot_fired.connect(_on_cannon_shot_fired)
+	_cannon.charge_full.connect(_sfx.play.bind(Sfx.CHARGE_FULL))
 	_hud.bind_waves(_wave_spawner, CONFIG)
 	_service_screen.name = &"ServiceScreen"
 	add_child(_service_screen)
@@ -1317,14 +1318,23 @@ func _advance_stage_if_ending() -> void:
 		_begin_stage(_stages.stage + 1)
 
 
-func _on_cannon_shot_fired(origin: Vector2, velocity: Vector2) -> void:
+## A ball leaves the cannon; a [param charged] ball is bigger and hits harder
+## (design/combat-v4.md §6).
+func _on_cannon_shot_fired(origin: Vector2, velocity: Vector2, charged: bool) -> void:
 	var ball: Cannonball = CANNONBALL_SCENE.instantiate()
 	ball.setup(CONFIG, _run_stats, velocity)
+	if charged:
+		ball.damage *= CONFIG.charge_damage_scale
+		ball.radius *= CONFIG.charge_radius_scale
 	ball.position = origin
 	ball.bounced.connect(_sfx.play.bind(Sfx.BOUNCE))
 	ball.bounced.connect(_on_ball_bounced.bind(ball))
 	_projectiles.add_child(ball)
-	_sfx.play(Sfx.SHOT)
+	if charged:
+		_shake.add_shake(CONFIG.shake_hit_strength, CONFIG.shake_hit_duration)
+		_sfx.play(Sfx.CHARGED_SHOT)
+	else:
+		_sfx.play(Sfx.SHOT)
 
 
 func _on_enemy_spawned(enemy: Enemy) -> void:

@@ -78,5 +78,22 @@ Prices cut about 30 % on 2026-12-05 (user: gold felt short). Kill gold is also d
   skill wide slow), 뇌전 술사 350 (area shock; skill 5-target lightning), 성직자 400 (ranged physical; skill
   heals heroes in radius 30 % of max and the wall 8 %).
 
+## 6. Hold to auto-fire, release a charged shot (2026-12-05, v3.2.0)
+
+> User: "매번 손을 당겼따가 떼따 이 과정을 매번 하는게 손가락이 아프다는 피드백 … 반자동이나 편하게 … 손맛이 있게"
+
+- **Quick pull and release** still fires one shot, as before.
+- **Hold:** once a valid aim (pull >= `min_pull_distance`) has been held `hold_fire_delay` (0.35 s),
+  the cannon fires on its own at every cooldown in the current aim. The hold cooldown is
+  `hold_fire_cooldown_scale` (1.2) times the normal one. Sliding the finger only re-aims.
+- **Charge:** while a valid aim is held, a ring around the cannon fills over `charge_time` (1.5 s),
+  auto-fire included. When full it flashes and plays a ping (`charge_full`).
+  Releasing on a full ring fires one charged ball whatever the cooldown (not while frozen):
+  full speed, damage x`charge_damage_scale` (3), radius x`charge_radius_scale` (1.6),
+  a heavy shot sound and a shake. Releasing early fires a normal shot when the cooldown allows.
+  The ring empties on release or when the pull drops under the minimum.
+- **Feel:** the barrel kicks back on every shot (`cannon_recoil_pixels`, 0.12 s).
+- Later, if wanted: a perfect-release window when the ring fills.
+
 ## Build order
 027 → 028 → 029 → 030 → §5.

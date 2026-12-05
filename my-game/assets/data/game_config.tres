@@ -41,6 +41,8 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/shield.tres" id="sfx_shield"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/powerup.tres" id="sfx_powerup"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/boss.tres" id="sfx_boss"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/charged_shot.tres" id="sfx_charged_shot"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/charge_full.tres" id="sfx_charge_full"]
 [ext_resource type="SpriteFrames" path="res://assets/vfx/poof/poof.frames.tres" id="26"]
 [ext_resource type="Resource" path="res://assets/data/enemies/imp.tres" id="27"]
 [ext_resource type="Resource" path="res://assets/data/enemies/wisp.tres" id="28"]
@@ -289,8 +291,8 @@ damage_number_resist_pixel_size = 4.0
 death_vfx = ExtResource("26")
 death_vfx_scale = 2.0
 death_vfx_offset = Vector2(0, 24)
-sfx_streams = Dictionary[StringName, AudioStream]({&"shot": ExtResource("18"), &"bounce": ExtResource("19"), &"hit": ExtResource("20"), &"death": ExtResource("21"), &"wall_damaged": ExtResource("22"), &"wave_clear": ExtResource("23"), &"card_pick": ExtResource("24"), &"game_over": ExtResource("25"), &"buy": ExtResource("sfx_buy"), &"level_up": ExtResource("sfx_level_up"), &"explosion": ExtResource("sfx_explosion"), &"explosion_small": ExtResource("sfx_explosion_small"), &"spell": ExtResource("sfx_spell"), &"fire": ExtResource("sfx_fire"), &"ice": ExtResource("sfx_ice"), &"lightning": ExtResource("sfx_lightning"), &"heal": ExtResource("sfx_heal"), &"shield": ExtResource("sfx_shield"), &"powerup": ExtResource("sfx_powerup"), &"boss": ExtResource("sfx_boss")})
-sfx_volume_db = Dictionary[StringName, float]({&"shot": -7.5, &"bounce": -12.0, &"hit": -12.0, &"death": -11.0, &"wall_damaged": -8.5, &"wave_clear": 0.0, &"card_pick": -4.0, &"game_over": 2.0, &"buy": -3.0, &"level_up": -4.5, &"explosion": -7.0, &"explosion_small": -10.0, &"spell": -6.0, &"fire": -3.0, &"ice": -3.0, &"lightning": -4.0, &"heal": -3.0, &"shield": -6.0, &"powerup": -4.0, &"boss": -2.0})
+sfx_streams = Dictionary[StringName, AudioStream]({&"shot": ExtResource("18"), &"bounce": ExtResource("19"), &"hit": ExtResource("20"), &"death": ExtResource("21"), &"wall_damaged": ExtResource("22"), &"wave_clear": ExtResource("23"), &"card_pick": ExtResource("24"), &"game_over": ExtResource("25"), &"buy": ExtResource("sfx_buy"), &"level_up": ExtResource("sfx_level_up"), &"explosion": ExtResource("sfx_explosion"), &"explosion_small": ExtResource("sfx_explosion_small"), &"spell": ExtResource("sfx_spell"), &"fire": ExtResource("sfx_fire"), &"ice": ExtResource("sfx_ice"), &"lightning": ExtResource("sfx_lightning"), &"heal": ExtResource("sfx_heal"), &"shield": ExtResource("sfx_shield"), &"powerup": ExtResource("sfx_powerup"), &"boss": ExtResource("sfx_boss"), &"charged_shot": ExtResource("sfx_charged_shot"), &"charge_full": ExtResource("sfx_charge_full")})
+sfx_volume_db = Dictionary[StringName, float]({&"shot": -7.5, &"bounce": -12.0, &"hit": -12.0, &"death": -11.0, &"wall_damaged": -8.5, &"wave_clear": 0.0, &"card_pick": -4.0, &"game_over": 2.0, &"buy": -3.0, &"level_up": -4.5, &"explosion": -7.0, &"explosion_small": -10.0, &"spell": -6.0, &"fire": -3.0, &"ice": -3.0, &"lightning": -4.0, &"heal": -3.0, &"shield": -6.0, &"powerup": -4.0, &"boss": -2.0, &"charged_shot": -6.0, &"charge_full": -6.0})
 sfx_player_count = 8
 terrain_types = Array[ExtResource("41")]([ExtResource("42"), ExtResource("43"), ExtResource("44"), ExtResource("45"), ExtResource("46"), ExtResource("47"), ExtResource("48"), ExtResource("49"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("54")])
 explosion_vfx = ExtResource("55")
