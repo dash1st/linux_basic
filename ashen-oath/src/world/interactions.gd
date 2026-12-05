@@ -53,6 +53,13 @@ func spawn_stairs(pos: Vector2) -> Stairs:
 	return s
 
 
+func spawn_ring_chest(pos: Vector2) -> Chest:
+	var c := Chest.new()
+	c.ring = true
+	_add(c, pos)
+	return c
+
+
 func spawn_chest(pos: Vector2) -> Chest:
 	var c := Chest.new()
 	_add(c, pos)

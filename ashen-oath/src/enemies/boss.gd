@@ -8,6 +8,8 @@ signal phase_changed(phase: int)
 signal shake_requested(amount: float)
 
 var boss_name := ""
+## 층 중간 미니보스 (죽어도 층이 끝나지 않고 반지를 떨군다)
+var is_mini := false
 ## 2위상 진입 컷인 글자
 var phase2_text := "분노했다!"
 var _armor_note_t := 0.0

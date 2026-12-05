@@ -51,6 +51,8 @@ var _col: CollisionShape2D
 var burn_t := 0.0
 var burn_dps := 0.0
 var slow_t := 0.0
+## 돌격 나팔 강화 남은 시간 (이동 x1.4, 피해 x1.3)
+var buff_t := 0.0
 var _burn_tick := 0.0
 var _flash := 0.0
 var _sprite_y := 0.0
@@ -101,16 +103,31 @@ func make_elite(hp_mult: float, dmg_mult: float, size_mult: float) -> void:
 	spawn_hp = hp
 	damage_mult *= dmg_mult
 	xp_mult = 12.0
+	resize(size_mult)
+	var ring := EliteRing.new()
+	ring.radius = radius + 3.0
+	add_child(ring)
+	move_child(ring, 0)
+
+
+## 크기 배율 (엘리트·미니보스): 그림·충돌·그림자
+func resize(size_mult: float) -> void:
 	radius = def.radius * size_mult
 	_base_scale = size_mult
 	(_col.shape as CircleShape2D).radius = radius
 	_col.position = Vector2(0, -radius)
 	_shadow.scale = Vector2.ONE * (radius / 5.0)
 	sprite.position = Vector2(0, _sprite_y * size_mult)
-	var ring := EliteRing.new()
-	ring.radius = radius + 3.0
-	add_child(ring)
-	move_child(ring, 0)
+
+
+## 고블린 족장의 돌격 나팔: seconds 동안 빠르고 아프게
+func buff(seconds: float) -> void:
+	buff_t = maxf(buff_t, seconds)
+
+
+func speed_mult() -> float:
+	var m := 0.55 if slow_t > 0.0 else 1.0
+	return m * (1.4 if buff_t > 0.0 else 1.0)
 
 
 ## 몸통 가운데 (피격·투사체 판정용)
@@ -159,10 +176,6 @@ func _apply_element(amount: float) -> void:
 					best.take_damage(amount * 0.6, Vector2.ZERO, 0.0, false, false)
 
 
-func speed_mult() -> float:
-	return 0.55 if slow_t > 0.0 else 1.0
-
-
 ## 기절: 예고 중이던 공격도 취소된다
 func stun(seconds: float) -> void:
 	stun_t = maxf(stun_t, seconds)
@@ -195,6 +208,8 @@ func step(delta: float, desired: Vector2) -> void:
 		stun_t -= delta
 	if slow_t > 0.0:
 		slow_t -= delta
+	if buff_t > 0.0:
+		buff_t -= delta
 	if burn_t > 0.0:
 		burn_t -= delta
 		_burn_tick += delta
@@ -223,6 +238,8 @@ func _update_visual(delta: float) -> void:
 		c = BURN_COLOR
 	elif slow_t > 0.0:
 		c = SLOW_COLOR
+	elif buff_t > 0.0:
+		c = Color(1.7, 0.75, 0.6)
 	elif elite:
 		c = Color(1.35, 1.15, 0.75)
 	if c == Color.WHITE:

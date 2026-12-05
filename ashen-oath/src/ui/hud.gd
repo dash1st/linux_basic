@@ -39,6 +39,7 @@ var _boss_bar: ProgressBar
 var _boss_name: Label
 ## 화면 밖 화살표
 var markers: EdgeMarkers
+var _ring_row: HBoxContainer
 
 
 func setup(p: Player, sk: SkillSet = null) -> void:
@@ -66,10 +67,10 @@ func setup(p: Player, sk: SkillSet = null) -> void:
 	floor_label = UiKit.label("1층", 10, UiKit.GOLD)
 	add_child(floor_label)
 	UiKit.place(floor_label, Vector2(0.5, 0), Vector2(-60, 6))
+	# 보스까지 남은 시간: 시계 오른쪽 (가운데 아래는 보스 이름 자리)
 	boss_timer_label = UiKit.label("", 10, Color("d99bff"))
-	boss_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(boss_timer_label)
-	UiKit.wide(boss_timer_label, 18.0, 12.0)
+	UiKit.place(boss_timer_label, Vector2(0.5, 0), Vector2(24, 6))
 
 	# 보스 체력 (보스전 중에만)
 	_boss_root = Control.new()
@@ -85,6 +86,11 @@ func setup(p: Player, sk: SkillSet = null) -> void:
 	_boss_bar = UiKit.bar(Color("b23ad9"), Vector2(180, 6))
 	_boss_root.add_child(_boss_bar)
 	_boss_bar.position = Vector2(0, 13)
+
+	_ring_row = HBoxContainer.new()
+	_ring_row.add_theme_constant_override("separation", 1)
+	_ring_row.position = Vector2(6, 30)
+	add_child(_ring_row)
 
 	markers = EdgeMarkers.new()
 	add_child(markers)
@@ -129,6 +135,17 @@ func set_time(t: float) -> void:
 	time_label.text = "%02d:%02d" % [int(t) / 60, int(t) % 60]
 
 
+## 가진 반지 아이콘
+func set_rings(r: Rings) -> void:
+	for c in _ring_row.get_children():
+		c.queue_free()
+	for id in r.owned:
+		var t := TextureRect.new()
+		t.texture = ProcArt.ring_texture(Rings.info(id)[3])
+		t.tooltip_text = Rings.info(id)[1]
+		_ring_row.add_child(t)
+
+
 func set_floor(n: int) -> void:
 	floor_label.text = "%d층" % n
 
@@ -139,7 +156,7 @@ func set_boss_timer(t: float) -> void:
 		boss_timer_label.text = ""
 		return
 	var s := ceili(t)
-	boss_timer_label.text = "보스까지 %d:%02d" % [s / 60, s % 60]
+	boss_timer_label.text = "보스 %d:%02d" % [s / 60, s % 60]
 
 
 ## 보스 체력 막대 (null이면 숨김)

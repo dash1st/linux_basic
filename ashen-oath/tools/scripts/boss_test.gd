@@ -103,7 +103,7 @@ func _run() -> void:
 	await _start()
 
 	# 0) 보스 타이머
-	_check(main.hud.boss_timer_label.text.begins_with("보스까지"), "HUD: " + main.hud.boss_timer_label.text)
+	_check(main.hud.boss_timer_label.text.begins_with("보스 "), "HUD: " + main.hud.boss_timer_label.text)
 	_check(main.hud.floor_label.text == "1층", "HUD 층 표시")
 
 	# 1) 시간이 되면 보스 등장

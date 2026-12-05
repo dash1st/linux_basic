@@ -81,6 +81,8 @@ extends Resource
 @export_group("Floors")
 ## 층마다 이만큼 버티면 보스 등장 (초)
 @export var floor_time: float = 300.0
+## 층마다 이 시각에 미니보스 (반지 상자를 떨굼)
+@export var miniboss_time: float = 150.0
 ## 마지막 층 (이 층 보스를 잡으면 승리)
 @export var final_floor: int = 3
 ## 층이 오를 때마다 적 체력·피해 증가 비율 (2층 = 1 + 값)

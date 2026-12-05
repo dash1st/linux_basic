@@ -135,7 +135,7 @@ func _attack(e: Enemy, dist: float, delta: float) -> void:
 				if dist <= reach + 40.0:
 					_shoot(e)
 			elif dist <= reach + 6.0:
-				player.hurt(e.def.damage * e.damage_mult, e.global_position, e)
+				player.hurt(e.def.damage * e.damage_mult * (1.3 if e.buff_t > 0.0 else 1.0), e.global_position, e)
 		return
 	e.attack_cd -= delta
 	if e.attack_cd <= 0.0 and dist <= reach and not player.dead and not player.stealth:

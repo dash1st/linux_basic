@@ -65,6 +65,7 @@ godot --headless --path . -s res://tools/scripts/boss_test.gd
 godot --headless --path . -s res://tools/scripts/floor_boss_test.gd
 godot --headless --path . -s res://tools/scripts/meta_test.gd
 godot --headless --path . -s res://tools/scripts/shadow_test.gd
+godot --headless --path . -s res://tools/scripts/mini_test.gd
 # 수치 점검 (5분 버틴 뒤 보스 잡는 시간): --fixed-fps 60 으로 빠르게
 godot --headless --fixed-fps 60 --path . -s res://tools/scripts/balance_sim.gd -- knight 1
 # 3층까지 (자동 패링)

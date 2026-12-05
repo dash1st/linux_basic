@@ -64,6 +64,11 @@ var rerolls := 0
 var revives := 0
 var embers_gained := 0
 var _bonus_title := "보물 상자!"
+## 반지 (미니보스 → 반지 상자 → 3개 중 하나)
+var rings: Rings
+var miniboss: Boss
+var _mini_spawned := false
+var _ring_pending := 0
 var _ambient: CanvasModulate
 
 
@@ -166,6 +171,12 @@ func _ready() -> void:
 	add_child(interactions)
 	interactions.setup(self)
 
+	rings = Rings.new()
+	rings.name = "Rings"
+	rings.main = self
+	add_child(rings)
+	rings.changed.connect(func(): hud.set_rings(rings))
+
 	pause_menu = PauseMenu.new()
 	pause_menu.name = "PauseMenu"
 	add_child(pause_menu)
@@ -183,6 +194,7 @@ func _ready() -> void:
 	enemies.enemy_killed.connect(_on_enemy_killed)
 	gems.collected.connect(func(x: float): add_xp(x * stats.xp_mult))
 	player.hurt_taken.connect(_on_player_hurt)
+	skills.used.connect(func(slot: int, sk: Skill): rings.on_skill_used(slot, sk))
 	player.parried.connect(_on_parried)
 	player.dodged.connect(_on_dodged)
 	player.roll_ended.connect(_on_roll_ended)
@@ -220,6 +232,8 @@ func _physics_process(delta: float) -> void:
 	hud.set_time(elapsed)
 	if phase == Phase.WAVES:
 		hud.set_boss_timer(config.floor_time - floor_t)
+		if not _mini_spawned and floor_t >= config.miniboss_time and floor_t < config.floor_time:
+			spawn_miniboss()
 		if floor_t >= config.floor_time:
 			start_boss()
 	hud.set_enemy_count(enemies.count())
@@ -237,11 +251,65 @@ func _marker_targets() -> Array:
 		if boss is Lich:
 			for ph in (boss as Lich).alive_phylacteries():
 				out.append([ph.body_center(), Color("b28cff")])
+	for e in enemies.enemies:
+		if e is Boss and (e as Boss).is_mini and not e.dead and not e.untargetable:
+			out.append([e.body_center(), Color("ff9a5a")])
 	if phase == Phase.CLEARED:
 		for it in interactions.items:
 			if it is Stairs and is_instance_valid(it):
 				out.append([it.global_position, Color("8fe3ff")])
 	return out
+
+
+## 미니보스: 층 중간에 한 마리. 잡으면 반지 상자
+func spawn_miniboss() -> Boss:
+	_mini_spawned = true
+	var made := MiniBosses.make(floor_num)
+	var mb: Boss = made[1]
+	var pos := spawner.find_spawn_point()
+	if pos == Vector2.INF:
+		pos = dungeon.center()
+	pos = player.global_position + (pos - player.global_position).limit_length(150.0)
+	enemies.spawn(made[0], pos, mb)
+	mb.setup_boss(enemies, player, fx_layer, floor_layer, dungeon)
+	mb.resize(made[2])
+	miniboss = mb
+	if phase == Phase.WAVES:
+		hud.show_boss(mb)
+	screen_fx.cutin(mb.boss_name, Color("ff9a5a"), 0.7)
+	Sfx.play("shout")
+	return mb
+
+
+## 미니보스가 죽은 뒤 (불꽃 정령은 갈라짐) — 남은 미니보스가 없으면 반지 상자
+func _after_mini_death(mb: Boss, pos: Vector2) -> void:
+	if mb is MiniBosses.FlameSpirit:
+		var kids := (mb as MiniBosses.FlameSpirit).split()
+		if not kids.is_empty():
+			if hud._boss == mb or hud._boss == null:
+				hud.show_boss(kids[0])
+			return
+	for e in enemies.enemies:
+		if e is Boss and (e as Boss).is_mini and not e.dead:
+			if hud._boss == null or not is_instance_valid(hud._boss):
+				hud.show_boss(e)
+			return
+	if phase == Phase.WAVES:
+		hud.show_boss(null)
+	var spot := pos if not dungeon.is_blocked(pos, 10.0) else player.global_position
+	interactions.spawn_ring_chest(spot)
+	Fx.text(fx_layer, spot - Vector2(0, 26), "반지 상자!", Color("d9b4ff"))
+
+
+## 반지 고르기 (반지 상자)
+func grant_ring_choice() -> void:
+	if rings.owned.size() >= Rings.MAX:
+		player.heal(30.0)
+		Fx.text(fx_layer, player.body_center() - Vector2(0, 22), "반지가 가득 — 체력 회복", Color("d9b4ff"))
+		return
+	_ring_pending += 1
+	if not level_up.visible:
+		_open_level_up()
 
 
 ## 보스 등장: 일반 적 생성 줄이고 엘리트 멈춤
@@ -320,6 +388,8 @@ func next_floor() -> void:
 func _build_floor(n: int) -> void:
 	floor_num = n
 	floor_t = 0.0
+	_mini_spawned = false
+	miniboss = null
 	phase = Phase.WAVES
 	boss = null
 	enemies.clear()
@@ -358,7 +428,7 @@ func _win() -> void:
 func _finish(victory: bool) -> Dictionary:
 	var r := _result(victory)
 	r["new_record"] = GameState.submit(player.hero.id, r)
-	embers_gained = Meta.reward(r)
+	embers_gained = int(Meta.reward(r) * rings.ember_mult())
 	Meta.add_embers(embers_gained)
 	r["embers"] = embers_gained
 	r["embers_total"] = Meta.embers()
@@ -375,9 +445,12 @@ func _result(victory: bool) -> Dictionary:
 
 
 func _on_enemy_killed(e: Enemy) -> void:
-	if e is Boss:
+	if e is Boss and (e as Boss).is_mini:
+		_after_mini_death.call_deferred(e, e.global_position)
+	elif e is Boss:
 		_on_boss_killed(e as Boss)
 	kills += 1
+	rings.on_kill()
 	hud.set_kills(kills)
 	gems.drop(e.global_position - Vector2(0, 4), e.def.xp * e.xp_mult)
 	if e.elite:
@@ -391,6 +464,7 @@ func _on_enemy_killed(e: Enemy) -> void:
 
 
 func _on_player_hurt(amount: float) -> void:
+	rings.on_hurt()
 	camera.shake(config.hurt_shake)
 	screen_fx.vignette(Color(1, 0.1, 0.1, 0.35), 0.05, 0.3)
 	skills.add_rage(amount * config.rage_per_damage)
@@ -419,6 +493,7 @@ func _on_parried(attacker: Node) -> void:
 	Fx.text(fx_layer, player.body_center() - Vector2(0, 20), "패링!", Color("bfe3ff"))
 	Sfx.play("parry")
 	skills.on_parried()
+	rings.on_parried(attacker)
 
 
 func _on_dodged() -> void:
@@ -454,7 +529,10 @@ func _open_level_up() -> void:
 	Sfx.play("levelup")
 	get_tree().paused = true
 	level_up.rerolls = rerolls
-	if _pending_levels > 0:
+	if _ring_pending > 0:
+		level_up.rerolls = 0
+		level_up.open(rings.roll_choices(3), level, "반지 선택")
+	elif _pending_levels > 0:
 		level_up.open(loadout.roll_choices(3), level - _pending_levels + 1)
 	else:
 		level_up.open(loadout.roll_choices(3), level, _bonus_title)
@@ -478,6 +556,14 @@ func grant_bonus_card(title_text: String = "") -> void:
 
 
 func _on_choice(choice: Dictionary) -> void:
+	if choice.kind == "ring":
+		rings.add(choice.id)
+		_ring_pending = maxi(0, _ring_pending - 1)
+		if _ring_pending > 0 or _pending_levels > 0 or _bonus_cards > 0:
+			_open_level_up.call_deferred()
+		else:
+			get_tree().paused = false
+		return
 	loadout.apply(choice)
 	if _pending_levels > 0:
 		_pending_levels -= 1

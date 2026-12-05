@@ -123,6 +123,27 @@ static func _phylactery(frame: int) -> Image:
 	return img
 
 
+## 반지 아이콘 12x12 (금테 + 보석 색), 색별 캐시
+static func ring_texture(gem: Color) -> ImageTexture:
+	var key := "ring_" + gem.to_html()
+	if _cache.has(key):
+		return _cache[key]
+	var img := Image.create(12, 12, false, Image.FORMAT_RGBA8)
+	var gold := Color("d9b44a")
+	var gold_hi := Color("ffe08a")
+	for a in 40:
+		var ang := TAU * a / 40.0
+		var p := Vector2(6, 7.2) + Vector2(cos(ang) * 4.2, sin(ang) * 3.4)
+		_px(img, int(p.x), int(p.y), gold)
+	_px(img, 3, 6, gold_hi)
+	_px(img, 4, 5, gold_hi)
+	_ellipse(img, Vector2(6, 3.2), Vector2(2.2, 2.0), gem)
+	_px(img, 5, 2, Color(1, 1, 1, 0.9))
+	var t := ImageTexture.create_from_image(img)
+	_cache[key] = t
+	return t
+
+
 static func _px(img: Image, x: int, y: int, c: Color) -> void:
 	if x >= 0 and y >= 0 and x < img.get_width() and y < img.get_height():
 		img.set_pixel(x, y, c)

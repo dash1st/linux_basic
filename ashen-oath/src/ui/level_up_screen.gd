@@ -105,13 +105,13 @@ func _make_card(i: int, c: Dictionary) -> Button:
 	v.add_theme_constant_override("separation", 4)
 	b.add_child(v)
 
-	var tag := "새 무기" if c.kind == "weapon_new" else ("무기 Lv %d" % c.level if c.kind == "weapon_up" else ("패시브 Lv %d" % c.level if c.kind == "passive" else ""))
+	var tag := "반지" if c.kind == "ring" else "새 무기" if c.kind == "weapon_new" else ("무기 Lv %d" % c.level if c.kind == "weapon_up" else ("패시브 Lv %d" % c.level if c.kind == "passive" else ""))
 	var head := UiKit.label("%d  %s" % [i + 1, tag], 10, UiKit.GOLD if c.kind == "weapon_new" else UiKit.DIM)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(head)
 
 	var icon := TextureRect.new()
-	icon.texture = SpriteAtlas.texture(c.icon)
+	icon.texture = c["texture"] if c.has("texture") else SpriteAtlas.texture(c.icon)
 	icon.custom_minimum_size = Vector2(0, 40)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
