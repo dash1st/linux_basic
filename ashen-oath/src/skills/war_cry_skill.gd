@@ -31,7 +31,7 @@ class GuardAura extends Node2D:
 	var _t := 0.0
 
 	func _ready() -> void:
-		z_index = -1
+		show_behind_parent = true  # 플레이어 그림 뒤 (z_index -1이면 바닥 아래로 숨어 안 보였음)
 		position = Vector2(0, -2)
 
 	func _process(delta: float) -> void:

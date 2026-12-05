@@ -36,7 +36,13 @@ func _run() -> void:
 			if main.level_up.visible:
 				main.level_up._pick(randi() % 3)
 			p.hp = p.max_hp()
-			p.global_position = c + Vector2.from_angle(t * 0.25) * 70.0
+			var center := c
+			if is_instance_valid(main.boss) and not main.boss.dead:
+				center = main.boss.global_position  # 보스 둘레를 돈다
+				if main.boss is Lich and (main.boss as Lich).shielded():
+					center = (main.boss as Lich).alive_phylacteries()[0].global_position  # 성물함부터
+			c = c.lerp(center, 0.02)
+			p.global_position = c + Vector2.from_angle(t * 0.25) * 60.0
 			if int(t * 60.0) % 120 == 0:
 				main.gems.magnet_all()
 			if auto_parry:

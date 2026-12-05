@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "blade_fan"
+display_name = "칼날 폭풍"
+short_name = "칼날"
+description = "사방으로 단검 12자루를 던진다. 하나당 적 2마리 관통."
+cooldown = 5.0
+damage = 12.0
+radius = 0.0
+duration = 0.0
+speed = 260.0
+knockback = 60.0
+value = 12.0

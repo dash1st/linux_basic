@@ -37,6 +37,8 @@ var radius := 5.0
 var damage_mult := 1.0
 var xp_mult := 1.0
 var elite := false
+## 생길 때 체력 (층 배율·엘리트 포함) — 처형 판정용
+var spawn_hp := 1.0
 ## true면 무기·스킬 검색에 안 잡힌다 (보스가 천장에 매달린 동안)
 var untargetable := false
 ## 생긴 뒤 지난 시간 (알 부화용)
@@ -96,6 +98,7 @@ func setup(d: EnemyDef) -> void:
 func make_elite(hp_mult: float, dmg_mult: float, size_mult: float) -> void:
 	elite = true
 	hp *= hp_mult  # 층 배율이 이미 들어 있다
+	spawn_hp = hp
 	damage_mult *= dmg_mult
 	xp_mult = 12.0
 	radius = def.radius * size_mult

@@ -4,8 +4,9 @@ extends Control
 ## 키보드: ←/→(A/D, 1/2)로 직업 고르고 Space/Enter로 시작. 마우스·터치: 직업 카드를 누르면 바로 시작.
 
 const MAIN_SCENE := "res://src/game/main.tscn"
-const HERO_ORDER := ["knight", "elementalist"]
-const CARD_SIZE := Vector2(150, 106)
+const HERO_ORDER := ["knight", "elementalist", "shadow"]
+const CARD_SIZE := Vector2(140, 100)
+const CARD_GAP := 8.0
 
 ## [키, 설명]
 const CONTROLS := [
@@ -28,6 +29,7 @@ var _cards: Array[Button] = []
 var _t := 0.0
 var _hint: Label
 var _started := false
+var _axis_latched := false
 var _forge: ForgeScreen
 var _forge_btn: Button
 
@@ -46,8 +48,9 @@ func _ready() -> void:
 	for i in HERO_ORDER.size():
 		var card := _make_card(Registry.hero(HERO_ORDER[i]))
 		add_child(card)
-		var x := -CARD_SIZE.x - 6.0 if i == 0 else 6.0
-		UiKit.place(card, Vector2(0.5, 0), Vector2(x, 46), CARD_SIZE)
+		var total := HERO_ORDER.size() * CARD_SIZE.x + (HERO_ORDER.size() - 1) * CARD_GAP
+		var x := -total / 2.0 + i * (CARD_SIZE.x + CARD_GAP)
+		UiKit.place(card, Vector2(0.5, 0), Vector2(x, 44), CARD_SIZE)
 		card.pressed.connect(_start.bind(i))
 		card.mouse_entered.connect(_select.bind(i))
 		_cards.append(card)
@@ -58,15 +61,15 @@ func _ready() -> void:
 		var k := UiKit.label(row[0], 10, UiKit.GOLD)
 		k.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		add_child(k)
-		UiKit.place(k, Vector2(0.5, 0), Vector2(-150, 160 + i * 14), Vector2(50, 12))
+		UiKit.place(k, Vector2(0.5, 0), Vector2(-150, 154 + i * 14), Vector2(50, 12))
 		var d := UiKit.label(row[1], 10)
 		add_child(d)
-		UiKit.place(d, Vector2(0.5, 0), Vector2(-92, 160 + i * 14))
+		UiKit.place(d, Vector2(0.5, 0), Vector2(-92, 154 + i * 14))
 
 	_hint = UiKit.label("직업 카드를 눌러 시작" if touch else "← → 직업 선택 · Space 시작", 12, UiKit.TEXT)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_hint)
-	UiKit.wide(_hint, 248.0, 14.0)
+	UiKit.wide(_hint, 250.0, 14.0)
 	_forge_btn = Button.new()
 	_forge_btn.focus_mode = Control.FOCUS_NONE
 	UiKit.apply_font(_forge_btn, 10)
@@ -136,15 +139,23 @@ func _make_card(h: HeroDef) -> Button:
 	var names: PackedStringArray = []
 	var keys := ["Q", "E", "R"]
 	for i in h.skill_defs.size():
-		names.append("%s %s" % [keys[i], (h.skill_defs[i] as SkillDef).display_name])
+		names.append("%s %s" % [keys[i], (h.skill_defs[i] as SkillDef).short_name])
 	var sk := UiKit.label(" · ".join(names), 10, UiKit.GOLD)
+	sk.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sk.custom_minimum_size = Vector2(CARD_SIZE.x - 12, 0)
 	sk.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(sk)
-	var rec := UiKit.label(GameState.record_text(h.id), 10, Color("8fe3ff"))
+	var rec := UiKit.label(_record_line(h.id), 10, Color("8fe3ff"))
 	rec.name = "Record"
 	rec.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(rec)
 	return b
+
+
+func _record_line(id: String) -> String:
+	if not Meta.hero_unlocked(id):
+		return "잠김 · 잿불 %d로 열기" % Meta.HERO_UNLOCKS[id]
+	return GameState.record_text(id)
 
 
 func _select(i: int) -> void:
@@ -157,11 +168,26 @@ func _select(i: int) -> void:
 			style.bg_color = Color(0.16, 0.13, 0.2, 0.95)
 		for s in ["normal", "hover", "pressed", "focus"]:
 			_cards[k].add_theme_stylebox_override(s, style)
-		_cards[k].modulate = Color.WHITE if on else Color(0.7, 0.7, 0.75)
+		var locked := not Meta.hero_unlocked(HERO_ORDER[k])
+		_cards[k].modulate = (Color.WHITE if on else Color(0.7, 0.7, 0.75)) * (Color(0.6, 0.6, 0.65) if locked else Color.WHITE)
+		var rec := _cards[k].find_child("Record", true, false) as Label
+		if rec != null:
+			rec.text = _record_line(HERO_ORDER[k])
 
 
 func _start(i: int) -> void:
 	if _started:
+		return
+	var id: String = HERO_ORDER[clampi(i, 0, HERO_ORDER.size() - 1)]
+	if not Meta.hero_unlocked(id):
+		_select(i)
+		if Meta.unlock_hero(id):
+			Sfx.play("levelup")
+			_hint.text = "%s 해금!" % Registry.hero(id).display_name
+			_update_forge_btn()
+			_select(i)
+		else:
+			_hint.text = "잿불이 모자라다 (%d / %d)" % [Meta.embers(), Meta.HERO_UNLOCKS[id]]
 		return
 	_started = true
 	_select(i)
@@ -180,16 +206,22 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).physical_keycode
 		match k:
-			KEY_LEFT, KEY_A, KEY_1:
-				_select(0 if k != KEY_1 else 0)
-			KEY_RIGHT, KEY_D, KEY_2:
-				_select(1)
+			KEY_LEFT, KEY_A:
+				_select(selected - 1)
+			KEY_RIGHT, KEY_D:
+				_select(selected + 1)
+			KEY_1, KEY_2, KEY_3:
+				_select(k - KEY_1)
 			KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
 				_start(selected)
 			KEY_U:
 				open_forge()
 	elif event is InputEventJoypadButton and event.pressed:
 		_start(selected)
-	elif event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.6 \
-			and (event as InputEventJoypadMotion).axis == JOY_AXIS_LEFT_X:
-		_select(0 if (event as InputEventJoypadMotion).axis_value < 0 else 1)
+	elif event is InputEventJoypadMotion and (event as InputEventJoypadMotion).axis == JOY_AXIS_LEFT_X:
+		var v := (event as InputEventJoypadMotion).axis_value
+		if absf(v) > 0.6 and not _axis_latched:
+			_axis_latched = true  # 한 번 기울일 때 한 칸만
+			_select(selected + (-1 if v < 0 else 1))
+		elif absf(v) < 0.3:
+			_axis_latched = false

@@ -5,6 +5,7 @@ class_name Registry
 const HEROES := {
 	"knight": "res://assets/data/heroes/knight.tres",
 	"elementalist": "res://assets/data/heroes/elementalist.tres",
+	"shadow": "res://assets/data/heroes/shadow.tres",
 }
 
 

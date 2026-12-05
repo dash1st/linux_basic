@@ -37,6 +37,8 @@ var _boss: Boss
 var _boss_root: Control
 var _boss_bar: ProgressBar
 var _boss_name: Label
+## 화면 밖 화살표
+var markers: EdgeMarkers
 
 
 func setup(p: Player, sk: SkillSet = null) -> void:
@@ -83,6 +85,10 @@ func setup(p: Player, sk: SkillSet = null) -> void:
 	_boss_bar = UiKit.bar(Color("b23ad9"), Vector2(180, 6))
 	_boss_root.add_child(_boss_bar)
 	_boss_bar.position = Vector2(0, 13)
+
+	markers = EdgeMarkers.new()
+	add_child(markers)
+	move_child(markers, 0)
 
 	kill_label = UiKit.label("처치 0", 10, UiKit.DIM)
 	kill_label.position = Vector2(6, 17)

@@ -156,6 +156,7 @@ func _ready() -> void:
 	hud.name = "Hud"
 	add_child(hud)
 	hud.setup(player, skills)
+	hud.markers.source = _marker_targets
 
 	level_up = LevelUpScreen.new()
 	level_up.name = "LevelUp"
@@ -226,6 +227,21 @@ func _physics_process(delta: float) -> void:
 	if player.is_rolling():
 		for e in enemies.in_radius(player.body_center(), 6.0):
 			player.roll_passed[e.get_instance_id()] = true
+
+
+## 화면 밖 화살표로 가리킬 것: 보스, 리치 성물함, 계단
+func _marker_targets() -> Array:
+	var out := []
+	if is_instance_valid(boss) and not boss.dead and not boss.untargetable:
+		out.append([boss.body_center(), Color("e05aff")])
+		if boss is Lich:
+			for ph in (boss as Lich).alive_phylacteries():
+				out.append([ph.body_center(), Color("b28cff")])
+	if phase == Phase.CLEARED:
+		for it in interactions.items:
+			if it is Stairs and is_instance_valid(it):
+				out.append([it.global_position, Color("8fe3ff")])
+	return out
 
 
 ## 보스 등장: 일반 적 생성 줄이고 엘리트 멈춤

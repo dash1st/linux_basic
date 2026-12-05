@@ -73,7 +73,7 @@ func _run() -> void:
 	var title: TitleScreen = (load("res://src/game/title.tscn") as PackedScene).instantiate()
 	root.add_child(title)
 	await process_frame
-	_check(title._cards.size() == 2, "타이틀 직업 카드 2장")
+	_check(title._cards.size() == 3, "타이틀 직업 카드 3장")
 	title._select(1)
 	_check(TitleScreen.HERO_ORDER[title.selected] == "elementalist", "오른쪽 = 원소술사 선택")
 	title.queue_free()

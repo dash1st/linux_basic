@@ -36,6 +36,7 @@ func spawn(def: EnemyDef, pos: Vector2, e: Enemy = null) -> Enemy:
 		e = Enemy.new()
 	e.setup(def)
 	e.hp *= hp_mult
+	e.spawn_hp = e.hp
 	e.damage_mult = dmg_mult
 	e.position = pos
 	e.died.connect(_on_died)
@@ -137,7 +138,7 @@ func _attack(e: Enemy, dist: float, delta: float) -> void:
 				player.hurt(e.def.damage * e.damage_mult, e.global_position, e)
 		return
 	e.attack_cd -= delta
-	if e.attack_cd <= 0.0 and dist <= reach and not player.dead:
+	if e.attack_cd <= 0.0 and dist <= reach and not player.dead and not player.stealth:
 		e.windup_t = e.def.windup
 
 

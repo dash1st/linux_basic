@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "shadow_step"
+display_name = "그림자 걸음"
+short_name = "은신"
+description = "3초 동안 숨는다(적이 공격을 시작하지 못함, 이동 +40%). 끝날 때 그림자가 터져 주변 적 기절."
+cooldown = 10.0
+damage = 28.0
+radius = 40.0
+duration = 3.0
+knockback = 140.0
+stun = 1.0
+value = 0.4

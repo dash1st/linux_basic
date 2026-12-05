@@ -15,6 +15,24 @@ const UPGRADES := [
 ]
 
 
+## 잿불로 여는 직업: id → 가격
+const HERO_UNLOCKS := {"shadow": 300}
+
+
+static func hero_unlocked(id: String) -> bool:
+	return not HERO_UNLOCKS.has(id) or _cfg().get_value("meta", "hero_" + id, false)
+
+
+static func unlock_hero(id: String) -> bool:
+	if hero_unlocked(id) or embers() < HERO_UNLOCKS[id]:
+		return false
+	var cfg := _cfg()
+	cfg.set_value("meta", "embers", embers() - HERO_UNLOCKS[id])
+	cfg.set_value("meta", "hero_" + id, true)
+	cfg.save(GameState.records_path)
+	return true
+
+
 static func _cfg() -> ConfigFile:
 	var c := ConfigFile.new()
 	c.load(GameState.records_path)

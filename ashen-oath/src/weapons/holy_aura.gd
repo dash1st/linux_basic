@@ -25,7 +25,7 @@ class AuraRing extends Node2D:
 	var _pulse := 0.0
 
 	func _ready() -> void:
-		z_index = -1
+		# z_index -1이면 바닥 타일 아래에 그려져 안 보였다 → 기본 층(반투명이라 캐릭터 위여도 괜찮다)
 		position = Vector2(0, -4)
 
 	func pulse() -> void:
