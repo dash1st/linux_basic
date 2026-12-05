@@ -51,7 +51,7 @@ func _ready() -> void:
 		buttons.append(b)
 	pause_button = TouchButton.new("pause", "II", 10.0)
 	add_child(pause_button)
-	UiKit.place(pause_button, Vector2(0.5, 0), Vector2(30, 2), Vector2(20, 20))
+	UiKit.place(pause_button, Vector2(0.5, 0), Vector2(-88, 2), Vector2(20, 20))  # 층 표시 왼쪽 (시계 오른쪽은 보스 타이머 자리)
 	buttons.append(pause_button)
 
 

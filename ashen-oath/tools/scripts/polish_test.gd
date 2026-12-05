@@ -2,6 +2,7 @@ extends SceneTree
 ## M9 테스트: 설정(소리·화면 흔들림·피해 숫자, 저장), 피해 숫자 상한, 격자 범위 검색이 전체 검색과 같은지, 떼가 한 점에 뭉치지 않는지,
 ## 휴대폰 적 상한, 적 처리 시간.
 ## 실행: godot --headless --path . -s res://tools/scripts/polish_test.gd
+## 스크린샷: ... -- --shot res://production/qa/evidence/m11-hint.png  (창 모드, 첫 판 안내)
 
 var _fails := 0
 var main: Main
@@ -120,6 +121,52 @@ func _run() -> void:
 
 	# 6) 휴대폰 상한
 	_check(main.config.max_enemies_touch < main.config.max_enemies, "휴대폰 적 상한 %d (PC %d)" % [main.config.max_enemies_touch, main.config.max_enemies])
+
+	# 7) 첫 판 안내: 상황이 처음 생길 때 한 번씩, 다음 판엔 안 나옴
+	main.queue_free()
+	await process_frame
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameState.records_path))
+	main = (load("res://src/game/main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	await _frames(2)
+	main.spawner.enabled = false
+	p = main.player
+	for w in main.loadout.weapons.values():
+		(w as Weapon).set_physics_process(false)
+	var tut := main.tutorial
+	await _frames(45)
+	_check(tut.current == "move" and tut._panel.visible, "시작하면 이동 안내: " + tut._label.text)
+	var args := OS.get_cmdline_user_args()
+	var si := args.find("--shot")
+	if si >= 0 and si + 1 < args.size():
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var img := root.get_texture().get_image()
+		img.resize(img.get_width() * 3, img.get_height() * 3, Image.INTERPOLATE_NEAREST)
+		_check(img.save_png(ProjectSettings.globalize_path(args[si + 1])) == OK, "스크린샷 저장")
+	var g := main.enemies.spawn(goblin, p.global_position + Vector2(10, 0))
+	var queued := false
+	for i in 60:
+		if tut.seen("windup") or "windup" in tut._queue:
+			queued = true
+			break
+		await physics_frame
+	_check(queued, "적이 붉게 빛나면 패링 안내 (줄 세움)")
+	main.enemies.remove(g)
+	p.hp = p.max_hp() * 0.5
+	await _frames(2)
+	_check(tut.seen("hurt") or "hurt" in tut._queue, "체력이 줄면 회피 안내")
+	tut._t = 0.0
+	await process_frame
+	await process_frame
+	_check(tut.current == "windup", "앞 안내가 끝나면 다음 안내")
+	main.queue_free()
+	await process_frame
+	main = (load("res://src/game/main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	await _frames(45)
+	_check(main.tutorial.current == "" or main.tutorial.current == "hurt", "다음 판엔 본 안내(이동)가 다시 안 나옴 (지금: %s)" % main.tutorial.current)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameState.records_path))
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
 	print("RESULT: %s (%d fail)" % ["PASS" if _fails == 0 else "FAIL", _fails])

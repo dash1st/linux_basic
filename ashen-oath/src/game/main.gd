@@ -71,6 +71,7 @@ var rings: Rings
 var miniboss: Boss
 var _mini_spawned := false
 var _ring_pending := 0
+var tutorial: Tutorial
 var _ambient: CanvasModulate
 
 
@@ -191,6 +192,11 @@ func _ready() -> void:
 		add_child(touch)
 		touch.setup(player, skills, interactions)
 		hud.set_touch_mode(true)
+
+	tutorial = Tutorial.new()
+	tutorial.name = "Tutorial"
+	tutorial.main = self
+	add_child(tutorial)
 
 	game_over = GameOverScreen.new()
 	game_over.name = "GameOver"

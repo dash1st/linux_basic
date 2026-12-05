@@ -112,6 +112,16 @@ func _run() -> void:
 	main.level_up._pick(0)
 	await _frames(2)
 
+	# 8) 화면 위쪽 글자와 일시정지 버튼이 겹치지 않음 (웹에서 "보스 m:ss"를 가리던 것)
+	var pause_r := tc.pause_button.get_global_rect()
+	var hud := main.hud
+	var overlap := []
+	for l: Label in [hud.boss_timer_label, hud.time_label, hud.floor_label, hud.level_label, hud.hp_label]:
+		var lr := Rect2(l.global_position, l.get_minimum_size())
+		if lr.intersects(pause_r):
+			overlap.append(l.text)
+	_check(overlap.is_empty(), "일시정지 버튼이 위쪽 글자를 안 가림 %s" % [overlap])
+
 	if shot >= 0 and shot + 1 < args.size():
 		await _screenshot(args[shot + 1])
 
