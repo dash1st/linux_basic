@@ -30,27 +30,26 @@ func open(choices: Array[Dictionary], level: int) -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(dim)
 
-	var title := UiKit.label("레벨 업!  Lv %d" % level, 16, UiKit.GOLD)
-	title.position = Vector2(0, 36)
-	title.size = Vector2(480, 20)
+	var title := UiKit.label("레벨 업!  Lv %d" % level, 24, UiKit.GOLD)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(title)
+	UiKit.wide(title, 30.0, 30.0)
 
 	var row := HBoxContainer.new()
-	row.position = Vector2(30, 70)
-	row.size = Vector2(420, 140)
 	row.add_theme_constant_override("separation", 10)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_root.add_child(row)
+	UiKit.place(row, Vector2(0.5, 0), Vector2(-210, 70), Vector2(420, 140))
 
 	for i in choices.size():
 		row.add_child(_make_card(i, choices[i]))
 
-	var hint := UiKit.label("클릭 또는 1 · 2 · 3", 12, UiKit.DIM)
-	hint.position = Vector2(0, 222)
-	hint.size = Vector2(480, 12)
+	var hint := UiKit.label("클릭 또는 1 · 2 · 3", 10, UiKit.DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(hint)
+	UiKit.wide(hint, 222.0, 12.0)
+	if UiKit.is_touch():
+		hint.text = "카드를 누르세요"
 
 	visible = true
 	if not _buttons.is_empty():
@@ -80,7 +79,7 @@ func _make_card(i: int, c: Dictionary) -> Button:
 	b.add_child(v)
 
 	var tag := "새 무기" if c.kind == "weapon_new" else ("무기 Lv %d" % c.level if c.kind == "weapon_up" else ("패시브 Lv %d" % c.level if c.kind == "passive" else ""))
-	var head := UiKit.label("%d  %s" % [i + 1, tag], 12, UiKit.GOLD if c.kind == "weapon_new" else UiKit.DIM)
+	var head := UiKit.label("%d  %s" % [i + 1, tag], 10, UiKit.GOLD if c.kind == "weapon_new" else UiKit.DIM)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(head)
 
@@ -97,7 +96,7 @@ func _make_card(i: int, c: Dictionary) -> Button:
 	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(name_l)
 
-	var desc := UiKit.label(c.desc, 12, UiKit.TEXT)
+	var desc := UiKit.label(c.desc, 10, UiKit.TEXT)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size = Vector2(116, 0)
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -76,8 +76,8 @@ extends Resource
 @export var spawn_ramp_seconds: float = 360.0
 ## 동시에 살아 있는 적 상한
 @export var max_enemies: int = 220
-## 플레이어로부터 생성 거리 (화면 밖, px)
-@export var spawn_distance: float = 290.0
+## 플레이어로부터 생성 거리 (화면 밖, px). 와이드 휴대폰(21:9, 가로 630)에서도 안 보이게 330
+@export var spawn_distance: float = 330.0
 ## 적끼리 밀어내는 거리·세기
 @export var enemy_separation: float = 10.0
 @export var enemy_separation_force: float = 60.0

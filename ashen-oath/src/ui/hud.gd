@@ -5,7 +5,7 @@ extends CanvasLayer
 ## F3: 디버그 정보.
 
 ## 액션 칸: [키, 이름]
-## 이름은 12px 두 글자 (Galmuri11은 8px에서 복잡한 한글이 뭉개진다)
+## 한글은 10px(갈무리9) 이상 — 8px(갈무리7)은 복잡한 글자가 뭉개진다
 const ACTION_SLOTS := [["SPC", "회피"], ["SHF", "패링"], ["Q", ""], ["E", ""], ["R", ""]]
 const SLOT_SIZE := Vector2(28, 26)
 
@@ -27,18 +27,21 @@ var _stack_label: Label
 ## 칸마다 [패널, 어둡게 덮는 사각형, 이름 라벨]
 var _action: Array = []
 var _t := 0.0
+var _br: Control
+var _br_size := Vector2.ZERO
+var _slot_root: Control
 
 
 func setup(p: Player, sk: SkillSet = null) -> void:
 	player = p
 	skills = sk
 	xp_bar = UiKit.bar(Color("4fb8ff"), Vector2(480, 5))
-	xp_bar.position = Vector2(0, 0)
 	add_child(xp_bar)
+	UiKit.wide(xp_bar, 0.0, 5.0)
 
 	level_label = UiKit.label("Lv 1", 12, UiKit.GOLD)
-	level_label.position = Vector2(440, 4)
 	add_child(level_label)
+	UiKit.place(level_label, Vector2(1, 0), Vector2(-40, 4))
 
 	hp_bar = UiKit.bar(Color("d94a4a"), Vector2(80, 7))
 	hp_bar.position = Vector2(6, 10)
@@ -48,22 +51,22 @@ func setup(p: Player, sk: SkillSet = null) -> void:
 	add_child(hp_label)
 
 	time_label = UiKit.label("00:00", 12)
-	time_label.position = Vector2(222, 4)
 	add_child(time_label)
+	UiKit.place(time_label, Vector2(0.5, 0), Vector2(-18, 4))
 
-	kill_label = UiKit.label("처치 0", 12, UiKit.DIM)
+	kill_label = UiKit.label("처치 0", 10, UiKit.DIM)
 	kill_label.position = Vector2(6, 17)
 	add_child(kill_label)
 
 	_slots = HBoxContainer.new()
-	_slots.position = Vector2(6, 244)
 	_slots.add_theme_constant_override("separation", 2)
 	add_child(_slots)
+	UiKit.place(_slots, Vector2(0, 1), Vector2(6, -26))
 
-	_debug = UiKit.label("", 8, UiKit.DIM)
-	_debug.position = Vector2(400, 18)
+	_debug = UiKit.label("", 10, UiKit.DIM)
 	_debug.visible = false
 	add_child(_debug)
+	UiKit.place(_debug, Vector2(1, 0), Vector2(-90, 18))
 
 	if skills != null:
 		_build_action_bar()
@@ -124,15 +127,25 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _build_action_bar() -> void:
-	var x0 := 480.0 - 6.0 - ACTION_SLOTS.size() * (SLOT_SIZE.x + 2.0) + 2.0
-	var y0 := 270.0 - 6.0 - SLOT_SIZE.y
+	# 오른쪽 아래 묶음: 분노 게이지 + 액션 칸 (터치 모드에선 칸을 숨기고 게이지만 오른쪽 위로)
+	var bar_w := ACTION_SLOTS.size() * (SLOT_SIZE.x + 2.0) - 2.0
+	_br = Control.new()
+	_br.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_br)
+	_br_size = Vector2(bar_w, SLOT_SIZE.y + 24.0)
+	UiKit.place(_br, Vector2(1, 1), Vector2(-bar_w - 6.0, -_br_size.y - 6.0), _br_size)
+	_slot_root = Control.new()
+	_slot_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_br.add_child(_slot_root)
+	var x0 := 0.0
+	var y0 := 24.0
 	for i in ACTION_SLOTS.size():
 		var spec: Array = ACTION_SLOTS[i]
 		var box := Panel.new()
 		box.add_theme_stylebox_override("panel", UiKit.panel_style())
 		box.position = Vector2(x0 + i * (SLOT_SIZE.x + 2.0), y0)
 		box.size = SLOT_SIZE
-		add_child(box)
+		_slot_root.add_child(box)
 		var shade := ColorRect.new()
 		shade.color = Color(0, 0, 0, 0.65)
 		shade.position = Vector2(1, 1)
@@ -145,23 +158,34 @@ func _build_action_bar() -> void:
 		var title: String = spec[1]
 		if i >= 2:
 			title = skills.skills[i - 2].def.short_name
-		var nm := UiKit.label(title, 12)
-		nm.size = Vector2(SLOT_SIZE.x, 14)
-		nm.position = Vector2(0, 10)
+		var nm := UiKit.label(title, 10)
+		nm.size = Vector2(SLOT_SIZE.x, 12)
+		nm.position = Vector2(0, 11)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(nm)
 		_action.append([box, shade, nm])
 
-	rage_bar = UiKit.bar(Color("e0662f"), Vector2(ACTION_SLOTS.size() * (SLOT_SIZE.x + 2.0) - 2.0, 5))
+	rage_bar = UiKit.bar(Color("e0662f"), Vector2(bar_w, 5))
 	rage_bar.position = Vector2(x0, y0 - 8)
 	_rage_fill = rage_bar.get_theme_stylebox("fill") as StyleBoxFlat
-	add_child(rage_bar)
-	_rage_label = UiKit.label("분노", 12, Color("ff9a5a"))
-	_rage_label.position = Vector2(x0 - 27, y0 - 15)
-	add_child(_rage_label)
-	_stack_label = UiKit.label("", 12, UiKit.DIM)
-	_stack_label.position = Vector2(x0, y0 - 24)
-	add_child(_stack_label)
+	_br.add_child(rage_bar)
+	_rage_label = UiKit.label("분노", 10, Color("ff9a5a"))
+	_rage_label.position = Vector2(x0 - 23, y0 - 13)
+	_br.add_child(_rage_label)
+	_stack_label = UiKit.label("", 10, UiKit.DIM)
+	_stack_label.position = Vector2(x0, y0 - 22)
+	_br.add_child(_stack_label)
+
+
+## 터치 모드: 액션 칸은 터치 버튼이 대신하므로 숨기고, 분노 게이지는 오른쪽 위로
+func set_touch_mode(on: bool) -> void:
+	if _br == null:
+		return
+	_slot_root.visible = not on
+	if on:
+		UiKit.place(_br, Vector2(1, 0), Vector2(-_br_size.x - 6.0, 6.0), _br_size)
+	else:
+		UiKit.place(_br, Vector2(1, 1), Vector2(-_br_size.x - 6.0, -_br_size.y - 6.0), _br_size)
 
 
 func set_rage(rage: float, max_rage: float) -> void:

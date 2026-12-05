@@ -31,10 +31,9 @@ func open(time_survived: float, kills: int, level: int) -> void:
 	]
 	for l: Array in lines:
 		var lab := UiKit.label(l[0], l[1], l[2])
-		lab.position = Vector2(0, l[3])
-		lab.size = Vector2(480, 20)
 		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_root.add_child(lab)
+		UiKit.wide(lab, l[3], 30.0)
 
 	var b := Button.new()
 	b.text = "다시 도전 (R)"
@@ -42,10 +41,11 @@ func open(time_survived: float, kills: int, level: int) -> void:
 	b.add_theme_stylebox_override("normal", UiKit.panel_style(UiKit.GOLD))
 	b.add_theme_stylebox_override("hover", UiKit.panel_style(Color.WHITE))
 	b.add_theme_stylebox_override("focus", UiKit.panel_style(Color.WHITE))
-	b.position = Vector2(190, 185)
-	b.size = Vector2(100, 24)
 	b.pressed.connect(func(): restart_requested.emit())
 	_root.add_child(b)
+	UiKit.place(b, Vector2(0.5, 0), Vector2(-50, 185), Vector2(100, 24))
+	if UiKit.is_touch():
+		b.text = "다시 도전"
 	visible = true
 	b.grab_focus()
 

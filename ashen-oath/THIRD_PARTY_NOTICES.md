@@ -3,8 +3,9 @@
 ## Galmuri (갈무리) font
 
 - Author: Lee Minseo (quiple), https://github.com/quiple/galmuri
-- Version: release `v2.40.4`, file `Galmuri11.ttf`, unmodified (copied from `my-game/assets/fonts/galmuri/`)
-- Used for: all UI text (project default theme font)
+- Version: release `v2.40.4`. `Galmuri11.ttf` (copied from `my-game/assets/fonts/galmuri/`), `Galmuri9.ttf` and `Galmuri7.ttf`
+  (from `Galmuri-v2.40.4.zip`, GitHub release, downloaded 2026-12-05). All unmodified; the zip's `LICENSE.txt` is identical to `OFL.txt`.
+- Used for: all UI text (Galmuri11 = default theme font; Galmuri9/7 for small text, chosen by `UiKit.font_for()`)
 - License: SIL Open Font License, Version 1.1 — full text in `assets/fonts/galmuri/OFL.txt`
 - Copyright (c) 2019–2025 Lee Minseo (quiple@quiple.dev). No Reserved Font Name declared.
   The font is bundled with the game and is not sold by itself.

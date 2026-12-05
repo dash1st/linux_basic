@@ -1,6 +1,6 @@
 # 잿빛 던전의 맹세 — 진행 현황
 
-## 현재 단계: M2 액션 완료 → 다음 M3 (콘텐츠: 직업 2종, 몬스터·엘리트, 카드 20장, 상호작용)
+## 현재 단계: M2 액션 + 모바일 지원 완료 → 다음 M3 (콘텐츠: 직업 2종, 몬스터·엘리트, 카드 20장, 상호작용)
 
 ## 완료
 - [x] 2026-12-05 프로젝트 폴더 생성, 기획 문서 초안 6종 (`design/`)
@@ -35,14 +35,22 @@
   - 타이틀 화면: 게임 이름 + 조작법, 아무 키나 누르면 시작
   - 테스트 `tools/scripts/action_test.gd` 45항목 통과 (+스크린샷 모드), 캡처 `m2-actions.png`, `m2-actions-ult.png`, `title.png`
 
+- [x] 2026-12-05 **모바일 지원 + 폰트**
+  - 터치 조작: 화면 왼쪽 떠다니는 조이스틱, 오른쪽 아래 회피·패링(누르고 있으면 막기)·Q·E·R 버튼(재사용 대기 표시), 위 일시정지 버튼. 여러 손가락 동시 입력
+  - 화면 비율 대응: `expand` — 와이드 휴대폰(20:9)에서는 가로가 넓게 보임. HUD·레벨업·결과·타이틀을 기준점(anchor) 배치로
+  - 휴대폰·웹은 소수 배율로 세로 270을 꽉 채움 (PC는 정수 배율 유지). 세로로 들면 "가로로 돌려 주세요" + 자동 일시정지
+  - 일시정지 메뉴 (Esc / II 버튼 / 앱 내림): 계속하기, 소리 켜기·끄기, 처음으로
+  - 내보내기 설정 `export_presets.cfg`: 웹(스레드 없음, 휴대폰 브라우저 호환), 안드로이드(arm64). 웹 빌드는 브라우저에서 실행 확인, 안드로이드는 이 PC에 SDK가 없어 빌드 못 함
+  - 폰트: 갈무리9·갈무리7 추가 (OFL). 크기별 자동 선택 — 작은 한글은 10px(갈무리9), 숫자는 8px(갈무리7). 픽셀 폰트 안티에일리어싱 끔
+  - 테스트 `tools/scripts/mobile_test.gd` 16항목 (`-- --touch`), 캡처 `mobile.png`(20:9), `fonts.png`
+
 ## 다음 할 일 (M3 콘텐츠)
 - [ ] 직업 데이터화 (지금은 `SkillSet.KNIGHT` 상수) + 원소술사 (순간이동, 원소 전환, 유성우)
 - [ ] 원거리 적 (투사체 → 패링 반사)
 - [ ] 엘리트·미니보스 1종
 - [ ] 레벨업 카드 20장 (무기·패시브 추가)
 - [ ] 상호작용 3종 (상자, 함정, 제단)
-- [ ] 일시정지 메뉴 (Esc), 소리 크기 설정
-- [ ] 작은 글씨용 폰트 (갈무리9 등) — 8px에서 복잡한 한글이 뭉개져 지금은 12px로 키워 씀
+- [ ] 실제 휴대폰에서 시험 (성능, 버튼 크기·위치, 패링 타이밍 체감) — 안드로이드 빌드엔 JDK·Android SDK 필요
 - [ ] 직접 플레이해 보고 수치 조정 (패링 판정이 너그러운지, 난이도)
 
 ## 코드 구조
@@ -67,13 +75,17 @@
 | `src/fx/` | 피해 숫자·알림 글자·잔상·충격파 (`Fx`), 화면 정지·슬로우 (`TimeFx`), 번쩍임·비네트·컷인 (`ScreenFx`) |
 | `src/skills/` | `SkillDef`(데이터), `Skill`(대기·치명타 공통), 돌진·도발 함성·성벽, `SkillSet`(Q/E/R 입력·분노·패링 연계) |
 | `src/audio/sfx.gd` | 효과음 재생 (`Sfx.play("parry")`) |
-| `src/ui/` | `Hud`, `LevelUpScreen`, `GameOverScreen`, `UiKit` |
+| `src/ui/` | `Hud`, `LevelUpScreen`, `GameOverScreen`, `PauseMenu`, `TouchControls`+`TouchButton`, `UiKit`(폰트·배치) |
+| `src/config/platform_setup.gd` | 기기별 화면 배율, 세로 화면 안내 (오토로드) |
+| `export_presets.cfg` | 웹·안드로이드 내보내기 설정 (`build/`에 출력, git 제외) |
 | `assets/data/{enemies,weapons,passives,skills}/` | 적·무기·패시브·스킬 수치 (.tres) |
 | `assets/audio/sfx/` | 합성 효과음 (`tools/audio/gen_sfx.py`로 다시 만듦) |
 | `tools/scripts/smoke_test.gd` | 이동 스모크 테스트 (+ `--shot`) |
 | `tools/scripts/combat_test.gd` | 전투 테스트 (+ `--shot` 전투·레벨업 캡처) |
 | `tools/scripts/action_test.gd` | 액션 테스트 (+ `--shot` 패링·성벽 캡처) |
 | `tools/scripts/scene_shot.gd` | 아무 씬이나 띄워 캡처 |
+| `tools/scripts/mobile_test.gd` | 터치 조작 테스트 (`-- --touch`, + `--shot` 20:9 캡처) |
+| `tools/scripts/font_sheet.gd` | 글자 크기별 렌더링 비교 캡처 |
 
 ## 확정된 규칙
 - Godot 4.7.2, GDScript, GL Compatibility, 16:9 가로.
@@ -86,9 +98,11 @@
 - 충돌 레이어: 1 벽·장애물, 2 플레이어, 3 적. 플레이어·적은 레이어 1에만 막힌다 (서로 통과, 공격은 거리로 판정).
 - 적 근접 공격은 반드시 예고(windup) 뒤 `player.hurt(피해, 위치, 공격자)` — 공격자를 넘겨야 패링된다.
 - 시간 연출은 `TimeFx`로만 (Engine.time_scale 직접 건드리지 않기). 연출 트윈은 `set_ignore_time_scale()`.
-- UI 한글은 12px 이상 (갈무리11은 8px에서 뭉개짐). 숫자·영문은 8px 가능.
+- 글자 크기는 8(숫자·영문, 갈무리7) / 10(작은 한글, 갈무리9) / 12·24(갈무리11)만 쓴다. `UiKit.label()`이 크기별 폰트를 고른다.
+- UI는 480x270 고정 좌표가 아니라 `UiKit.place()`/`UiKit.wide()`로 기준점에 붙인다 (모바일 와이드 화면).
+- 터치 조작은 입력 액션을 눌러 주는 방식 — 게임 코드는 키보드/패드/터치를 구분하지 않는다. PC에서 터치 모드 시험: `-- --touch`.
 - 새 무기·패시브·적은 `.tres` 추가 + `Registry`(또는 `WaveSpawner.DEFS`)에 한 줄.
-- 검증: `--import` → `tools/scripts/godot-parse-check.gd` → `smoke_test.gd` → `combat_test.gd` → `action_test.gd`.
+- 검증: `--import` → `tools/scripts/godot-parse-check.gd` → `smoke_test.gd` → `combat_test.gd` → `action_test.gd` → `mobile_test.gd -- --touch`.
 
 ## 결정 기록
 | 날짜 | 결정 | 이유 |
@@ -103,3 +117,6 @@
 | 2026-12-05 | 도발 함성의 "시선 고정"은 밀쳐내기 + 짧은 기절로 대신 | 지금은 모든 적이 늘 플레이어만 노려 시선 고정이 의미 없음 (동료·소환수가 생기면 재검토) |
 | 2026-12-05 | 효과음은 코드로 합성 | 외부 다운로드·라이선스 없이 바로 넣을 수 있음. 나중에 CC0 에셋으로 교체 가능 |
 | 2026-12-05 | 스킬 조준은 이동 방향(마지막 바라본 방향) | 키보드·패드 모두 같은 방식. 마우스 조준은 M3 이후 검토 |
+| 2026-12-05 | 모바일 지원: 웹 빌드(휴대폰 브라우저) + 안드로이드 설정 | 사용자 요청. 웹은 설치 없이 바로 시험 가능, 안드로이드 APK는 JDK·SDK 설치 후 |
+| 2026-12-05 | 화면 비율 `expand`, 휴대폰은 소수 배율 | 정수 배율이면 720p 휴대폰에서 화면이 작게 나옴. 와이드 화면은 좌우로 더 보이게 |
+| 2026-12-05 | 작은 글씨는 갈무리9(10px) | 갈무리11을 8px로 줄이면 복잡한 한글이 뭉개짐 (`fonts.png` 비교) |

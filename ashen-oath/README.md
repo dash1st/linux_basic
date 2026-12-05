@@ -33,13 +33,28 @@ godot --path .
 | Shift | 적 공격 직전에 누르면 패링, 누르고 있으면 막기 |
 | Q / E | 돌진 / 도발 함성 |
 | R | 궁극기 성벽 (분노 게이지 가득) |
+| Esc | 일시정지 |
 | F3 | 디버그 정보 |
+
+휴대폰: 화면 왼쪽을 끌어 이동, 오른쪽 아래 버튼(회피·패링·Q·E·R), 위 II 버튼으로 일시정지.
+
+### 휴대폰에서 해보기 (웹 빌드)
+```powershell
+godot --headless --path . --export-release "Web" build/web/index.html
+```
+```powershell
+python -m http.server 8765 --directory build/web
+```
+같은 와이파이의 휴대폰 브라우저에서 `http://<PC IP>:8765` 접속 → 가로로 들고 플레이.
+PC에서 터치 모드 시험: `godot --path . -- --touch`.
+안드로이드 APK: JDK 17 + Android SDK 설치 후 Godot 편집기 설정에 경로 지정 → `--export-release "Android" build/android/ashen-oath.apk`.
 
 테스트 (`ashen-oath` 폴더에서):
 ```powershell
 godot --headless --path . -s res://tools/scripts/smoke_test.gd
 godot --headless --path . -s res://tools/scripts/combat_test.gd
 godot --headless --path . -s res://tools/scripts/action_test.gd
+godot --headless --path . -s res://tools/scripts/mobile_test.gd -- --touch
 ```
 효과음 다시 만들기: `python tools/audio/gen_sfx.py`
 

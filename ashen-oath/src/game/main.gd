@@ -25,6 +25,9 @@ var skills: SkillSet
 var time_fx: TimeFx
 var screen_fx: ScreenFx
 var sfx: Sfx
+var pause_menu: PauseMenu
+## 터치 기기에서만 생긴다
+var touch: TouchControls
 
 var elapsed := 0.0
 var kills := 0
@@ -117,6 +120,16 @@ func _ready() -> void:
 	level_up = LevelUpScreen.new()
 	level_up.name = "LevelUp"
 	add_child(level_up)
+	pause_menu = PauseMenu.new()
+	pause_menu.name = "PauseMenu"
+	add_child(pause_menu)
+	if UiKit.is_touch():
+		touch = TouchControls.new()
+		touch.name = "TouchControls"
+		add_child(touch)
+		touch.setup(player, skills)
+		hud.set_touch_mode(true)
+
 	game_over = GameOverScreen.new()
 	game_over.name = "GameOver"
 	add_child(game_over)
@@ -135,6 +148,13 @@ func _ready() -> void:
 	if config.start_weapon != "":
 		loadout.add_weapon(config.start_weapon)
 	hud.set_xp(xp, config.xp_to_next(level), level)
+
+
+## 휴대폰에서 앱을 내리거나 창이 포커스를 잃으면 자동 일시정지
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if pause_menu != null and player != null and not player.dead and UiKit.is_touch():
+			pause_menu.open()
 
 
 func _physics_process(delta: float) -> void:
@@ -159,7 +179,7 @@ func _on_enemy_killed(e: Enemy) -> void:
 
 func _on_player_hurt(amount: float) -> void:
 	camera.shake(config.hurt_shake)
-	screen_fx.vignette(Color(1, 0.1, 0.1, 0.5), 0.05, 0.3)
+	screen_fx.vignette(Color(1, 0.1, 0.1, 0.35), 0.05, 0.3)
 	skills.add_rage(amount * config.rage_per_damage)
 
 

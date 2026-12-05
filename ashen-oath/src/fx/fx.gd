@@ -9,7 +9,7 @@ static func damage_number(parent: Node, pos: Vector2, amount: float, color: Colo
 		return
 	var l := Label.new()
 	l.text = str(roundi(amount)) + ("!" if big else "")
-	l.add_theme_font_size_override("font_size", 12 if big else 8)
+	UiKit.apply_font(l, 12 if big else 8)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", Color.BLACK)
 	l.add_theme_constant_override("outline_size", 2)

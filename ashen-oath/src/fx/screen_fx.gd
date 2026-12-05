@@ -15,26 +15,24 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_vignette = TextureRect.new()
 	_vignette.texture = _vignette_texture()
-	_vignette.size = Vector2(480, 270)
 	_vignette.stretch_mode = TextureRect.STRETCH_SCALE
 	_vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_vignette.modulate.a = 0.0
 	add_child(_vignette)
+	_vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	_flash = ColorRect.new()
-	_flash.size = Vector2(480, 270)
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_flash.color = Color(1, 1, 1, 0)
 	add_child(_flash)
+	_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	_cutin = UiKit.label("", 24, UiKit.GOLD)
-	_cutin.size = Vector2(480, 30)
-	_cutin.position = Vector2(0, 100)
 	_cutin.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_cutin.pivot_offset = Vector2(240, 15)
 	_cutin.visible = false
 	add_child(_cutin)
+	UiKit.wide(_cutin, 100.0, 30.0)
 
 
 func flash(color: Color = Color.WHITE, duration: float = 0.12) -> void:
@@ -63,6 +61,7 @@ func cutin(text: String, color: Color = UiKit.GOLD, duration: float = 0.5) -> vo
 	_cutin.add_theme_color_override("font_color", color)
 	_cutin.visible = true
 	_cutin.modulate.a = 1.0
+	_cutin.pivot_offset = _cutin.size / 2.0
 	_cutin.scale = Vector2(1.8, 1.8)
 	_cut_tw = create_tween().set_ignore_time_scale()
 	_cut_tw.tween_property(_cutin, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK)
