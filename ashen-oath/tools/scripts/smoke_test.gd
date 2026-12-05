@@ -25,6 +25,7 @@ func _run() -> void:
 	var main: Main = (load("res://src/game/main.tscn") as PackedScene).instantiate()
 	root.add_child(main)
 	await _frames(2)
+	main.spawner.enabled = false  # 이동 테스트만 — 적 없이
 	var p := main.player
 	var start := p.global_position
 	_check(main.dungeon.floor_rect().has_point(start), "플레이어가 바닥 안에서 시작")

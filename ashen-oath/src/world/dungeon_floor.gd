@@ -48,6 +48,16 @@ func center() -> Vector2:
 	return floor_rect().get_center()
 
 
+## 장애물(기둥·상자) 위이거나 바닥 밖이면 true
+func is_blocked(p: Vector2, margin: float = 6.0) -> bool:
+	if not floor_rect().has_point(p):
+		return true
+	for o in obstacles:
+		if o.grow(margin).has_point(p):
+			return true
+	return false
+
+
 func _process(delta: float) -> void:
 	_anim_t += delta
 	if _anim_t >= 0.15:

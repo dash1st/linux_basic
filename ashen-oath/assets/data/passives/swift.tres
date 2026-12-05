@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PassiveDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/upgrades/passive_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "swift"
+display_name = "바람 장화"
+description = "이동 속도 +{v}"
+icon = "flask_green"
+max_level = 5
+stat = "move"
+per_level = 0.08
+percent = true

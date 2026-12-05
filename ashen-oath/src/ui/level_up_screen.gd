@@ -1,0 +1,128 @@
+class_name LevelUpScreen
+extends CanvasLayer
+## 레벨업 카드 3장. 게임이 멈춘 동안에도 동작 (PROCESS_MODE_ALWAYS).
+## 마우스 클릭 또는 1/2/3 키, 패드는 좌우 + A.
+
+signal chosen(choice: Dictionary)
+
+var _choices: Array[Dictionary] = []
+var _buttons: Array[Button] = []
+var _root: Control
+
+
+func _ready() -> void:
+	layer = 10
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	visible = false
+
+
+func open(choices: Array[Dictionary], level: int) -> void:
+	_choices = choices
+	if _root:
+		_root.queue_free()
+	_buttons.clear()
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_root)
+
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(dim)
+
+	var title := UiKit.label("레벨 업!  Lv %d" % level, 16, UiKit.GOLD)
+	title.position = Vector2(0, 36)
+	title.size = Vector2(480, 20)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_root.add_child(title)
+
+	var row := HBoxContainer.new()
+	row.position = Vector2(30, 70)
+	row.size = Vector2(420, 140)
+	row.add_theme_constant_override("separation", 10)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_root.add_child(row)
+
+	for i in choices.size():
+		row.add_child(_make_card(i, choices[i]))
+
+	var hint := UiKit.label("클릭 또는 1 · 2 · 3", 8, UiKit.DIM)
+	hint.position = Vector2(0, 222)
+	hint.size = Vector2(480, 12)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_root.add_child(hint)
+
+	visible = true
+	if not _buttons.is_empty():
+		_buttons[0].grab_focus()
+
+
+func _make_card(i: int, c: Dictionary) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(128, 136)
+	b.focus_mode = Control.FOCUS_ALL
+	var border := UiKit.GOLD if c.kind == "weapon_new" else UiKit.BORDER
+	b.add_theme_stylebox_override("normal", UiKit.panel_style(border))
+	var hover := UiKit.panel_style(Color.WHITE)
+	hover.bg_color = Color(0.16, 0.13, 0.2, 0.95)
+	b.add_theme_stylebox_override("hover", hover)
+	b.add_theme_stylebox_override("focus", hover)
+	b.add_theme_stylebox_override("pressed", hover)
+	b.pressed.connect(_pick.bind(i))
+
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 6
+	v.offset_right = -6
+	v.offset_top = 6
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 4)
+	b.add_child(v)
+
+	var tag := "새 무기" if c.kind == "weapon_new" else ("무기 Lv %d" % c.level if c.kind == "weapon_up" else ("패시브 Lv %d" % c.level if c.kind == "passive" else ""))
+	var head := UiKit.label("%d  %s" % [i + 1, tag], 8, UiKit.GOLD if c.kind == "weapon_new" else UiKit.DIM)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(head)
+
+	var icon := TextureRect.new()
+	icon.texture = SpriteAtlas.texture(c.icon)
+	icon.custom_minimum_size = Vector2(0, 40)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(icon)
+
+	var name_l := UiKit.label(c.title, 12)
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(name_l)
+
+	var desc := UiKit.label(c.desc, 8, UiKit.TEXT)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.custom_minimum_size = Vector2(116, 0)
+	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(desc)
+
+	_buttons.append(b)
+	return b
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var idx: int = (event as InputEventKey).physical_keycode - KEY_1
+		if idx >= 0 and idx < _choices.size():
+			_pick(idx)
+			get_viewport().set_input_as_handled()
+
+
+func _pick(i: int) -> void:
+	if not visible:
+		return
+	visible = false
+	var c := _choices[i]
+	_root.queue_free()
+	_root = null
+	chosen.emit(c)

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "goblin"
+display_name = "고블린"
+sprite = "goblin"
+max_hp = 10.0
+speed = 46.0
+damage = 5.0
+xp = 1.0
+radius = 5.0
+mass = 1.0
+appear_after = 0.0
+weight = 1.0

@@ -29,3 +29,16 @@ func _process(delta: float) -> void:
 	_lookahead = _lookahead.lerp(want, 1.0 - exp(-3.0 * delta))
 	var goal := target.global_position + _lookahead
 	global_position = global_position.lerp(goal, 1.0 - exp(-config.camera_smoothing * delta))
+	if _shake > 0.0:
+		offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
+		_shake = move_toward(_shake, 0.0, 20.0 * delta)
+	else:
+		offset = Vector2.ZERO
+
+
+var _shake := 0.0
+
+
+## 화면 흔들기 (px)
+func shake(amount: float) -> void:
+	_shake = maxf(_shake, amount)

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "orc_warrior"
+display_name = "오크 전사"
+sprite = "orc_warrior"
+max_hp = 70.0
+speed = 38.0
+damage = 12.0
+xp = 6.0
+radius = 7.0
+mass = 3.0
+appear_after = 150.0
+weight = 0.35

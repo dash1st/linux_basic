@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "skeleton"
+display_name = "해골 병사"
+sprite = "skelet"
+max_hp = 26.0
+speed = 34.0
+damage = 8.0
+xp = 2.0
+radius = 5.0
+mass = 1.5
+appear_after = 60.0
+weight = 0.7

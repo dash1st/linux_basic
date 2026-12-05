@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PassiveDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/upgrades/passive_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "magnet"
+display_name = "자석 부적"
+description = "흡수 범위 +{v}"
+icon = "flask_yellow"
+max_level = 5
+stat = "pickup"
+per_level = 0.3
+percent = true
