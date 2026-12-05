@@ -3,6 +3,8 @@ extends CanvasLayer
 ## 결과 화면 (사망·승리 공통). R = 같은 직업으로 다시, T = 직업 선택(타이틀).
 
 signal restart_requested
+## 정복 뒤 계속 내려가기 (무한 모드)
+signal continue_requested
 
 const TITLE_SCENE := "res://src/game/title.tscn"
 
@@ -28,7 +30,9 @@ func open(r: Dictionary) -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(dim)
 
-	var head := UiKit.label("맹세를 지켰다!" if victory else "쓰러졌다...", 24, UiKit.GOLD if victory else Color("ff6b6b"))
+	var endless: bool = r.get("endless", false)
+	var head_text := "맹세를 지켰다!" if victory and not endless else ("더 깊은 곳에서 쓰러졌다" if endless else "쓰러졌다...")
+	var head := UiKit.label(head_text, 24, UiKit.GOLD if victory or endless else Color("ff6b6b"))
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(head)
 	UiKit.wide(head, 34.0, 30.0)
@@ -77,6 +81,10 @@ func open(r: Dictionary) -> void:
 	UiKit.place(again, Vector2(0.5, 0), Vector2(-106, 202), Vector2(100, 24))
 	var title := _button("직업 선택" if touch else "직업 선택 (T)", _to_title)
 	UiKit.place(title, Vector2(0.5, 0), Vector2(6, 202), Vector2(100, 24))
+	if victory and not endless:
+		var cont := _button("더 깊이 내려가기" if touch else "더 깊이 (C)", func(): continue_requested.emit())
+		cont.add_theme_color_override("font_color", Color("ff9a4d"))
+		UiKit.place(cont, Vector2(0.5, 0), Vector2(-50, 232), Vector2(100, 22))
 	visible = true
 	again.grab_focus()
 
@@ -94,6 +102,14 @@ func _button(text: String, cb: Callable) -> Button:
 	return b
 
 
+func close() -> void:
+	visible = false
+	victory = false
+	if _root:
+		_root.queue_free()
+		_root = null
+
+
 func _to_title() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file(TITLE_SCENE)
@@ -107,3 +123,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			restart_requested.emit()
 		KEY_T:
 			_to_title()
+		KEY_C:
+			if victory:
+				continue_requested.emit()

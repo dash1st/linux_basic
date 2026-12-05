@@ -87,7 +87,7 @@ func _make_card(i: int, c: Dictionary) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(128, 136)
 	b.focus_mode = Control.FOCUS_ALL
-	var border := UiKit.GOLD if c.kind == "weapon_new" else UiKit.BORDER
+	var border := Color("ff7a3d") if c.kind == "evolve" else (UiKit.GOLD if c.kind == "weapon_new" else UiKit.BORDER)
 	b.add_theme_stylebox_override("normal", UiKit.panel_style(border))
 	var hover := UiKit.panel_style(Color.WHITE)
 	hover.bg_color = Color(0.16, 0.13, 0.2, 0.95)
@@ -105,8 +105,8 @@ func _make_card(i: int, c: Dictionary) -> Button:
 	v.add_theme_constant_override("separation", 4)
 	b.add_child(v)
 
-	var tag := "반지" if c.kind == "ring" else "새 무기" if c.kind == "weapon_new" else ("무기 Lv %d" % c.level if c.kind == "weapon_up" else ("패시브 Lv %d" % c.level if c.kind == "passive" else ""))
-	var head := UiKit.label("%d  %s" % [i + 1, tag], 10, UiKit.GOLD if c.kind == "weapon_new" else UiKit.DIM)
+	var tag := "★ 진화" if c.kind == "evolve" else "반지" if c.kind == "ring" else "새 무기" if c.kind == "weapon_new" else ("무기 Lv %d" % c.level if c.kind == "weapon_up" else ("패시브 Lv %d" % c.level if c.kind == "passive" else ""))
+	var head := UiKit.label("%d  %s" % [i + 1, tag], 10, Color("ff9a4d") if c.kind == "evolve" else (UiKit.GOLD if c.kind == "weapon_new" else UiKit.DIM))
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(head)
 

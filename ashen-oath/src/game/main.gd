@@ -59,6 +59,8 @@ var phase := Phase.WAVES
 var boss: Boss
 var boss_kills := 0
 var won := false
+## 정복 뒤 계속 내려가는 중 (무한 모드)
+var endless := false
 ## 메타 강화: 남은 카드 다시 뽑기·부활 횟수, 이번 판에 얻은 잿불
 var rerolls := 0
 var revives := 0
@@ -203,9 +205,11 @@ func _ready() -> void:
 	player.roll_ended.connect(_on_roll_ended)
 	player.died.connect(_on_player_died)
 	loadout.changed.connect(func(): hud.set_loadout(loadout))
+	loadout.evolved.connect(_on_evolved)
 	level_up.chosen.connect(_on_choice)
 	level_up.reroll_requested.connect(_on_reroll)
 	game_over.restart_requested.connect(_restart)
+	game_over.continue_requested.connect(continue_endless)
 
 	if player.hero.start_weapon != "":
 		loadout.add_weapon(player.hero.start_weapon)
@@ -364,7 +368,7 @@ func _on_boss_killed(b: Boss) -> void:
 		if is_instance_valid(e) and not e.dead:
 			e.take_damage(999999.0, Vector2.ZERO, 0.0, false, false)
 	gems.magnet_all()
-	if floor_num >= config.final_floor:
+	if floor_num >= config.final_floor and not endless:
 		await get_tree().create_timer(2.5, true, false, true).timeout
 		_win()
 		return
@@ -413,8 +417,8 @@ func _build_floor(n: int) -> void:
 	player.heal(player.max_hp() * config.floor_heal)
 	spawner.reset((n - 1) * config.floor_wave_head_start)
 	spawner.floor_num = n
-	if n - 1 < config.floor_ambient.size():
-		_ambient.color = config.floor_ambient[n - 1]
+	if not config.floor_ambient.is_empty():
+		_ambient.color = config.floor_ambient[mini(n - 1, config.floor_ambient.size() - 1)]
 	hud.set_floor(n)
 
 
@@ -429,13 +433,30 @@ func _win() -> void:
 
 ## 판 끝: 기록 저장 후 결과 화면용 사전 (new_record 포함)
 func _finish(victory: bool) -> Dictionary:
-	var r := _result(victory)
-	r["new_record"] = GameState.submit(player.hero.id, r)
-	embers_gained = int(Meta.reward(r) * rings.ember_mult())
-	Meta.add_embers(embers_gained)
-	r["embers"] = embers_gained
+	# 무한 모드에서 쓰러지면 이미 정복한 판이므로 정복으로 기록 (판 수는 한 번만)
+	var r := _result(victory or endless)
+	r["endless"] = endless
+	r["new_record"] = GameState.submit(player.hero.id, r, not endless)
+	# 잿불: 이 판 전체 보상에서 이미 받은 만큼 뺀다 (정복 때 한 번 받음)
+	var total := int(Meta.reward(r) * rings.ember_mult())
+	var now := maxi(0, total - embers_gained)
+	embers_gained = total
+	Meta.add_embers(now)
+	r["embers"] = now
 	r["embers_total"] = Meta.embers()
 	return r
+
+
+## 정복 화면에서 "계속 내려가기": 무한 모드로 다음 층
+func continue_endless() -> void:
+	if not won:
+		return
+	won = false
+	endless = true
+	game_over.close()
+	get_tree().paused = false
+	phase = Phase.CLEARED
+	next_floor()
 
 
 ## 결과 화면에 넘길 기록
@@ -464,6 +485,13 @@ func _on_enemy_killed(e: Enemy) -> void:
 		Fx.ring(fx_layer, e.body_center(), 30.0, Color(2.0, 1.6, 0.6), 0.4)
 		camera.shake(3.0)
 	skills.add_rage(config.rage_per_kill)
+
+
+func _on_evolved(w: Weapon) -> void:
+	screen_fx.cutin("진화 — %s" % w.display_name(), Color("ff9a4d"), 0.8)
+	screen_fx.flash(Color(1.0, 0.7, 0.3, 0.5), 0.3)
+	Fx.ring(fx_layer, player.body_center(), 40.0, Color(2.2, 1.4, 0.5), 0.4)
+	Sfx.play("ult")
 
 
 func _on_player_hurt(amount: float) -> void:

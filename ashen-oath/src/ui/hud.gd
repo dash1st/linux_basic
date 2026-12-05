@@ -185,7 +185,7 @@ func set_loadout(loadout: Loadout) -> void:
 	for id: String in loadout.weapons:
 		var w: Weapon = loadout.weapons[id]
 		var box := PanelContainer.new()
-		box.add_theme_stylebox_override("panel", UiKit.panel_style())
+		box.add_theme_stylebox_override("panel", UiKit.panel_style(Color("ff7a3d") if w.evolved else UiKit.BORDER))
 		var row := HBoxContainer.new()
 		var icon := TextureRect.new()
 		icon.texture = SpriteAtlas.texture(w.def.icon)
@@ -193,7 +193,7 @@ func set_loadout(loadout: Loadout) -> void:
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.custom_minimum_size = Vector2(10, 18)
 		row.add_child(icon)
-		row.add_child(UiKit.label(str(w.level), 8, UiKit.GOLD))
+		row.add_child(UiKit.label("★" if w.evolved else str(w.level), 8, Color("ff9a4d") if w.evolved else UiKit.GOLD))
 		box.add_child(row)
 		_slots.add_child(box)
 

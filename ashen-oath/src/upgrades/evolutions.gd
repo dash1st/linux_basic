@@ -1,0 +1,31 @@
+class_name Evolutions
+## 무기 진화: 최대 레벨 무기 + 짝이 되는 패시브(1단계 이상) → 레벨업·상자 카드 맨 앞에 "진화" 카드.
+## 진화하면 이름이 바뀌고 피해·재사용·범위·개수가 크게 오른다 (무기마다 배율).
+
+## 무기 id → [필요 패시브 id, 진화 이름, 설명, 피해 배율, 재사용 배율, 범위 배율, 개수 +]
+const LIST := {
+	"shield_bash": ["armor", "성채 방패", "피해 x2, 범위 x1.4, 더 자주", 2.0, 0.7, 1.4, 0],
+	"fireball": ["focus", "태양 화구", "피해 x1.8, 폭발 x1.5, 한 발 더", 1.8, 0.7, 1.5, 1],
+	"throwing_axe": ["might", "폭풍 도끼", "피해 x2, 도끼 2개 더", 2.0, 0.8, 1.3, 2],
+	"holy_aura": ["regen", "성역", "피해 x2.2, 범위 x1.5", 2.2, 0.8, 1.5, 0],
+	"lightning": ["fury", "천둥 심판", "피해 x1.8, 2번 더 떨어짐, 더 자주", 1.8, 0.6, 1.3, 2],
+	"frost_orbit": ["reach", "혹한의 왕관", "피해 x1.8, 고리 2개 더, 범위 x1.4", 1.8, 1.0, 1.4, 2],
+	"dagger": ["whetstone", "그림자 칼날 비", "피해 x1.8, 단검 3개 더, 훨씬 자주", 1.8, 0.6, 1.0, 3],
+}
+
+
+static func passive_for(weapon_id: String) -> String:
+	return LIST[weapon_id][0] if LIST.has(weapon_id) else ""
+
+
+## 지금 진화할 수 있는 무기 카드들
+static func available(loadout: Loadout) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for id: String in loadout.weapons:
+		var w: Weapon = loadout.weapons[id]
+		if w.evolved or not w.is_max() or not LIST.has(id):
+			continue
+		var e: Array = LIST[id]
+		if loadout.passives.get(e[0], 0) >= 1:
+			out.append({"kind": "evolve", "id": id, "title": e[1], "desc": "진화! " + e[2], "icon": w.def.icon, "level": 0})
+	return out

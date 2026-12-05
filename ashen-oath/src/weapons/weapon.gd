@@ -12,6 +12,10 @@ var stats: PlayerStats
 var world: Node2D
 
 var _timer := 0.3
+## 진화했으면 배율: [피해, 재사용, 범위, 개수 +] (Evolutions)
+var evolved := false
+var evo := [1.0, 1.0, 1.0, 0]
+var evo_name := ""
 
 
 func setup(d: WeaponDef, p: Player, e: EnemyManager, s: PlayerStats, w: Node2D) -> void:
@@ -23,19 +27,31 @@ func setup(d: WeaponDef, p: Player, e: EnemyManager, s: PlayerStats, w: Node2D) 
 
 
 func damage() -> float:
-	return def.stat("damage", level) * stats.damage_mult
+	return def.stat("damage", level) * stats.damage_mult * evo[0]
 
 
 func cooldown() -> float:
-	return def.stat("cooldown", level) * stats.cooldown_mult
+	return def.stat("cooldown", level) * stats.cooldown_mult * evo[1]
 
 
 func area() -> float:
-	return def.stat("area", level) * stats.area_mult
+	return def.stat("area", level) * stats.area_mult * evo[2]
 
 
 func amount() -> int:
-	return int(def.stat("amount", level)) + stats.amount_bonus
+	return int(def.stat("amount", level)) + stats.amount_bonus + int(evo[3])
+
+
+func display_name() -> String:
+	return evo_name if evolved else def.display_name
+
+
+## 진화 (Evolutions.LIST 한 줄)
+func evolve(e: Array) -> void:
+	evolved = true
+	evo_name = e[1]
+	evo = [e[3], e[4], e[5], e[6]]
+	_timer = 0.0
 
 
 func knockback() -> float:

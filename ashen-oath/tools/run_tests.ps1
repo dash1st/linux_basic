@@ -3,7 +3,7 @@
 # Godot 경로는 GODOT 환경 변수 또는 PATH의 godot.
 $godot = if ($env:GODOT) { $env:GODOT } else { "godot" }
 $tests = @("smoke_test", "combat_test", "action_test", "content_test", "hero_test", "boss_test",
-           "floor_boss_test", "meta_test", "shadow_test", "mini_test", "polish_test")
+           "floor_boss_test", "meta_test", "shadow_test", "mini_test", "polish_test", "evo_test")
 $failed = 0
 foreach ($t in $tests) {
     $out = & $godot --headless --path . -s "res://tools/scripts/$t.gd" 2>&1 | Out-String

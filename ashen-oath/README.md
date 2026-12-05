@@ -67,6 +67,7 @@ godot --headless --path . -s res://tools/scripts/meta_test.gd
 godot --headless --path . -s res://tools/scripts/shadow_test.gd
 godot --headless --path . -s res://tools/scripts/mini_test.gd
 godot --headless --path . -s res://tools/scripts/polish_test.gd
+godot --headless --path . -s res://tools/scripts/evo_test.gd
 # 성능 측정
 godot --headless --fixed-fps 60 --path . -s res://tools/scripts/perf_test.gd
 # 수치 점검 (5분 버틴 뒤 보스 잡는 시간): --fixed-fps 60 으로 빠르게

@@ -25,7 +25,8 @@ static func record(id: String) -> Dictionary:
 
 ## 판 결과(Main._result)를 기록한다. 최고 기록을 넘었으면 true
 ## 순서: 깊이 간 층 > 정복 여부 > (정복이면 짧은 시간, 아니면 오래 버틴 시간)
-static func submit(id: String, r: Dictionary) -> bool:
+## count_run = false면 판 수·정복 수는 세지 않는다 (무한 모드에서 쓰러진 것 = 이미 센 판)
+static func submit(id: String, r: Dictionary, count_run: bool = true) -> bool:
 	var cfg := ConfigFile.new()
 	cfg.load(records_path)
 	var old := record(id)
@@ -40,8 +41,9 @@ static func submit(id: String, r: Dictionary) -> bool:
 			better = true
 		elif won == old["cleared"]:
 			better = t < old["best_time"] if won else t > old["best_time"]
-	cfg.set_value(id, "runs", old["runs"] + 1)
-	cfg.set_value(id, "wins", old["wins"] + (1 if won else 0))
+	if count_run:
+		cfg.set_value(id, "runs", old["runs"] + 1)
+		cfg.set_value(id, "wins", old["wins"] + (1 if won else 0))
 	if better:
 		cfg.set_value(id, "best_floor", fl)
 		cfg.set_value(id, "cleared", won)
@@ -58,5 +60,7 @@ static func record_text(id: String) -> String:
 	var t: float = r["best_time"]
 	var ts := "%d:%02d" % [int(t) / 60, int(t) % 60]
 	if r["cleared"]:
+		if r["best_floor"] > 3:
+			return "정복 %d회 · 최고 %d층" % [r["wins"], r["best_floor"]]
 		return "정복 %d회 · 최단 %s" % [r["wins"], ts]
 	return "최고 %d층 · %s" % [r["best_floor"], ts]
