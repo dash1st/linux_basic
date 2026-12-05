@@ -9,6 +9,12 @@ var move_mult := 1.0
 var pickup_mult := 1.0
 var max_hp_bonus := 0.0
 var amount_bonus := 0
+## 받는 피해 감소 (0.06 = 6%)
+var armor := 0.0
+## 분노 충전 배율
+var rage_mult := 1.0
+## 초당 체력 회복
+var regen := 0.0
 
 
 ## PassiveDef.stat 이름으로 한 단계 올린다.
@@ -21,4 +27,7 @@ func apply(stat: String, amount: float) -> void:
 		"pickup": pickup_mult += amount
 		"max_hp": max_hp_bonus += amount
 		"amount": amount_bonus += int(amount)
+		"armor": armor = minf(0.6, armor + amount)
+		"rage": rage_mult += amount
+		"regen": regen += amount
 		_: push_warning("PlayerStats: 모르는 능력치 " + stat)

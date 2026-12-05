@@ -54,6 +54,7 @@ PC에서 터치 모드 시험: `godot --path . -- --touch`.
 godot --headless --path . -s res://tools/scripts/smoke_test.gd
 godot --headless --path . -s res://tools/scripts/combat_test.gd
 godot --headless --path . -s res://tools/scripts/action_test.gd
+godot --headless --path . -s res://tools/scripts/content_test.gd
 godot --headless --path . -s res://tools/scripts/mobile_test.gd -- --touch
 ```
 효과음 다시 만들기: `python tools/audio/gen_sfx.py`

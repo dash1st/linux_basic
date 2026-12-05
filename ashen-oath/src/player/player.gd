@@ -189,7 +189,7 @@ func hurt(amount: float, from: Vector2 = Vector2.INF, attacker: Node = null) -> 
 	if _iframes > 0.0:
 		return Hit.NONE
 	var result := Hit.TAKEN
-	var amt := amount * damage_taken_mult
+	var amt := amount * damage_taken_mult * (1.0 - stats.armor)
 	var knock_force := 120.0
 	if blocking and from != Vector2.INF:
 		var to_from := (from - global_position).normalized()
@@ -233,6 +233,8 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed("parry"):
 			try_parry()
 	_tick_timers(delta)
+	if stats.regen > 0.0 and hp < max_hp():
+		heal(stats.regen * delta)
 
 	var dir := read_input()
 	blocking = input_enabled and Input.is_action_pressed("parry") and rolling <= 0.0 and _dash_t <= 0.0

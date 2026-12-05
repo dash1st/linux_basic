@@ -37,6 +37,7 @@ var _pending_levels := 0
 ## 구르기로 적을 통과한 횟수 (roll_stack_needed마다 자동 무기 재발동)
 var roll_stack := 0
 var parries := 0
+var elite_kills := 0
 
 
 func _ready() -> void:
@@ -87,11 +88,14 @@ func _ready() -> void:
 	enemies.name = "Enemies"
 	add_child(enemies)
 	enemies.setup(config, player, actors)
+	enemies.world = fx_layer
+	enemies.dungeon = dungeon
 
 	spawner = WaveSpawner.new()
 	spawner.name = "Spawner"
 	add_child(spawner)
 	spawner.setup(config, enemies, dungeon, player)
+	spawner.elite_spawned.connect(func(_e): screen_fx.cutin("엘리트 등장", Color("ff7a5a"), 0.6))
 
 	loadout = Loadout.new()
 	loadout.name = "Loadout"
@@ -173,7 +177,13 @@ func _physics_process(delta: float) -> void:
 func _on_enemy_killed(e: Enemy) -> void:
 	kills += 1
 	hud.set_kills(kills)
-	gems.drop(e.global_position - Vector2(0, 4), e.def.xp)
+	gems.drop(e.global_position - Vector2(0, 4), e.def.xp * e.xp_mult)
+	if e.elite:
+		elite_kills += 1
+		player.heal(config.elite_heal)
+		Fx.text(fx_layer, e.body_center() - Vector2(0, 12), "엘리트 처치!", UiKit.GOLD)
+		Fx.ring(fx_layer, e.body_center(), 30.0, Color(2.0, 1.6, 0.6), 0.4)
+		camera.shake(3.0)
 	skills.add_rage(config.rage_per_kill)
 
 
@@ -190,6 +200,12 @@ func _on_parried(attacker: Node) -> void:
 		var e := attacker as Enemy
 		e.stun(config.parry_stun)
 		e.knock += (e.global_position - player.global_position).normalized() * 120.0 / e.def.mass
+	elif attacker is EnemyProjectile:
+		# 투사체 반사: 가장 가까운 적에게 (없으면 온 방향으로)
+		var b := attacker as EnemyProjectile
+		var target := enemies.nearest(b.global_position, 260.0)
+		var dir := (target.body_center() - b.global_position) if target != null else -b.velocity
+		b.reflect(dir, b.damage * config.reflect_damage_mult * stats.damage_mult)
 	time_fx.hitstop_then_slowmo(config.parry_hitstop, config.parry_slowmo, config.parry_slowmo_scale)
 	screen_fx.flash(Color(1, 1, 1, 0.55), 0.15)
 	camera.punch(1.06)

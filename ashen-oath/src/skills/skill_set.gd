@@ -55,6 +55,7 @@ func rage_full() -> bool:
 
 
 func add_rage(amount: float) -> void:
+	amount *= stats.rage_mult
 	if player.hp <= player.max_hp() * config.rage_low_hp:
 		amount *= config.rage_low_hp_mult
 	var before := rage

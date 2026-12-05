@@ -1,0 +1,42 @@
+class_name HolyAura
+extends Weapon
+## 성스러운 오라: 플레이어 주위 원 안의 적에게 쿨타임마다 피해 (항상 켜져 있음).
+
+var _ring: AuraRing
+
+
+func _ready() -> void:
+	_ring = AuraRing.new()
+	add_child(_ring)
+
+
+func fire() -> bool:
+	var c := player.global_position - Vector2(0, 4)
+	_ring.radius = area()
+	_ring.pulse()
+	for e in enemies.in_radius(c, area()):
+		e.take_damage(damage(), e.body_center() - c, knockback())
+	return true
+
+
+class AuraRing extends Node2D:
+	var radius := 30.0
+	var _t := 0.0
+	var _pulse := 0.0
+
+	func _ready() -> void:
+		z_index = -1
+		position = Vector2(0, -4)
+
+	func pulse() -> void:
+		_pulse = 1.0
+
+	func _process(delta: float) -> void:
+		_t += delta
+		_pulse = maxf(0.0, _pulse - delta * 4.0)
+		queue_redraw()
+
+	func _draw() -> void:
+		var a := 0.18 + 0.35 * _pulse
+		draw_circle(Vector2.ZERO, radius, Color(1.6, 1.4, 0.7, a * 0.35))
+		draw_arc(Vector2.ZERO, radius, 0, TAU, 32, Color(2.0, 1.8, 0.9, a + 0.1), 1.0)

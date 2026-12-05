@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PassiveDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/upgrades/passive_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "armor"
+display_name = "철갑 물약"
+description = "받는 피해 -{v}"
+icon = "flask_blue"
+max_level = 5
+stat = "armor"
+per_level = 0.06
+percent = true

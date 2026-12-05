@@ -24,6 +24,14 @@ var windup_t := 0.0
 var attack_cd := 0.0
 ## 벽에 부딪히면 받을 추가 피해 (돌진에 밀려날 때 설정)
 var slam_damage := 0.0
+## 이 개체의 반경·피해·경험치 배율 (엘리트는 크다)
+var radius := 5.0
+var damage_mult := 1.0
+var xp_mult := 1.0
+var elite := false
+var _base_scale := 1.0
+var _shadow: Sprite2D
+var _col: CollisionShape2D
 
 var _flash := 0.0
 var _sprite_y := 0.0
@@ -32,6 +40,7 @@ var _sprite_y := 0.0
 func setup(d: EnemyDef) -> void:
 	def = d
 	hp = d.max_hp
+	radius = d.radius
 	attack_cd = randf_range(0.0, 0.3)
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	collision_layer = LAYER_ENEMY
@@ -39,17 +48,17 @@ func setup(d: EnemyDef) -> void:
 
 	var shape := CircleShape2D.new()
 	shape.radius = d.radius
-	var col := CollisionShape2D.new()
-	col.shape = shape
-	col.position = Vector2(0, -d.radius)
-	add_child(col)
+	_col = CollisionShape2D.new()
+	_col.shape = shape
+	_col.position = Vector2(0, -d.radius)
+	add_child(_col)
 
-	var shadow := Sprite2D.new()
-	shadow.texture = DungeonFloor._shadow_texture()
-	shadow.modulate = Color(0, 0, 0, 0.45)
-	shadow.position = Vector2(0, -1)
-	shadow.scale = Vector2.ONE * (d.radius / 5.0)
-	add_child(shadow)
+	_shadow = Sprite2D.new()
+	_shadow.texture = DungeonFloor._shadow_texture()
+	_shadow.modulate = Color(0, 0, 0, 0.45)
+	_shadow.position = Vector2(0, -1)
+	_shadow.scale = Vector2.ONE * (d.radius / 5.0)
+	add_child(_shadow)
 
 	sprite = AnimatedSprite2D.new()
 	sprite.sprite_frames = SpriteAtlas.sprite_frames("enemy_" + d.sprite, {"run": d.sprite + "_run_anim"}, 9.0)
@@ -61,9 +70,27 @@ func setup(d: EnemyDef) -> void:
 	add_child(sprite)
 
 
+## 엘리트로 만든다: 크고 단단하고 아프며, 죽으면 경험치를 많이 준다
+func make_elite(hp_mult: float, dmg_mult: float, size_mult: float) -> void:
+	elite = true
+	hp = def.max_hp * hp_mult
+	damage_mult = dmg_mult
+	xp_mult = 12.0
+	radius = def.radius * size_mult
+	_base_scale = size_mult
+	(_col.shape as CircleShape2D).radius = radius
+	_col.position = Vector2(0, -radius)
+	_shadow.scale = Vector2.ONE * (radius / 5.0)
+	sprite.position = Vector2(0, _sprite_y * size_mult)
+	var ring := EliteRing.new()
+	ring.radius = radius + 3.0
+	add_child(ring)
+	move_child(ring, 0)
+
+
 ## 몸통 가운데 (피격·투사체 판정용)
 func body_center() -> Vector2:
-	return global_position - Vector2(0, def.radius + 2)
+	return global_position - Vector2(0, radius + 2)
 
 
 func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: float = 0.0, crit: bool = false) -> void:
@@ -72,7 +99,7 @@ func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: 
 	hp -= amount
 	_flash = 0.08
 	if knock_force > 0.0:
-		knock += knock_dir.normalized() * knock_force / def.mass
+		knock += knock_dir.normalized() * knock_force / (def.mass * (4.0 if elite else 1.0))
 	Fx.damage_number(get_parent(), body_center(), amount, Color("ffd34d") if crit else Color("fff3c4"), crit)
 	Sfx.play("hit_heavy" if crit else "hit")
 	if hp <= 0.0:
@@ -126,8 +153,26 @@ func _update_visual(delta: float) -> void:
 		c = Color.WHITE.lerp(WINDUP_COLOR, 0.5 + 0.5 * k)
 		squash = Vector2(1.0 + 0.15 * k, 1.0 - 0.12 * k)
 		sprite.speed_scale = 0.0
+	elif elite:
+		c = Color(1.35, 1.15, 0.75)
 	if _flash > 0.0:
 		_flash -= delta
 		c = Color(4, 4, 4)
 	sprite.modulate = c
-	sprite.scale = squash
+	sprite.scale = squash * _base_scale
+
+
+## 엘리트 발밑의 금빛 고리
+class EliteRing extends Node2D:
+	var radius := 8.0
+	var _t := 0.0
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var a := 0.6 + 0.3 * sin(_t * 5.0)
+		draw_set_transform(Vector2(0, -1), 0.0, Vector2(1.0, 0.5))
+		draw_arc(Vector2.ZERO, radius, 0, TAU, 24, Color(2.0, 1.6, 0.6, a), 1.5)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

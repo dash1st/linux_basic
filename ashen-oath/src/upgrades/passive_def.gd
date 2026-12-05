@@ -8,7 +8,7 @@ extends Resource
 @export var description: String = ""
 @export var icon: String = "flask_red"
 @export var max_level: int = 5
-## PlayerStats.apply 이름: damage, cooldown, area, move, pickup, max_hp, amount
+## PlayerStats.apply 이름: damage, cooldown, area, move, pickup, max_hp, amount, armor, rage, regen
 @export var stat: String = "damage"
 ## 한 단계당 수치 (배율은 0.1 = 10%)
 @export var per_level: float = 0.1
@@ -17,5 +17,11 @@ extends Resource
 
 
 func desc() -> String:
-	var v := ("%d%%" % roundi(per_level * 100.0)) if percent else str(roundi(per_level))
+	var v := ""
+	if percent:
+		v = "%d%%" % roundi(per_level * 100.0)
+	elif is_equal_approx(per_level, roundf(per_level)):
+		v = str(roundi(per_level))
+	else:
+		v = "%.1f" % per_level
 	return description.replace("{v}", v)

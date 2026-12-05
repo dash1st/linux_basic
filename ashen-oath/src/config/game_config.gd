@@ -46,6 +46,8 @@ extends Resource
 ## 막기(패링 키 누르고 있기): 정면 피해 감소율, 이동 속도 배율
 @export var block_reduction: float = 0.6
 @export var block_move_mult: float = 0.5
+## 패링으로 반사한 투사체 피해 배율 (원래 피해 기준)
+@export var reflect_damage_mult: float = 3.0
 
 @export_group("Rage")
 ## 분노 게이지 (궁극기). 가득 차면 R
@@ -81,6 +83,15 @@ extends Resource
 ## 적끼리 밀어내는 거리·세기
 @export var enemy_separation: float = 10.0
 @export var enemy_separation_force: float = 60.0
+
+## 엘리트: 처음 등장 시각, 이후 간격 (초), 체력·피해·크기 배율
+@export var elite_start: float = 90.0
+@export var elite_interval: float = 60.0
+@export var elite_hp_mult: float = 10.0
+@export var elite_damage_mult: float = 1.5
+@export var elite_size: float = 1.5
+## 엘리트 처치 시 체력 회복
+@export var elite_heal: float = 15.0
 
 @export_group("Arena")
 ## 타일 한 칸 크기 (px)

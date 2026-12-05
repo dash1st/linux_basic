@@ -1,11 +1,15 @@
 class_name WaveSpawner
 extends Node
 ## 시간이 지날수록 더 많이, 더 센 적을 화면 밖에서 만든다.
+## elite_start초부터 elite_interval마다 엘리트 한 마리 (그때 나올 수 있는 가장 센 근접 적).
+
+signal elite_spawned(enemy: Enemy)
 
 const DEFS := [
 	preload("res://assets/data/enemies/goblin.tres"),
 	preload("res://assets/data/enemies/skeleton.tres"),
 	preload("res://assets/data/enemies/orc_warrior.tres"),
+	preload("res://assets/data/enemies/orc_shaman.tres"),
 ]
 
 var config: GameConfig
@@ -17,6 +21,7 @@ var elapsed := 0.0
 var enabled := true
 
 var _budget := 0.0
+var _next_elite := -1.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -31,6 +36,11 @@ func setup(cfg: GameConfig, m: EnemyManager, d: DungeonFloor, p: Player) -> void
 func _physics_process(delta: float) -> void:
 	if not enabled:
 		return
+	if _next_elite < 0.0:
+		_next_elite = config.elite_start
+	if elapsed >= _next_elite:
+		_next_elite = elapsed + config.elite_interval
+		spawn_elite()
 	_budget += config.spawn_rate(elapsed) * delta
 	while _budget >= 1.0:
 		_budget -= 1.0
@@ -53,6 +63,22 @@ func pick_def() -> EnemyDef:
 		if r <= 0.0:
 			return d
 	return pool[0]
+
+
+func spawn_elite() -> Enemy:
+	var best: EnemyDef = null
+	for d: EnemyDef in DEFS:
+		if d.ranged or elapsed < d.appear_after:
+			continue
+		if best == null or d.max_hp > best.max_hp:
+			best = d
+	var pos := find_spawn_point()
+	if best == null or pos == Vector2.INF:
+		return null
+	var e := manager.spawn(best, pos)
+	e.make_elite(config.elite_hp_mult, config.elite_damage_mult, config.elite_size)
+	elite_spawned.emit(e)
+	return e
 
 
 func spawn_one() -> Enemy:

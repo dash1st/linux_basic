@@ -25,3 +25,12 @@ extends Resource
 @export var windup: float = 0.35
 ## 공격 후 다음 공격까지 (초)
 @export var attack_cooldown: float = 0.9
+
+@export_group("Ranged")
+## 원거리 적: 거리를 두고 투사체를 쏜다 (패링하면 반사)
+@export var ranged: bool = false
+## 이 거리를 유지하려 한다 (px)
+@export var keep_distance: float = 100.0
+## 이 거리 안이면 공격 예고 시작 (px)
+@export var attack_range: float = 150.0
+@export var projectile_speed: float = 110.0

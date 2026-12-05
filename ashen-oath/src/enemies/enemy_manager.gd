@@ -11,6 +11,9 @@ var config: GameConfig
 var player: Player
 var actors: Node2D
 var enemies: Array[Enemy] = []
+## 투사체를 붙일 곳·벽 판정 (Main이 넣어줌, 없으면 원거리 공격 안 함)
+var world: Node2D
+var dungeon: DungeonFloor
 
 var _grid := {}
 
@@ -53,10 +56,18 @@ func _physics_process(delta: float) -> void:
 		var to_player := ppos - e.global_position
 		var dist := to_player.length()
 		var desired := Vector2.ZERO
-		# 공격 거리까지만 다가간다 (플레이어 몸을 뚫고 지나가지 않게)
-		var stop := e.def.radius + config.player_radius
-		if e.stun_t <= 0.0 and e.windup_t <= 0.0 and dist > stop:
-			desired = to_player.normalized() * minf(e.def.speed, (dist - stop) * 10.0)
+		if e.stun_t <= 0.0 and e.windup_t <= 0.0:
+			if e.def.ranged:
+				# 원거리: 일정 거리를 유지 (너무 가까우면 물러남)
+				if dist > e.def.keep_distance + 12.0:
+					desired = to_player.normalized() * e.def.speed
+				elif dist < e.def.keep_distance - 12.0:
+					desired = -to_player.normalized() * e.def.speed * 0.7
+			else:
+				# 공격 거리까지만 다가간다 (플레이어 몸을 뚫고 지나가지 않게)
+				var stop := e.radius + config.player_radius
+				if dist > stop:
+					desired = to_player.normalized() * minf(e.def.speed, (dist - stop) * 10.0)
 		# 주변 적과 겹치면 밀어낸다 (떼가 한 점에 뭉치지 않게)
 		var push := Vector2.ZERO
 		for other: Enemy in _neighbors(e.global_position):
@@ -76,18 +87,36 @@ func _physics_process(delta: float) -> void:
 func _attack(e: Enemy, dist: float, delta: float) -> void:
 	if e.stun_t > 0.0:
 		return
-	var reach := e.def.radius + config.player_radius + 3.0
+	var reach := e.radius + config.player_radius + 3.0
+	if e.def.ranged:
+		reach = e.def.attack_range if world != null else -1.0
 	if e.windup_t > 0.0:
 		e.windup_t -= delta
 		if e.windup_t <= 0.0:
 			e.windup_t = 0.0
 			e.attack_cd = e.def.attack_cooldown
-			if dist <= reach + 6.0:
-				player.hurt(e.def.damage, e.global_position, e)
+			if e.def.ranged:
+				if dist <= reach + 40.0:
+					_shoot(e)
+			elif dist <= reach + 6.0:
+				player.hurt(e.def.damage * e.damage_mult, e.global_position, e)
 		return
 	e.attack_cd -= delta
 	if e.attack_cd <= 0.0 and dist <= reach and not player.dead:
 		e.windup_t = e.def.windup
+
+
+func _shoot(e: Enemy) -> void:
+	var b := EnemyProjectile.new()
+	var from := e.body_center()
+	b.position = from
+	b.velocity = (player.body_center() - from).normalized() * e.def.projectile_speed
+	b.damage = e.def.damage * e.damage_mult
+	b.player = player
+	b.enemies = self
+	b.dungeon = dungeon
+	world.add_child(b)
+	Sfx.play("fireball")
 
 
 func _key(p: Vector2) -> Vector2i:
@@ -132,7 +161,7 @@ func nearest(pos: Vector2, max_dist: float = INF) -> Enemy:
 func in_radius(pos: Vector2, r: float) -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	for e in enemies:
-		var rr := r + e.def.radius
+		var rr := r + e.radius
 		if e.body_center().distance_squared_to(pos) <= rr * rr:
 			out.append(e)
 	return out
