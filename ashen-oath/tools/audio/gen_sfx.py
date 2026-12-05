@@ -193,11 +193,67 @@ def enemy_die():
     return mix(pop, tonal)
 
 
+def boss():
+    """보스 등장: 낮게 떨리는 으르렁 + 거친 숨"""
+    t = n(1.2)
+    growl = tone(lambda i: 55 + 6 * math.sin(2 * math.pi * 7 * i / RATE) - 15 * i / t, t, saw)
+    growl = [x * math.sin(math.pi * i / t) ** 0.6 for i, x in enumerate(growl)]
+    growl = lowpass(growl, 700)
+    rasp = lowpass([noise() * 0.5 * math.sin(math.pi * i / t) for i in range(t)], 500)
+    return mix(growl, rasp)
+
+
+def evolve():
+    """무기 진화: 올라가는 화음 + 반짝임"""
+    notes = [392.0, 523.25, 659.25, 783.99, 1046.5]
+    out = []
+    for k, f in enumerate(notes):
+        t = n(0.07 if k < 4 else 0.55)
+        out += [
+            (math.sin(2 * math.pi * f * i / RATE) + 0.5 * math.sin(2 * math.pi * f * 1.5 * i / RATE)
+             + 0.3 * math.sin(2 * math.pi * f * 2 * i / RATE)) * env(i, t, 0.003, 1.0 if k < 4 else 1.6)
+            for i in range(t)
+        ]
+    t = len(out)
+    sparkle = [0.25 * math.sin(2 * math.pi * 2600 * i / RATE) * (0.5 + 0.5 * math.sin(2 * math.pi * 18 * i / RATE)) * env(i, t, 0.05, 2)
+               for i in range(t)]
+    return mix(out, sparkle)
+
+
+def ring():
+    """반지: 종소리 (비정수배 배음)"""
+    t = n(0.7)
+    parts = [(1180, 1.0, 2.0), (1820, 0.6, 3.0), (2650, 0.4, 4.0), (3410, 0.2, 5.0)]
+    return mix(*[[a * math.sin(2 * math.pi * f * i / RATE) * env(i, t, 0.001, c) for i in range(t)] for f, a, c in parts])
+
+
+def thunder():
+    """낙뢰: 날카로운 갈라짐 + 낮은 울림"""
+    t = n(0.6)
+    crack = lowpass([noise() * env(i, t, 0.0, 9) for i in range(t)], 6000)
+    rumble = lowpass([noise() * env(i, t, 0.01, 1.6) for i in range(t)], 260)
+    return mix(scale(crack, 1.3), scale(rumble, 1.6))
+
+
+def stairs():
+    """계단: 내려가는 네 음"""
+    notes = [783.99, 659.25, 523.25, 392.0]
+    out = []
+    for k, f in enumerate(notes):
+        t = n(0.11 if k < 3 else 0.35)
+        out += [(0.7 * math.sin(2 * math.pi * f * i / RATE) + 0.3 * square(2 * math.pi * f * i / RATE)) * env(i, t, 0.003, 1.3)
+                for i in range(t)]
+    return lowpass(out, 3500)
+
+
 SOUNDS = {
     "hit": (hit, 0.7), "hit_heavy": (hit_heavy, 0.9), "swing": (swing, 0.6), "roll": (roll, 0.6),
     "fireball": (fireball, 0.6), "explode": (explode, 0.8), "gem": (gem, 0.5), "levelup": (levelup, 0.8),
     "hurt": (hurt, 0.8), "parry": (parry, 0.95), "charge": (charge, 0.8), "shout": (shout, 0.85),
     "wall": (wall, 0.95), "enemy_die": (enemy_die, 0.6),
+    # 아래는 나중에 추가 (위 순서를 바꾸지 않아야 기존 소리가 그대로 나온다)
+    "boss": (boss, 0.95), "evolve": (evolve, 0.8), "ring": (ring, 0.7), "thunder": (thunder, 0.85),
+    "stairs": (stairs, 0.75),
 }
 
 if __name__ == "__main__":

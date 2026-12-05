@@ -72,6 +72,8 @@ var miniboss: Boss
 var _mini_spawned := false
 var _ring_pending := 0
 var tutorial: Tutorial
+## 도감에 더할 것 (판 끝·층 이동 때 저장)
+var codex_pending := {}
 var _ambient: CanvasModulate
 
 
@@ -212,6 +214,11 @@ func _ready() -> void:
 	player.died.connect(_on_player_died)
 	loadout.changed.connect(func(): hud.set_loadout(loadout))
 	loadout.evolved.connect(_on_evolved)
+	loadout.weapon_added.connect(func(w: Weapon): _codex("weapon_" + w.def.id))
+	rings.changed.connect(func():
+		for id in rings.owned:
+			if not codex_pending.has("ring_" + id):
+				_codex("ring_" + id))
 	level_up.chosen.connect(_on_choice)
 	level_up.reroll_requested.connect(_on_reroll)
 	game_over.restart_requested.connect(_restart)
@@ -355,7 +362,7 @@ func start_boss() -> Boss:
 		Fx.text(fx_layer, player.body_center() - Vector2(0, 30), hint, Color("e9b6ff"))
 	screen_fx.vignette(Color(0.6, 0.1, 0.8, 0.4), 0.6, 0.6)
 	camera.shake(4.0)
-	Sfx.play("ult")
+	Sfx.play("boss")
 	return q
 
 
@@ -399,6 +406,7 @@ func next_floor() -> void:
 
 
 func _build_floor(n: int) -> void:
+	Codex.flush(codex_pending)
 	floor_num = n
 	floor_t = 0.0
 	_mini_spawned = false
@@ -440,6 +448,7 @@ func _win() -> void:
 ## 판 끝: 기록 저장 후 결과 화면용 사전 (new_record 포함)
 func _finish(victory: bool) -> Dictionary:
 	# 무한 모드에서 쓰러지면 이미 정복한 판이므로 정복으로 기록 (판 수는 한 번만)
+	Codex.flush(codex_pending)
 	var r := _result(victory or endless)
 	r["endless"] = endless
 	r["new_record"] = GameState.submit(player.hero.id, r, not endless)
@@ -474,7 +483,16 @@ func _result(victory: bool) -> Dictionary:
 	}
 
 
+func _codex(key: String, n: int = 1) -> void:
+	codex_pending[key] = int(codex_pending.get(key, 0)) + n
+
+
+func _exit_tree() -> void:
+	Codex.flush(codex_pending)  # 일시정지 → 처음으로 등 판 도중 나가도 저장
+
+
 func _on_enemy_killed(e: Enemy) -> void:
+	_codex("enemy_" + e.def.id)
 	if e is Boss and (e as Boss).is_mini:
 		_after_mini_death.call_deferred(e, e.global_position)
 	elif e is Boss:
@@ -494,10 +512,11 @@ func _on_enemy_killed(e: Enemy) -> void:
 
 
 func _on_evolved(w: Weapon) -> void:
+	_codex("evo_" + w.def.id)
 	screen_fx.cutin("진화 — %s" % w.display_name(), Color("ff9a4d"), 0.8)
 	screen_fx.flash(Color(1.0, 0.7, 0.3, 0.5), 0.3)
 	Fx.ring(fx_layer, player.body_center(), 40.0, Color(2.2, 1.4, 0.5), 0.4)
-	Sfx.play("ult")
+	Sfx.play("evolve")
 
 
 func _on_player_hurt(amount: float) -> void:
@@ -642,7 +661,7 @@ func _revive() -> void:
 	screen_fx.cutin("맹세는 꺾이지 않는다", UiKit.GOLD, 0.9)
 	Fx.ring(fx_layer, player.body_center(), 80.0, Color(2.0, 1.6, 0.6), 0.5)
 	camera.shake(4.0)
-	Sfx.play("ult")
+	Sfx.play("wall")
 
 
 func _restart() -> void:

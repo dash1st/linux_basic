@@ -5,6 +5,7 @@ extends Node
 
 signal changed
 signal evolved(weapon: Weapon)
+signal weapon_added(weapon: Weapon)
 
 var config: GameConfig
 var player: Player
@@ -36,6 +37,7 @@ func add_weapon(id: String) -> Weapon:
 	w.setup(def, player, enemies, stats, fx_layer)
 	add_child(w)
 	weapons[id] = w
+	weapon_added.emit(w)
 	changed.emit()
 	return w
 

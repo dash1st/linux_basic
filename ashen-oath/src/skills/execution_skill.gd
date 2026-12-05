@@ -27,7 +27,7 @@ func _activate() -> void:
 	p.input_enabled = false
 	kit.screen_fx.vignette(Color(0.4, 0.2, 0.9, 0.5), def.duration, 0.3)
 	kit.screen_fx.cutin("처형", Color("b9a2ff"), 0.4)
-	Sfx.play("ult")
+	Sfx.play("charge")
 
 
 func _tick(delta: float) -> void:

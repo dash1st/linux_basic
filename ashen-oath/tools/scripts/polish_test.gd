@@ -122,6 +122,23 @@ func _run() -> void:
 	# 6) 휴대폰 상한
 	_check(main.config.max_enemies_touch < main.config.max_enemies, "휴대폰 적 상한 %d (PC %d)" % [main.config.max_enemies_touch, main.config.max_enemies])
 
+	# 6-1) 코드가 부르는 효과음 이름이 모두 실제로 있는지 (없으면 조용히 안 남)
+	var missing := []
+	var re := RegEx.create_from_string(r'Sfx\.play\("([a-z_]+)"\)')
+	var dirs := ["res://src"]
+	while not dirs.is_empty():
+		var d: String = dirs.pop_back()
+		for f in DirAccess.get_files_at(d):
+			if f.ends_with(".gd"):
+				var text := FileAccess.get_file_as_string(d + "/" + f)
+				for m in re.search_all(text):
+					if not Sfx.SOUNDS.has(m.get_string(1)) and not (m.get_string(1) in missing):
+						missing.append(m.get_string(1))
+		for sub in DirAccess.get_directories_at(d):
+			dirs.append(d + "/" + sub)
+	_check(missing.is_empty(), "효과음 이름 모두 있음 (없는 것: %s)" % [missing])
+	_check(main.sfx._streams.size() == Sfx.SOUNDS.size(), "효과음 %d개 불러옴" % main.sfx._streams.size())
+
 	# 7) 첫 판 안내: 상황이 처음 생길 때 한 번씩, 다음 판엔 안 나옴
 	main.queue_free()
 	await process_frame

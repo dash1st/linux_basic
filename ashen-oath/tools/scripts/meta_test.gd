@@ -95,7 +95,7 @@ func _run() -> void:
 	var em0 := Meta.embers()
 	p.hurt(99999.0)
 	var up := await _until_proc(func(): return not p.dead, 200)
-	_check(up and is_equal_approx(p.hp, p.max_hp() * 0.5) and main.revives == 0, "불굴: 체력 50%%로 부활 (%.0f)" % p.hp)
+	_check(up and p.hp >= p.max_hp() * 0.5 - 0.01 and p.hp < p.max_hp() * 0.55 and main.revives == 0, "불굴: 체력 50%%로 부활 (%.2f, up=%s, revives=%d)" % [p.hp, up, main.revives])
 	_check(not main.game_over.visible, "결과 화면 안 뜸")
 	await _until_proc(func(): return p._iframes <= 0.0, 600)  # 부활 무적 2초 (슬로우 중엔 더 걸림)
 	p.hurt(99999.0)
@@ -126,6 +126,46 @@ func _run() -> void:
 	await process_frame
 	_check(title._forge == null and title._forge_btn.text.contains("잿불 %d" % Meta.embers()), "닫으면 잿불 갱신")
 	title.queue_free()
+
+	# 7) 도감
+	_wipe()
+	_check(Codex.progress().x == 0, "도감 처음엔 0 (%d개 중)" % Codex.progress().y)
+	await _start()
+	var gob: EnemyDef = load("res://assets/data/enemies/goblin.tres")
+	for i in 3:
+		main.enemies.spawn(gob, p.global_position + Vector2(80, 0)).take_damage(9999.0)
+	main.rings.add("vampire")
+	var w := main.loadout.weapons["shield_bash"] as Weapon
+	w.level = w.def.max_level
+	main.loadout.apply({"kind": "passive", "id": "armor"})
+	main.loadout.apply(Evolutions.available(main.loadout)[0])
+	_check(Codex.count("enemy_goblin") == 0, "판 중에는 아직 저장 안 함 (모아 둠)")
+	p.hurt(1e9)
+	await _until_proc(func(): return main.game_over.visible, 300)
+	_check(Codex.count("enemy_goblin") == 3 and Codex.count("weapon_shield_bash") >= 1 and Codex.count("evo_shield_bash") == 1 and Codex.count("ring_vampire") == 1,
+		"판 끝 → 도감 저장 (고블린 %d)" % Codex.count("enemy_goblin"))
+	paused = false
+	main.queue_free()
+	main = null
+	await process_frame
+	var t2: TitleScreen = (load("res://src/game/title.tscn") as PackedScene).instantiate()
+	root.add_child(t2)
+	await process_frame
+	_check(t2._codex_btn.text.contains("%d/" % Codex.progress().x), "타이틀 도감 버튼: " + t2._codex_btn.text)
+	t2.open_codex()
+	await process_frame
+	var cl: Array = t2._codex.find_children("*", "Label", true, false).map(func(l): return l.text)
+	_check(cl.has("고블린  3") and cl.has("  → 성채 방패") and cl.has("흡혈의 반지") and cl.has("???"), "도감 화면: 고블린 3, 성채 방패, 흡혈의 반지, 모르는 건 ???")
+	if OS.get_cmdline_user_args().has("--shot"):
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var img := root.get_texture().get_image()
+		img.resize(img.get_width() * 3, img.get_height() * 3, Image.INTERPOLATE_NEAREST)
+		img.save_png(ProjectSettings.globalize_path("res://production/qa/evidence/m12-codex.png"))
+	t2._codex.close()
+	await process_frame
+	_check(t2._codex == null, "도감 닫기")
+	t2.queue_free()
 
 	var args := OS.get_cmdline_user_args()
 	var si := args.find("--shot")

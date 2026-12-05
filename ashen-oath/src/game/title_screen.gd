@@ -32,6 +32,8 @@ var _started := false
 var _axis_latched := false
 var _forge: ForgeScreen
 var _forge_btn: Button
+var _codex: CodexScreen
+var _codex_btn: Button
 
 
 func _ready() -> void:
@@ -81,6 +83,18 @@ func _ready() -> void:
 	add_child(_forge_btn)
 	UiKit.place(_forge_btn, Vector2(1, 1), Vector2(-122, -26), Vector2(116, 20))
 	_update_forge_btn()
+
+	_codex_btn = Button.new()
+	_codex_btn.focus_mode = Control.FOCUS_NONE
+	UiKit.apply_font(_codex_btn, 10)
+	_codex_btn.add_theme_stylebox_override("normal", UiKit.panel_style(UiKit.GOLD))
+	_codex_btn.add_theme_stylebox_override("hover", UiKit.panel_style(Color.WHITE))
+	_codex_btn.add_theme_stylebox_override("pressed", UiKit.panel_style(Color.WHITE))
+	var pr := Codex.progress()
+	_codex_btn.text = ("도감 %d/%d" if UiKit.is_touch() else "도감 (B) %d/%d") % [pr.x, pr.y]
+	_codex_btn.pressed.connect(open_codex)
+	add_child(_codex_btn)
+	UiKit.place(_codex_btn, Vector2(0, 1), Vector2(6, -26), Vector2(84, 20))
 	_select(selected)
 
 
@@ -89,8 +103,16 @@ func _update_forge_btn() -> void:
 	_forge_btn.text = "맹세의 화로%s · 잿불 %d" % [key, Meta.embers()]
 
 
+func open_codex() -> void:
+	if _codex != null or _forge != null or _started:
+		return
+	_codex = CodexScreen.new()
+	add_child(_codex)
+	_codex.closed.connect(func(): _codex = null)
+
+
 func open_forge() -> void:
-	if _forge != null or _started:
+	if _forge != null or _codex != null or _started:
 		return
 	_forge = ForgeScreen.new()
 	add_child(_forge)
@@ -201,7 +223,7 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _started or _forge != null:
+	if _started or _forge != null or _codex != null:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).physical_keycode
@@ -216,6 +238,8 @@ func _input(event: InputEvent) -> void:
 				_start(selected)
 			KEY_U:
 				open_forge()
+			KEY_B:
+				open_codex()
 	elif event is InputEventJoypadButton and event.pressed:
 		_start(selected)
 	elif event is InputEventJoypadMotion and (event as InputEventJoypadMotion).axis == JOY_AXIS_LEFT_X:

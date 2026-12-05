@@ -186,7 +186,7 @@ func death_zone() -> DeathZone:
 	for i in 3:
 		z.safe.append(_free_near(player.global_position, 55.0, 115.0) - player.global_position)
 	floor_layer.add_child(z)
-	Sfx.play("ult")
+	Sfx.play("thunder")
 	return z
 
 

@@ -28,7 +28,7 @@ func can_use() -> bool:
 
 func interact() -> void:
 	_used = true
-	Sfx.play("levelup")
+	Sfx.play("stairs")
 	main.next_floor()
 
 

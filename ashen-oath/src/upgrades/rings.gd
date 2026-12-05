@@ -46,6 +46,7 @@ func add(id: String) -> void:
 	if owned.size() >= MAX or has(id):
 		return
 	owned.append(id)
+	Sfx.play("ring")
 	if id == "greed":
 		main.stats.xp_mult += 0.2
 	changed.emit()
@@ -99,4 +100,4 @@ func _physics_process(delta: float) -> void:
 		Fx.bolt(main.fx_layer, e.body_center() - Vector2(0, 60), e.body_center(), Color(1.4, 1.7, 2.4))
 		e.take_damage(22.0 * main.stats.damage_mult, Vector2.ZERO, 0.0)
 	if not near.is_empty():
-		Sfx.play("explode")
+		Sfx.play("thunder")

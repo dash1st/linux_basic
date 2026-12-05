@@ -17,5 +17,5 @@ func fire() -> bool:
 		for o in enemies.in_radius(at, area()):
 			o.take_damage(damage(), o.body_center() - at, knockback())
 		Fx.ring(world, at, area(), Color(1.6, 1.7, 2.4), 0.15)
-	Sfx.play("hit_heavy")
+	Sfx.play("thunder")
 	return true
