@@ -233,6 +233,17 @@ func slow(seconds: float) -> void:
 	slow_t = maxf(slow_t, seconds)
 
 
+## 불굴: 쓰러진 상태에서 최대 체력 frac만큼으로 일어난다 (2초 무적)
+func revive(frac: float) -> void:
+	if not dead:
+		return
+	dead = false
+	hp = max_hp() * frac
+	_iframes = 2.0
+	sprite.modulate = Color.WHITE
+	hp_changed.emit(hp, max_hp())
+
+
 func heal(amount: float) -> void:
 	if dead:
 		return

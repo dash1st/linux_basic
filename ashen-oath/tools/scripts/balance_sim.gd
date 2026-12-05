@@ -31,7 +31,8 @@ func _run() -> void:
 		var max_alive := 0
 		var boss_t := -1.0
 		var lv_at_boss := 0
-		while t < main.config.floor_time + 300.0:
+		# 게임 시간 기준 (패링 슬로우모션 중엔 게임 시간이 느리게 간다)
+		while main.floor_t < main.config.floor_time + 300.0 and t < 3000.0:
 			if main.level_up.visible:
 				main.level_up._pick(randi() % 3)
 			p.hp = p.max_hp()
@@ -42,7 +43,7 @@ func _run() -> void:
 				_auto_parry(p)
 			max_alive = maxi(max_alive, main.enemies.count())
 			if main.boss != null and boss_t < 0.0:
-				boss_t = t
+				boss_t = main.floor_t
 				lv_at_boss = main.level
 			if main.phase == Main.Phase.CLEARED:
 				break
@@ -54,7 +55,7 @@ func _run() -> void:
 		print("[%d층] hero=%s  보스 등장 레벨=%d  처치=%d  최대 동시=%d  패링=%d" % [f, GameState.hero_id, lv_at_boss, main.kills, max_alive, main.parries])
 		print("  무기: %s" % ", ".join(w))
 		if main.phase == Main.Phase.CLEARED:
-			print("  보스 처치 시간: %.1f초" % (t - boss_t))
+			print("  보스 처치 시간: %.1f초 (게임 시간)" % (main.floor_t - boss_t))
 		else:
 			print("  보스 못 잡음 (남은 체력 %.0f%%)" % (main.boss.hp_ratio() * 100.0 if is_instance_valid(main.boss) else -1.0))
 			break

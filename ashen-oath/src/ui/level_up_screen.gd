@@ -4,6 +4,13 @@ extends CanvasLayer
 ## 마우스 클릭 또는 1/2/3 키, 패드는 좌우 + A.
 
 signal chosen(choice: Dictionary)
+## 다시 뽑기 (메타 강화). Main이 새 카드로 reopen()
+signal reroll_requested
+
+## 남은 다시 뽑기 횟수 (0이면 버튼 없음)
+var rerolls := 0
+var _level := 1
+var _title := ""
 
 var _choices: Array[Dictionary] = []
 var _buttons: Array[Button] = []
@@ -18,6 +25,8 @@ func _ready() -> void:
 
 ## title이 있으면 "레벨 업!" 대신 (보물 상자 등)
 func open(choices: Array[Dictionary], level: int, title_text: String = "") -> void:
+	_level = level
+	_title = title_text
 	_choices = choices
 	if _root:
 		_root.queue_free()
@@ -52,9 +61,26 @@ func open(choices: Array[Dictionary], level: int, title_text: String = "") -> vo
 	if UiKit.is_touch():
 		hint.text = "카드를 누르세요"
 
+	if rerolls > 0:
+		var rb := Button.new()
+		rb.text = ("다시 뽑기 (%d)" if UiKit.is_touch() else "다시 뽑기 R (%d)") % rerolls
+		UiKit.apply_font(rb, 10)
+		rb.focus_mode = Control.FOCUS_NONE
+		rb.add_theme_stylebox_override("normal", UiKit.panel_style(Color("8fe3ff")))
+		rb.add_theme_stylebox_override("hover", UiKit.panel_style(Color.WHITE))
+		rb.add_theme_stylebox_override("pressed", UiKit.panel_style(Color.WHITE))
+		rb.pressed.connect(func(): reroll_requested.emit())
+		_root.add_child(rb)
+		UiKit.place(rb, Vector2(0.5, 0), Vector2(-45, 238), Vector2(90, 18))
+
 	visible = true
 	if not _buttons.is_empty():
 		_buttons[0].grab_focus()
+
+
+## 같은 제목으로 카드만 새로
+func reopen(choices: Array[Dictionary]) -> void:
+	open(choices, _level, _title)
 
 
 func _make_card(i: int, c: Dictionary) -> Button:
@@ -112,6 +138,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
+		if (event as InputEventKey).physical_keycode == KEY_R and rerolls > 0:
+			reroll_requested.emit()
+			get_viewport().set_input_as_handled()
+			return
 		var idx: int = (event as InputEventKey).physical_keycode - KEY_1
 		if idx >= 0 and idx < _choices.size():
 			_pick(idx)

@@ -34,7 +34,7 @@ func interact() -> void:
 	Sfx.play("levelup")
 	await get_tree().create_timer(0.25).timeout
 	if is_instance_valid(main):
-		main.grant_bonus_card()
+		main.grant_bonus_card("보물 상자!")
 	var tw := create_tween()
 	tw.tween_interval(1.5)
 	tw.tween_property(self, "modulate:a", 0.0, 0.5)

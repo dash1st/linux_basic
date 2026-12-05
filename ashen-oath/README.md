@@ -9,6 +9,9 @@
 봉인된 용이 깨어나 지하 던전이 지상을 삼키기 시작했다. 맹세를 한 모험가가 되어 층마다 몰려오는 괴물을 버티고, 층의 주인을 쓰러뜨리며 용의 둥지까지 내려간다.
 
 ## 문서 구성
+
+변경 내역은 [CHANGELOG.md](CHANGELOG.md), 진행 상황은 [PROGRESS.md](PROGRESS.md).
+
 | 문서 | 내용 |
 |---|---|
 | [design/game-brief.md](design/game-brief.md) | 콘셉트, 핵심 루프, 차별점, 타깃 |
@@ -60,6 +63,7 @@ godot --headless --path . -s res://tools/scripts/hero_test.gd
 godot --headless --path . -s res://tools/scripts/mobile_test.gd -- --touch
 godot --headless --path . -s res://tools/scripts/boss_test.gd
 godot --headless --path . -s res://tools/scripts/floor_boss_test.gd
+godot --headless --path . -s res://tools/scripts/meta_test.gd
 # 수치 점검 (5분 버틴 뒤 보스 잡는 시간): --fixed-fps 60 으로 빠르게
 godot --headless --fixed-fps 60 --path . -s res://tools/scripts/balance_sim.gd -- knight 1
 # 3층까지 (자동 패링)

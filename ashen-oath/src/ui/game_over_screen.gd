@@ -55,7 +55,7 @@ func open(r: Dictionary) -> void:
 	var panel := Panel.new()
 	panel.add_theme_stylebox_override("panel", UiKit.panel_style())
 	_root.add_child(panel)
-	UiKit.place(panel, Vector2(0.5, 0), Vector2(-80, 90), Vector2(160, 12 + rows.size() * 14))
+	UiKit.place(panel, Vector2(0.5, 0), Vector2(-80, 84), Vector2(160, 12 + rows.size() * 14))
 	for i in rows.size():
 		var k := UiKit.label(rows[i][0], 10, UiKit.DIM)
 		panel.add_child(k)
@@ -66,11 +66,17 @@ func open(r: Dictionary) -> void:
 		v.position = Vector2(80, 5 + i * 14)
 		v.size = Vector2(68, 12)
 
+	if r.has("embers"):
+		var em := UiKit.label("잿불 +%d  (보유 %d)" % [r["embers"], r.get("embers_total", 0)], 10, Color("ff9a4d"))
+		em.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_root.add_child(em)
+		UiKit.wide(em, 184.0, 12.0)
+
 	var touch := UiKit.is_touch()
 	var again := _button("다시 도전" if touch else "다시 도전 (R)", func(): restart_requested.emit())
-	UiKit.place(again, Vector2(0.5, 0), Vector2(-106, 200), Vector2(100, 24))
+	UiKit.place(again, Vector2(0.5, 0), Vector2(-106, 202), Vector2(100, 24))
 	var title := _button("직업 선택" if touch else "직업 선택 (T)", _to_title)
-	UiKit.place(title, Vector2(0.5, 0), Vector2(6, 200), Vector2(100, 24))
+	UiKit.place(title, Vector2(0.5, 0), Vector2(6, 202), Vector2(100, 24))
 	visible = true
 	again.grab_focus()
 

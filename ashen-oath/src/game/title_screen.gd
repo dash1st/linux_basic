@@ -28,6 +28,8 @@ var _cards: Array[Button] = []
 var _t := 0.0
 var _hint: Label
 var _started := false
+var _forge: ForgeScreen
+var _forge_btn: Button
 
 
 func _ready() -> void:
@@ -65,7 +67,33 @@ func _ready() -> void:
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_hint)
 	UiKit.wide(_hint, 248.0, 14.0)
+	_forge_btn = Button.new()
+	_forge_btn.focus_mode = Control.FOCUS_NONE
+	UiKit.apply_font(_forge_btn, 10)
+	_forge_btn.add_theme_stylebox_override("normal", UiKit.panel_style(Color("ff9a4d")))
+	_forge_btn.add_theme_stylebox_override("hover", UiKit.panel_style(Color.WHITE))
+	_forge_btn.add_theme_stylebox_override("pressed", UiKit.panel_style(Color.WHITE))
+	_forge_btn.add_theme_color_override("font_color", Color("ffb36b"))
+	_forge_btn.pressed.connect(open_forge)
+	add_child(_forge_btn)
+	UiKit.place(_forge_btn, Vector2(1, 1), Vector2(-122, -26), Vector2(116, 20))
+	_update_forge_btn()
 	_select(selected)
+
+
+func _update_forge_btn() -> void:
+	var key := "" if UiKit.is_touch() else " (U)"
+	_forge_btn.text = "맹세의 화로%s · 잿불 %d" % [key, Meta.embers()]
+
+
+func open_forge() -> void:
+	if _forge != null or _started:
+		return
+	_forge = ForgeScreen.new()
+	add_child(_forge)
+	_forge.closed.connect(func():
+		_forge = null
+		_update_forge_btn())
 
 
 func _make_card(h: HeroDef) -> Button:
@@ -147,7 +175,7 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _started:
+	if _started or _forge != null:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).physical_keycode
@@ -158,6 +186,8 @@ func _input(event: InputEvent) -> void:
 				_select(1)
 			KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
 				_start(selected)
+			KEY_U:
+				open_forge()
 	elif event is InputEventJoypadButton and event.pressed:
 		_start(selected)
 	elif event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.6 \

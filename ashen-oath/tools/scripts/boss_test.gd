@@ -228,6 +228,14 @@ func _run() -> void:
 	Engine.time_scale = 1.0
 	var obs1 := main.dungeon.obstacles.duplicate()
 	var seed1 := main.dungeon.seed_used
+	# 보스를 잡으며 모인 보석으로 레벨업 카드가 떠 있으면 고르고 간다
+	main.gems.clear()  # 슬로우모션 중 날아오는 보석은 기다리지 않는다
+	for i in 600:
+		if main.level_up.visible:
+			main.level_up._pick(0)
+		elif not paused:
+			break
+		await process_frame
 	p.global_position = stairs.global_position + Vector2(6, 0)
 	await _frames(2)
 	_check(main.interactions.nearest == stairs and main.interactions.use_nearest(), "F로 계단 내려가기")

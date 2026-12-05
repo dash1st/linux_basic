@@ -59,6 +59,11 @@ var phase := Phase.WAVES
 var boss: Boss
 var boss_kills := 0
 var won := false
+## 메타 강화: 남은 카드 다시 뽑기·부활 횟수, 이번 판에 얻은 잿불
+var rerolls := 0
+var revives := 0
+var embers_gained := 0
+var _bonus_title := "보물 상자!"
 var _ambient: CanvasModulate
 
 
@@ -104,6 +109,9 @@ func _ready() -> void:
 	dungeon.setup(config, actors)
 
 	stats = PlayerStats.new()
+	Meta.apply_to(stats)
+	rerolls = Meta.level("reroll")
+	revives = Meta.level("undying")
 	player = Player.new()
 	player.name = "Player"
 	actors.add_child(player)
@@ -180,10 +188,14 @@ func _ready() -> void:
 	player.died.connect(_on_player_died)
 	loadout.changed.connect(func(): hud.set_loadout(loadout))
 	level_up.chosen.connect(_on_choice)
+	level_up.reroll_requested.connect(_on_reroll)
 	game_over.restart_requested.connect(_restart)
 
 	if player.hero.start_weapon != "":
 		loadout.add_weapon(player.hero.start_weapon)
+	for i in Meta.level("gift"):
+		_bonus_title = "맹세의 선물"
+		grant_bonus_card.call_deferred()
 	hud.set_xp(xp, config.xp_to_next(level), level)
 	hud.set_floor(floor_num)
 	if config.floor_ambient.size() > 0:
@@ -330,6 +342,10 @@ func _win() -> void:
 func _finish(victory: bool) -> Dictionary:
 	var r := _result(victory)
 	r["new_record"] = GameState.submit(player.hero.id, r)
+	embers_gained = Meta.reward(r)
+	Meta.add_embers(embers_gained)
+	r["embers"] = embers_gained
+	r["embers_total"] = Meta.embers()
 	return r
 
 
@@ -421,14 +437,25 @@ func add_xp(amount: float) -> void:
 func _open_level_up() -> void:
 	Sfx.play("levelup")
 	get_tree().paused = true
+	level_up.rerolls = rerolls
 	if _pending_levels > 0:
 		level_up.open(loadout.roll_choices(3), level - _pending_levels + 1)
 	else:
-		level_up.open(loadout.roll_choices(3), level, "보물 상자!")
+		level_up.open(loadout.roll_choices(3), level, _bonus_title)
+
+
+func _on_reroll() -> void:
+	if rerolls <= 0:
+		return
+	rerolls -= 1
+	level_up.rerolls = rerolls
+	level_up.reopen(loadout.roll_choices(3))
 
 
 ## 레벨과 상관없이 카드 한 장 (보물 상자)
-func grant_bonus_card() -> void:
+func grant_bonus_card(title_text: String = "") -> void:
+	if title_text != "":
+		_bonus_title = title_text
 	_bonus_cards += 1
 	if not level_up.visible:
 		_open_level_up()
@@ -440,6 +467,8 @@ func _on_choice(choice: Dictionary) -> void:
 		_pending_levels -= 1
 	else:
 		_bonus_cards = maxi(0, _bonus_cards - 1)
+		if _bonus_cards == 0:
+			_bonus_title = "보물 상자!"
 	if _pending_levels > 0 or _bonus_cards > 0:
 		_open_level_up.call_deferred()
 	else:
@@ -447,10 +476,34 @@ func _on_choice(choice: Dictionary) -> void:
 
 
 func _on_player_died() -> void:
+	if revives > 0:
+		revives -= 1
+		_revive.call_deferred()
+		return
 	spawner.enabled = false
 	await get_tree().create_timer(0.8).timeout
 	get_tree().paused = true
 	game_over.open(_finish(false))
+
+
+## 불굴: 쓰러진 자리에서 체력 절반으로 일어나 주변 적을 밀쳐내고 기절시킨다
+func _revive() -> void:
+	time_fx.hitstop_then_slowmo(0.2, 1.0, 0.3)
+	await get_tree().create_timer(0.6, true, false, true).timeout
+	player.revive(0.5)
+	for e in enemies.in_radius(player.body_center(), 80.0):
+		if e is Boss:
+			continue
+		e.stun(2.0)
+		e.knock += (e.global_position - player.global_position).normalized() * 200.0 / e.def.mass
+	for c in fx_layer.get_children():
+		if c is EnemyProjectile and not c.friendly:
+			c.queue_free()
+	screen_fx.flash(Color(1, 0.85, 0.5, 0.7), 0.4)
+	screen_fx.cutin("맹세는 꺾이지 않는다", UiKit.GOLD, 0.9)
+	Fx.ring(fx_layer, player.body_center(), 80.0, Color(2.0, 1.6, 0.6), 0.5)
+	camera.shake(4.0)
+	Sfx.play("ult")
 
 
 func _restart() -> void:
