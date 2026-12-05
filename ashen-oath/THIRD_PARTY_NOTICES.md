@@ -1,0 +1,20 @@
+# Third-Party Notices
+
+## Galmuri (갈무리) font
+
+- Author: Lee Minseo (quiple), https://github.com/quiple/galmuri
+- Version: release `v2.40.4`, file `Galmuri11.ttf`, unmodified (copied from `my-game/assets/fonts/galmuri/`)
+- Used for: all UI text (project default theme font)
+- License: SIL Open Font License, Version 1.1 — full text in `assets/fonts/galmuri/OFL.txt`
+- Copyright (c) 2019–2025 Lee Minseo (quiple@quiple.dev). No Reserved Font Name declared.
+  The font is bundled with the game and is not sold by itself.
+
+## 16x16 DungeonTileset II — 0x72
+
+- Author: 0x72 (Robert), https://0x72.itch.io/dungeontileset-ii
+- Version: v1.7 (`0x72_DungeonTilesetII_v1.7.zip`, downloaded 2026-12-05)
+- Files used: `assets/sprites/0x72/dungeon_tileset_ii.png` (renamed from `0x72_DungeonTilesetII_v1.7.png`, unmodified),
+  `tile_list.txt` (from `tile_list_v1.7`), `README.txt`
+- Used for: floor, walls, wall decorations, columns, crates, hero sprites (later: monsters, weapons, items)
+- License: Creative Commons Zero v1.0 Universal (CC0) — stated on the itch.io page ("Asset license") and
+  in the description. No attribution required; credited here anyway.
