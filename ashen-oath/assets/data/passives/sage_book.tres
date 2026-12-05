@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PassiveDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/upgrades/passive_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "sage_book"
+display_name = "현자의 해골"
+description = "얻는 경험치 +{v}"
+icon = "skull"
+max_level = 5
+stat = "xp"
+per_level = 0.1
+percent = true

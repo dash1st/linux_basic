@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkillDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "element_shift"
+display_name = "원소 전환"
+short_name = "원소"
+description = "불 → 얼음 → 번개. 모든 공격에 원소 효과 (화상 / 둔화 / 연쇄)."
+cooldown = 2.5
+damage = 6.0
+radius = 50.0
+duration = 0.0
+knockback = 80.0

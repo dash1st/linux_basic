@@ -34,7 +34,7 @@ func _run() -> void:
 	await _frames(60)
 	Input.action_release("move_right")
 	_check(p.global_position.x > start.x + 50.0, "오른쪽 이동 (%.1f px)" % (p.global_position.x - start.x))
-	_check(p.velocity.length() <= main.config.player_max_speed + 0.01, "최고 속도 제한")
+	_check(p.velocity.length() <= p.hero.max_speed + 0.01, "최고 속도 제한")
 	_check(p.facing.x > 0.9, "바라보는 방향 갱신")
 
 	await _frames(30)
@@ -44,7 +44,7 @@ func _run() -> void:
 	Input.action_press("move_down")
 	Input.action_press("move_left")
 	await _frames(40)
-	_check(p.velocity.length() <= main.config.player_max_speed + 0.01, "대각선 속도도 제한")
+	_check(p.velocity.length() <= p.hero.max_speed + 0.01, "대각선 속도도 제한")
 	Input.action_release("move_down")
 	Input.action_release("move_left")
 

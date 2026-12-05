@@ -13,10 +13,12 @@ const BUTTONS := [
 	["skill_1", "Q", 15.0, Vector2(-26, -84)],
 	["skill_2", "E", 15.0, Vector2(-64, -70)],
 	["ultimate", "R", 15.0, Vector2(-104, -60)],
+	["interact", "F", 15.0, Vector2(-30, -124)],
 ]
 
 var player: Player
 var skills: SkillSet
+var interactions: Interactions
 var buttons: Array[TouchButton] = []
 var pause_button: TouchButton
 ## 조이스틱을 잡은 손가락 번호 (-1이면 없음)
@@ -28,9 +30,10 @@ var _held := {}
 var _view: StickView
 
 
-func setup(p: Player, sk: SkillSet) -> void:
+func setup(p: Player, sk: SkillSet, inter: Interactions = null) -> void:
 	player = p
 	skills = sk
+	interactions = inter
 
 
 func _ready() -> void:
@@ -164,6 +167,12 @@ func _process(_delta: float) -> void:
 			"skill_2":
 				b.ratio = skills.skills[1].cd_ratio()
 				b.active = skills.skills[1].is_active()
+				if skills.skills[1].has_method("current_name"):
+					b.set_text("E " + skills.skills[1].current_name())
+			"interact":
+				# 가까이에 쓸 수 있는 물건이 있을 때만 보인다
+				b.visible = interactions != null and interactions.nearest != null
+				b.glow = b.visible
 			"ultimate":
 				var ult := skills.skills[SkillSet.ULT]
 				b.ratio = 0.0 if skills.rage_full() or ult.is_active() else 1.0 - skills.rage / skills.config.rage_max

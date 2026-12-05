@@ -1,11 +1,24 @@
 class_name Registry
 ## 데이터 목록. 내보내기(export)에서도 확실히 포함되도록 preload로 나열한다.
 
+## 직업은 경로로 둔다 (preload하면 직업 → 스킬 스크립트 → Player → Registry 순환 참조가 생김)
+const HEROES := {
+	"knight": "res://assets/data/heroes/knight.tres",
+	"elementalist": "res://assets/data/heroes/elementalist.tres",
+}
+
+
+static func hero(id: String) -> HeroDef:
+	return load(HEROES.get(id, HEROES["knight"])) as HeroDef
+
 const WEAPONS := {
 	"shield_bash": preload("res://assets/data/weapons/shield_bash.tres"),
 	"fireball": preload("res://assets/data/weapons/fireball.tres"),
 	"throwing_axe": preload("res://assets/data/weapons/throwing_axe.tres"),
 	"holy_aura": preload("res://assets/data/weapons/holy_aura.tres"),
+	"lightning": preload("res://assets/data/weapons/lightning.tres"),
+	"frost_orbit": preload("res://assets/data/weapons/frost_orbit.tres"),
+	"dagger": preload("res://assets/data/weapons/dagger.tres"),
 }
 
 const WEAPON_SCRIPTS := {
@@ -13,6 +26,9 @@ const WEAPON_SCRIPTS := {
 	"fireball": preload("res://src/weapons/fireball_weapon.gd"),
 	"throwing_axe": preload("res://src/weapons/throwing_axe.gd"),
 	"holy_aura": preload("res://src/weapons/holy_aura.gd"),
+	"lightning": preload("res://src/weapons/lightning_weapon.gd"),
+	"frost_orbit": preload("res://src/weapons/frost_orbit.gd"),
+	"dagger": preload("res://src/weapons/dagger_weapon.gd"),
 }
 
 const PASSIVES := {
@@ -25,4 +41,8 @@ const PASSIVES := {
 	"armor": preload("res://assets/data/passives/armor.tres"),
 	"fury": preload("res://assets/data/passives/fury.tres"),
 	"regen": preload("res://assets/data/passives/regen.tres"),
+	"whetstone": preload("res://assets/data/passives/whetstone.tres"),
+	"twin_ring": preload("res://assets/data/passives/twin_ring.tres"),
+	"sage_book": preload("res://assets/data/passives/sage_book.tres"),
+	"parry_charm": preload("res://assets/data/passives/parry_charm.tres"),
 }

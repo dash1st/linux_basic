@@ -1,27 +1,30 @@
 class_name TitleScreen
 extends Control
-## 타이틀: 게임 이름 + 조작법. 아무 키(또는 클릭)나 누르면 시작.
+## 타이틀: 게임 이름 + 직업 선택 + 조작법.
+## 키보드: ←/→(A/D, 1/2)로 직업 고르고 Space/Enter로 시작. 마우스·터치: 직업 카드를 누르면 바로 시작.
 
 const MAIN_SCENE := "res://src/game/main.tscn"
+const HERO_ORDER := ["knight", "elementalist"]
+const CARD_SIZE := Vector2(150, 96)
 
 ## [키, 설명]
 const CONTROLS := [
 	["WASD", "이동 (무기는 자동 공격)"],
-	["Space", "구르기 — 잠깐 무적, 적을 통과 3번이면 무기 재발동"],
+	["Space", "회피 (잠깐 무적)"],
 	["Shift", "공격 직전에 누르면 패링 / 누르고 있으면 막기"],
-	["Q", "돌진 — 밀쳐서 기절, 벽에 박으면 2배"],
-	["E", "도발 함성 — 밀쳐내고 받는 피해 감소"],
-	["R", "성벽 — 분노 게이지가 차면 원형 방벽"],
+	["Q E R", "직업 스킬 / 궁극기 (분노 게이지)"],
+	["F", "상자 열기·함정 발동·제단"],
 ]
-## 터치 기기용 안내
 const TOUCH_CONTROLS := [
 	["왼쪽", "화면 왼쪽을 끌어 이동 (무기는 자동 공격)"],
-	["회피", "구르기 — 잠깐 무적"],
+	["회피", "잠깐 무적"],
 	["패링", "공격 직전에 누르기 / 누르고 있으면 막기"],
-	["Q E", "돌진 / 도발 함성"],
-	["R", "성벽 — 분노 게이지가 차면"],
+	["Q E R", "직업 스킬 / 궁극기 (분노 게이지)"],
+	["F", "가까운 상자·함정·제단에 쓰기"],
 ]
 
+var selected := 0
+var _cards: Array[Button] = []
 var _t := 0.0
 var _hint: Label
 var _started := false
@@ -31,39 +34,107 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("0d0b10"))
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var touch := UiKit.is_touch()
-
-	var hero := TextureRect.new()
-	hero.texture = SpriteAtlas.texture("knight_m_idle_anim_f0")
-	hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	add_child(hero)
-	UiKit.place(hero, Vector2(0.5, 0), Vector2(-18, 30), Vector2(36, 56))
+	selected = maxi(0, HERO_ORDER.find(GameState.hero_id))
 
 	var title := UiKit.label("잿빛 던전의 맹세", 24, UiKit.GOLD)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(title)
-	UiKit.wide(title, 88.0, 30.0)
+	UiKit.wide(title, 10.0, 30.0)
 
-	var sub := UiKit.label("방패기사", 10, UiKit.DIM)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(sub)
-	UiKit.wide(sub, 118.0, 12.0)
+	for i in HERO_ORDER.size():
+		var card := _make_card(Registry.hero(HERO_ORDER[i]))
+		add_child(card)
+		var x := -CARD_SIZE.x - 6.0 if i == 0 else 6.0
+		UiKit.place(card, Vector2(0.5, 0), Vector2(x, 46), CARD_SIZE)
+		card.pressed.connect(_start.bind(i))
+		card.mouse_entered.connect(_select.bind(i))
+		_cards.append(card)
 
 	var rows: Array = TOUCH_CONTROLS if touch else CONTROLS
 	for i in rows.size():
 		var row: Array = rows[i]
-		var k := UiKit.label(row[0], 12, UiKit.GOLD)
+		var k := UiKit.label(row[0], 10, UiKit.GOLD)
 		k.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		add_child(k)
-		UiKit.place(k, Vector2(0.5, 0), Vector2(-156, 136 + i * 16), Vector2(50, 14))
-		var d := UiKit.label(row[1], 12)
+		UiKit.place(k, Vector2(0.5, 0), Vector2(-150, 152 + i * 14), Vector2(50, 12))
+		var d := UiKit.label(row[1], 10)
 		add_child(d)
-		UiKit.place(d, Vector2(0.5, 0), Vector2(-96, 136 + i * 16))
+		UiKit.place(d, Vector2(0.5, 0), Vector2(-92, 152 + i * 14))
 
-	_hint = UiKit.label("화면을 눌러 시작" if touch else "아무 키나 눌러 시작", 12, UiKit.TEXT)
+	_hint = UiKit.label("직업 카드를 눌러 시작" if touch else "← → 직업 선택 · Space 시작", 12, UiKit.TEXT)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_hint)
 	UiKit.wide(_hint, 248.0, 14.0)
+	_select(selected)
+
+
+func _make_card(h: HeroDef) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 1)
+	b.add_child(v)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 6
+	v.offset_right = -6
+	v.offset_top = 4
+
+	var top := HBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(top)
+	var pic := TextureRect.new()
+	pic.texture = SpriteAtlas.texture(h.sprite + "_idle_anim_f0")
+	pic.custom_minimum_size = Vector2(20, 32)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(pic)
+	var name_box := VBoxContainer.new()
+	name_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(name_box)
+	var nm := UiKit.label(h.display_name, 12, h.color)
+	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_box.add_child(nm)
+	var st := UiKit.label("체력 %d · 패링 %.2f초" % [h.max_hp, h.parry_window], 10, UiKit.DIM)
+	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_box.add_child(st)
+
+	var desc := UiKit.label(h.description, 10)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.custom_minimum_size = Vector2(CARD_SIZE.x - 12, 0)
+	desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(desc)
+	var names: PackedStringArray = []
+	var keys := ["Q", "E", "R"]
+	for i in h.skill_defs.size():
+		names.append("%s %s" % [keys[i], (h.skill_defs[i] as SkillDef).display_name])
+	var sk := UiKit.label(" · ".join(names), 10, UiKit.GOLD)
+	sk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(sk)
+	return b
+
+
+func _select(i: int) -> void:
+	selected = clampi(i, 0, HERO_ORDER.size() - 1)
+	for k in _cards.size():
+		var h := Registry.hero(HERO_ORDER[k])
+		var on := k == selected
+		var style := UiKit.panel_style(h.color if on else UiKit.BORDER)
+		if on:
+			style.bg_color = Color(0.16, 0.13, 0.2, 0.95)
+		for s in ["normal", "hover", "pressed", "focus"]:
+			_cards[k].add_theme_stylebox_override(s, style)
+		_cards[k].modulate = Color.WHITE if on else Color(0.7, 0.7, 0.75)
+
+
+func _start(i: int) -> void:
+	if _started:
+		return
+	_started = true
+	_select(i)
+	GameState.hero_id = HERO_ORDER[selected]
+	get_tree().change_scene_to_file(MAIN_SCENE)
 
 
 func _process(delta: float) -> void:
@@ -74,15 +145,17 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if _started:
 		return
-	var go := false
 	if event is InputEventKey and event.pressed and not event.echo:
-		go = true
-	elif event is InputEventMouseButton and event.pressed:
-		go = true
-	elif event is InputEventScreenTouch and event.pressed:
-		go = true
+		var k := (event as InputEventKey).physical_keycode
+		match k:
+			KEY_LEFT, KEY_A, KEY_1:
+				_select(0 if k != KEY_1 else 0)
+			KEY_RIGHT, KEY_D, KEY_2:
+				_select(1)
+			KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
+				_start(selected)
 	elif event is InputEventJoypadButton and event.pressed:
-		go = true
-	if go:
-		_started = true
-		get_tree().change_scene_to_file(MAIN_SCENE)
+		_start(selected)
+	elif event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.6 \
+			and (event as InputEventJoypadMotion).axis == JOY_AXIS_LEFT_X:
+		_select(0 if (event as InputEventJoypadMotion).axis_value < 0 else 1)

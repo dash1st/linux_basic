@@ -89,7 +89,7 @@ func _run() -> void:
 	_check(hit, "적과 닿으면 피해 (%.0f → %.0f)" % [hp0, p.hp])
 	var hp1 := p.hp
 	await _frames(10)
-	_check(p.hp == hp1, "무적 시간 동안 추가 피해 없음")
+	_check(p.hp >= hp1, "무적 시간 동안 추가 피해 없음 (재생 패시브로 늘 수는 있음) (%.1f → %.1f)" % [hp1, p.hp])
 
 	# 7) 사망 → 결과 화면
 	await _frames(5)

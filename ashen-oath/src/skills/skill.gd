@@ -15,6 +15,12 @@ var crit := false
 func setup(d: SkillDef, k: SkillSet) -> void:
 	def = d
 	kit = k
+	_on_setup()
+
+
+## 처음 한 번 (하위 클래스용)
+func _on_setup() -> void:
+	pass
 
 
 func cooldown() -> float:

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="HeroDef" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://src/heroes/hero_def.gd" id="1"]
+[ext_resource type="Resource" path="res://assets/data/skills/blink.tres" id="2"]
+[ext_resource type="Resource" path="res://assets/data/skills/element_shift.tres" id="3"]
+[ext_resource type="Resource" path="res://assets/data/skills/meteor.tres" id="4"]
+[ext_resource type="Script" path="res://src/skills/blink_skill.gd" id="5"]
+[ext_resource type="Script" path="res://src/skills/element_shift_skill.gd" id="6"]
+[ext_resource type="Script" path="res://src/skills/meteor_skill.gd" id="7"]
+
+[resource]
+script = ExtResource("1")
+id = "elementalist"
+display_name = "원소술사"
+description = "약하지만 범위 피해가 강하다. 원소를 바꿔 가며 싸운다."
+sprite = "wizzard_m"
+color = Color(0.55, 0.75, 1, 1)
+max_hp = 80.0
+max_speed = 94.0
+start_weapon = "fireball"
+parry_window = 0.15
+dodge_name = "점멸"
+roll_speed = 560.0
+roll_time = 0.1
+roll_iframes = 0.18
+roll_cooldown = 1.0
+roll_charges = 1
+roll_spin = false
+skill_defs = [ExtResource("2"), ExtResource("3"), ExtResource("4")]
+skill_scripts = [ExtResource("5"), ExtResource("6"), ExtResource("7")]

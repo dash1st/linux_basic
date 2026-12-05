@@ -1,6 +1,6 @@
 # 잿빛 던전의 맹세 — 진행 현황
 
-## 현재 단계: M3 콘텐츠 진행 중 (1차 완료: 원거리 적·반사, 엘리트, 카드 13종)
+## 현재 단계: M3 콘텐츠 완료 → 다음 M4 (보스: 거미 여왕, 층 전환)
 
 ## 완료
 - [x] 2026-12-05 프로젝트 폴더 생성, 기획 문서 초안 6종 (`design/`)
@@ -51,12 +51,22 @@
   - 새 패시브 3종: 철갑 물약(받는 피해 -6%), 광전사의 물약(분노 충전 +20%), 재생의 심장(초당 체력 0.4) — 패시브 9종, 카드 총 13종
   - 테스트 `tools/scripts/content_test.gd` 23항목, 캡처 `m3-content.png`
 
-## 다음 할 일 (M3 콘텐츠)
-- [ ] 직업 데이터화 (지금은 `SkillSet.KNIGHT` 상수) + 원소술사 (순간이동, 원소 전환, 유성우)
-- [ ] 레벨업 카드 20장 (지금 13종) — 무기 진화(최대 레벨 + 패시브 조합) 검토
-- [ ] 상호작용 3종 (상자, 함정, 제단)
+- [x] 2026-12-05 **M3 콘텐츠 2차**
+  - 직업 데이터화: `HeroDef` (`assets/data/heroes/*.tres`) — 체력·속도·그림·시작 무기·패링 판정·회피 방식·스킬 3개. 직업별 값은 `GameConfig`에서 빠짐
+  - 타이틀에서 직업 선택 (←/→ + Space, 마우스·터치는 카드 누르면 시작)
+  - **원소술사**: 체력 80, 패링 0.15초, 시작 무기 화염구, 회피 = 점멸(짧고 빠름, 회전 없음)
+    - Q 순간이동(72px, 떠난 자리 원소 폭발), E 원소 전환(불 화상 → 얼음 둔화 → 번개 연쇄, 모든 공격에 적용), R 유성우(2.4초 동안 12발, 예고 원)
+  - 새 무기 3종: 낙뢰, 서리 고리(돌며 둔화), 단검 / 새 패시브 4종: 날카로운 숫돌(치명타), 쌍둥이 반지(개수 +1), 현자의 해골(경험치), 패링의 부적(판정 +0.03초) → **카드 20종** (무기 7 + 패시브 13)
+  - 상호작용 (F / 터치 F 버튼은 가까이 있을 때만): 보물 상자(카드 1장, 시작 3개 + 엘리트가 떨굼), 가시 함정(레버 → 3초간 3x3 가시, 재사용 15초), 피의 제단(체력 25 → 분노 가득, 재사용 45초)
+  - 성스러운 오라 원을 더 진하게
+  - 테스트 `tools/scripts/hero_test.gd` 41항목, 캡처 `m3-heroes.png`, `m3-heroes-title.png`
+
+## 다음 할 일 (M4 보스)
+- [ ] 층 보스 거미 여왕 (`design/enemies-bosses.md`): 예고 패턴(0.6초 이상) → 구르기·패링으로 대응
+- [ ] 층 진행: 5~7분 생존 → 보스 → 계단 → 다음 층 (적 종류·밀도 변화)
+- [ ] 결과 화면에 직업·패링 횟수·엘리트 처치 표시
 - [ ] 실제 휴대폰에서 시험 (성능, 버튼 크기·위치, 패링 타이밍 체감) — 안드로이드 빌드엔 JDK·Android SDK 필요
-- [ ] 직접 플레이해 보고 수치 조정 (패링 판정이 너그러운지, 난이도)
+- [ ] 직접 플레이해 보고 수치 조정 (난이도, 원소술사 체감, 카드 균형)
 
 ## 코드 구조
 | 경로 | 역할 |
@@ -78,18 +88,21 @@
 | `src/player/player_stats.gd` | 패시브로 쌓이는 배율 |
 | `src/pickups/gem_field.gd` | 경험치 보석 전체 (한 노드에서 그림) |
 | `src/fx/` | 피해 숫자·알림 글자·잔상·충격파 (`Fx`), 화면 정지·슬로우 (`TimeFx`), 번쩍임·비네트·컷인 (`ScreenFx`) |
-| `src/skills/` | `SkillDef`(데이터), `Skill`(대기·치명타 공통), 돌진·도발 함성·성벽, `SkillSet`(Q/E/R 입력·분노·패링 연계) |
+| `src/heroes/` | `HeroDef`(직업 데이터), `GameState`(고른 직업) |
+| `src/skills/` | `SkillDef`(데이터), `Skill`(대기·치명타 공통), 방패기사(돌진·도발 함성·성벽), 원소술사(순간이동·원소 전환·유성우, `Elements`), `SkillSet`(Q/E/R 입력·분노·패링 연계) |
+| `src/world/interactions.gd`, `src/world/props/` | 상호작용 관리 + 상자·가시 함정·피의 제단 |
 | `src/audio/sfx.gd` | 효과음 재생 (`Sfx.play("parry")`) |
 | `src/ui/` | `Hud`, `LevelUpScreen`, `GameOverScreen`, `PauseMenu`, `TouchControls`+`TouchButton`, `UiKit`(폰트·배치) |
 | `src/config/platform_setup.gd` | 기기별 화면 배율, 세로 화면 안내 (오토로드) |
 | `export_presets.cfg` | 웹·안드로이드 내보내기 설정 (`build/`에 출력, git 제외) |
-| `assets/data/{enemies,weapons,passives,skills}/` | 적·무기·패시브·스킬 수치 (.tres) |
+| `assets/data/{heroes,enemies,weapons,passives,skills}/` | 직업·적·무기·패시브·스킬 수치 (.tres) |
 | `assets/audio/sfx/` | 합성 효과음 (`tools/audio/gen_sfx.py`로 다시 만듦) |
 | `tools/scripts/smoke_test.gd` | 이동 스모크 테스트 (+ `--shot`) |
 | `tools/scripts/combat_test.gd` | 전투 테스트 (+ `--shot` 전투·레벨업 캡처) |
 | `tools/scripts/action_test.gd` | 액션 테스트 (+ `--shot` 패링·성벽 캡처) |
 | `tools/scripts/scene_shot.gd` | 아무 씬이나 띄워 캡처 |
 | `tools/scripts/content_test.gd` | M3 콘텐츠 테스트 (원거리 적·반사·엘리트·새 무기·패시브, + `--shot`) |
+| `tools/scripts/hero_test.gd` | 직업·원소술사·새 카드·상호작용 테스트 (+ `--shot`) |
 | `tools/scripts/mobile_test.gd` | 터치 조작 테스트 (`-- --touch`, + `--shot` 20:9 캡처) |
 | `tools/scripts/font_sheet.gd` | 글자 크기별 렌더링 비교 캡처 |
 
@@ -107,8 +120,9 @@
 - 글자 크기는 8(숫자·영문, 갈무리7) / 10(작은 한글, 갈무리9) / 12·24(갈무리11)만 쓴다. `UiKit.label()`이 크기별 폰트를 고른다.
 - UI는 480x270 고정 좌표가 아니라 `UiKit.place()`/`UiKit.wide()`로 기준점에 붙인다 (모바일 와이드 화면).
 - 터치 조작은 입력 액션을 눌러 주는 방식 — 게임 코드는 키보드/패드/터치를 구분하지 않는다. PC에서 터치 모드 시험: `-- --touch`.
-- 새 무기·패시브·적은 `.tres` 추가 + `Registry`(또는 `WaveSpawner.DEFS`)에 한 줄.
-- 검증: `--import` → `tools/scripts/godot-parse-check.gd` → `smoke_test.gd` → `combat_test.gd` → `action_test.gd` → `content_test.gd` → `mobile_test.gd -- --touch`.
+- 새 무기·패시브·적·직업은 `.tres` 추가 + `Registry`(또는 `WaveSpawner.DEFS`)에 한 줄. 직업은 경로로 (`Registry.hero(id)`, preload하면 순환 참조).
+- 원소·치명타처럼 모든 플레이어 공격에 붙는 효과는 `Enemy.take_damage(proc=true)`에서 처리 (`Enemy.element`, `Enemy.crit_chance`).
+- 검증: `--import` → `tools/scripts/godot-parse-check.gd` → `smoke_test.gd` → `combat_test.gd` → `action_test.gd` → `content_test.gd` → `hero_test.gd` → `mobile_test.gd -- --touch`.
 
 ## 결정 기록
 | 날짜 | 결정 | 이유 |
@@ -128,3 +142,6 @@
 | 2026-12-05 | 작은 글씨는 갈무리9(10px) | 갈무리11을 8px로 줄이면 복잡한 한글이 뭉개짐 (`fonts.png` 비교) |
 | 2026-12-05 | 반사탄 피해 = 원래 피해 x3 | 패링 성공의 보상을 크게 — "패링 한 번으로 판을 뒤집는다" |
 | 2026-12-05 | 엘리트는 별도 종이 아니라 기존 적 강화판 | 0x72 큰 몬스터는 M4 보스용으로 남김. 데이터 추가 없이 시간대별로 자연스럽게 세짐 |
+| 2026-12-05 | 직업별 수치는 `HeroDef`로, 공통 수치만 `GameConfig`에 | 직업이 늘어도 데이터 파일 하나 추가로 끝 |
+| 2026-12-05 | 원소 효과·치명타는 피격 쪽(Enemy)에서 일괄 처리 | 무기 7종·스킬마다 따로 넣지 않아도 됨 |
+| 2026-12-05 | 함정은 적만 다치게 | 적을 끌어들여 쓰는 "도구"로. 플레이어 피해는 보스·층 함정에서 따로 검토 |

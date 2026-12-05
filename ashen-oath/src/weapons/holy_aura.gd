@@ -37,6 +37,9 @@ class AuraRing extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
-		var a := 0.18 + 0.35 * _pulse
-		draw_circle(Vector2.ZERO, radius, Color(1.6, 1.4, 0.7, a * 0.35))
-		draw_arc(Vector2.ZERO, radius, 0, TAU, 32, Color(2.0, 1.8, 0.9, a + 0.1), 1.0)
+		var a := 0.35 + 0.45 * _pulse
+		draw_circle(Vector2.ZERO, radius, Color(1.8, 1.6, 0.8, 0.10 + 0.12 * _pulse))
+		draw_arc(Vector2.ZERO, radius, 0, TAU, 40, Color(2.2, 2.0, 1.0, a + 0.15), 1.5)
+		# 안쪽에서 퍼지는 고리
+		if _pulse > 0.0:
+			draw_arc(Vector2.ZERO, radius * (1.0 - _pulse * 0.4), 0, TAU, 40, Color(2.2, 2.0, 1.0, _pulse * 0.6), 1.0)

@@ -15,6 +15,12 @@ var armor := 0.0
 var rage_mult := 1.0
 ## 초당 체력 회복
 var regen := 0.0
+## 패링 판정 추가 시간 (초)
+var parry_bonus := 0.0
+## 무기 치명타 확률 (0~1)
+var crit_chance := 0.0
+## 경험치 배율
+var xp_mult := 1.0
 
 
 ## PassiveDef.stat 이름으로 한 단계 올린다.
@@ -30,4 +36,7 @@ func apply(stat: String, amount: float) -> void:
 		"armor": armor = minf(0.6, armor + amount)
 		"rage": rage_mult += amount
 		"regen": regen += amount
+		"parry": parry_bonus += amount
+		"crit": crit_chance = minf(0.75, crit_chance + amount)
+		"xp": xp_mult += amount
 		_: push_warning("PlayerStats: 모르는 능력치 " + stat)

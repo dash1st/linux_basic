@@ -90,3 +90,24 @@ static func afterimage(parent: Node, src: AnimatedSprite2D, color: Color = Color
 	var tw := g.create_tween()
 	tw.tween_property(g, "modulate:a", 0.0, 0.22)
 	tw.tween_callback(g.queue_free)
+
+
+## 번개 (두 점을 지그재그로 잇는 빛)
+static func bolt(parent: Node, a: Vector2, b: Vector2, color: Color = Color(1.6, 1.8, 2.4)) -> void:
+	if not enabled or parent == null:
+		return
+	var l := Line2D.new()
+	l.width = 1.5
+	l.default_color = color
+	l.z_index = 16
+	var n := 5
+	for i in n + 1:
+		var t := float(i) / n
+		var p := a.lerp(b, t)
+		if i > 0 and i < n:
+			p += (b - a).orthogonal().normalized() * randf_range(-4.0, 4.0)
+		l.add_point(p)
+	parent.add_child(l)
+	var tw := l.create_tween()
+	tw.tween_property(l, "modulate:a", 0.0, 0.18)
+	tw.tween_callback(l.queue_free)

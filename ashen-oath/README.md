@@ -24,7 +24,7 @@ Godot 4.7.2로 `ashen-oath/project.godot`를 열고 F5. 또는 `ashen-oath` 폴�
 ```powershell
 godot --path .
 ```
-타이틀에서 아무 키나 누르면 시작.
+타이틀에서 직업(방패기사 / 원소술사)을 고르고 시작.
 
 | 키 | 동작 |
 |---|---|
@@ -33,6 +33,7 @@ godot --path .
 | Shift | 적 공격 직전에 누르면 패링, 누르고 있으면 막기 |
 | Q / E | 돌진 / 도발 함성 |
 | R | 궁극기 성벽 (분노 게이지 가득) |
+| F | 상자 열기·함정 발동·제단 |
 | Esc | 일시정지 |
 | F3 | 디버그 정보 |
 
@@ -55,6 +56,7 @@ godot --headless --path . -s res://tools/scripts/smoke_test.gd
 godot --headless --path . -s res://tools/scripts/combat_test.gd
 godot --headless --path . -s res://tools/scripts/action_test.gd
 godot --headless --path . -s res://tools/scripts/content_test.gd
+godot --headless --path . -s res://tools/scripts/hero_test.gd
 godot --headless --path . -s res://tools/scripts/mobile_test.gd -- --touch
 ```
 효과음 다시 만들기: `python tools/audio/gen_sfx.py`

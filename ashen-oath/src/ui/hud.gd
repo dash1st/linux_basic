@@ -219,6 +219,8 @@ func _update_action_bar() -> void:
 	for k in 2:
 		var sk := skills.skills[k]
 		_set_slot(2 + k, sk.cd_ratio(), sk.is_active())
+		if sk.has_method("current_name"):
+			(_action[2 + k][2] as Label).text = sk.current_name()
 	var ult := skills.skills[SkillSet.ULT]
 	var full := skills.rage_full()
 	_set_slot(4, 0.0 if full or ult.is_active() else 1.0, ult.is_active())

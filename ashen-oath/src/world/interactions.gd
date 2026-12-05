@@ -1,0 +1,97 @@
+class_name Interactions
+extends Node
+## 상호작용 물건 관리: 배치, 가장 가까운 것 찾기, 안내 글자, F 입력.
+## 배치: 시작할 때 상자 3·함정 2·제단 1 (시드 고정), 엘리트가 죽으면 그 자리에 상자.
+
+const START_CHESTS := 3
+const TRAPS := 2
+
+var main: Main
+var items: Array[Interactable] = []
+## 지금 쓸 수 있는 가장 가까운 것 (없으면 null)
+var nearest: Interactable
+var _label: Label
+var _rng := RandomNumberGenerator.new()
+
+
+func setup(m: Main) -> void:
+	main = m
+	_rng.seed = m.config.arena_seed + 101
+	_label = UiKit.label("", 10, UiKit.GOLD)
+	_label.z_index = 70
+	_label.visible = false
+	m.fx_layer.add_child(_label)
+	for i in START_CHESTS:
+		spawn_chest(_free_spot(80.0))
+	for i in TRAPS:
+		var c := _free_spot(120.0, 40.0)
+		var trap := SpikeTrap.new()
+		_add(trap, c + Vector2(36, 0))
+		trap.place_spikes(m.floor_layer, c)
+	_add(BloodAltar.new(), _free_spot(90.0))
+
+
+func spawn_chest(pos: Vector2) -> Chest:
+	var c := Chest.new()
+	_add(c, pos)
+	return c
+
+
+func _add(it: Interactable, pos: Vector2) -> void:
+	it.setup(main)
+	it.position = pos
+	main.actors.add_child(it)
+	items.append(it)
+
+
+## 장애물이 없고 플레이어 시작점에서 min_dist 이상 떨어진 바닥 위 점
+func _free_spot(min_dist: float, clearance: float = 14.0) -> Vector2:
+	var r := main.dungeon.floor_rect().grow(-32.0)
+	for i in 200:
+		var p := Vector2(_rng.randf_range(r.position.x, r.end.x), _rng.randf_range(r.position.y, r.end.y))
+		if p.distance_to(main.dungeon.center()) < min_dist:
+			continue
+		if main.dungeon.is_blocked(p, clearance):
+			continue
+		var crowded := false
+		for it in items:
+			if is_instance_valid(it) and it.position.distance_to(p) < 60.0:
+				crowded = true
+		if not crowded:
+			return p
+	return main.dungeon.center() + Vector2(min_dist, 0)
+
+
+func _physics_process(_delta: float) -> void:
+	if main == null or main.player.dead:
+		nearest = null
+		_label.visible = false
+		return
+	var pp := main.player.global_position
+	nearest = null
+	var best := Interactable.USE_RANGE
+	for raw in items.duplicate():
+		if not is_instance_valid(raw) or (raw as Node).is_queued_for_deletion():
+			items.erase(raw)
+			continue
+		var it: Interactable = raw
+		var d: float = it.global_position.distance_to(pp)
+		if d <= best and it.can_use():
+			best = d
+			nearest = it
+	_label.visible = nearest != null
+	if nearest != null:
+		var key := "" if UiKit.is_touch() else "F  "
+		_label.text = key + nearest.prompt
+		_label.position = nearest.global_position + Vector2(-_label.size.x / 2.0, -44)
+		if main.player.input_enabled and Input.is_action_just_pressed("interact"):
+			use_nearest()
+
+
+func use_nearest() -> bool:
+	if nearest == null or not nearest.can_use():
+		return false
+	var it := nearest
+	nearest = null
+	it.interact()
+	return true

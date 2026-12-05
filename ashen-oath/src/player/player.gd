@@ -22,6 +22,8 @@ const LAYER_PLAYER := 1 << 1
 
 var config: GameConfig
 var stats: PlayerStats
+## 직업 (체력·속도·그림·회피·패링 판정)
+var hero: HeroDef
 ## 마지막으로 바라본 방향 (무기·스킬 조준 기본값)
 var facing: Vector2 = Vector2.RIGHT
 var hp := 100.0
@@ -58,11 +60,12 @@ var _ghost_t := 0.0
 var _knock := Vector2.ZERO
 
 
-func setup(cfg: GameConfig, s: PlayerStats = null) -> void:
+func setup(cfg: GameConfig, s: PlayerStats = null, hero_def: HeroDef = null) -> void:
 	config = cfg
 	stats = s if s != null else PlayerStats.new()
+	hero = hero_def if hero_def != null else GameState.hero()
 	hp = max_hp()
-	roll_charges = cfg.roll_charges
+	roll_charges = hero.roll_charges
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	collision_layer = LAYER_PLAYER
 	collision_mask = 1
@@ -81,9 +84,9 @@ func setup(cfg: GameConfig, s: PlayerStats = null) -> void:
 	add_child(shadow)
 
 	sprite = AnimatedSprite2D.new()
-	sprite.sprite_frames = SpriteAtlas.sprite_frames(cfg.player_hero, {
-		"idle": cfg.player_hero + "_idle_anim",
-		"run": cfg.player_hero + "_run_anim",
+	sprite.sprite_frames = SpriteAtlas.sprite_frames(hero.sprite, {
+		"idle": hero.sprite + "_idle_anim",
+		"run": hero.sprite + "_run_anim",
 	}, 10.0)
 	var h := sprite.sprite_frames.get_frame_texture("idle", 0).get_height()
 	# 그림 가운데를 기준점으로 (구르기 회전용)
@@ -101,7 +104,7 @@ func setup(cfg: GameConfig, s: PlayerStats = null) -> void:
 
 
 func max_hp() -> float:
-	return config.player_max_hp + stats.max_hp_bonus
+	return hero.max_hp + stats.max_hp_bonus
 
 
 func body_center() -> Vector2:
@@ -124,9 +127,9 @@ func is_dashing() -> bool:
 
 ## 구르기 재충전 진행도 (0~1, 1이면 가득)
 func roll_ready_ratio() -> float:
-	if roll_charges >= config.roll_charges:
+	if roll_charges >= hero.roll_charges:
 		return 1.0
-	return 1.0 - _roll_recharge / maxf(config.roll_cooldown, 0.01)
+	return 1.0 - _roll_recharge / maxf(hero.roll_cooldown, 0.01)
 
 
 ## 구르기: 입력 방향(없으면 바라보는 방향)으로 짧게 굴러 무적
@@ -135,12 +138,12 @@ func try_roll() -> bool:
 		return false
 	roll_charges -= 1
 	if _roll_recharge <= 0.0:
-		_roll_recharge = config.roll_cooldown
+		_roll_recharge = hero.roll_cooldown
 	var dir := read_input()
 	_roll_dir = (dir if dir != Vector2.ZERO else facing).normalized()
 	facing = _roll_dir
-	rolling = config.roll_time
-	_dodge_iframes = config.roll_iframes
+	rolling = hero.roll_time
+	_dodge_iframes = hero.roll_iframes
 	_dodged_this_roll = false
 	roll_passed.clear()
 	blocking = false
@@ -154,9 +157,15 @@ func try_roll() -> bool:
 func try_parry() -> bool:
 	if dead or rolling > 0.0 or _dash_t > 0.0 or parry_lock > 0.0:
 		return false
-	parry_window = config.parry_window
-	parry_lock = config.parry_window + config.parry_whiff_lock
+	parry_window = hero.parry_window + stats.parry_bonus
+	parry_lock = parry_window + config.parry_whiff_lock
 	return true
+
+
+## 잠깐 무적 (순간이동 등)
+func grant_iframes(seconds: float) -> void:
+	_dodge_iframes = maxf(_dodge_iframes, seconds)
+	_dodged_this_roll = true
 
 
 ## 스킬용 돌진: 정해진 속도로 time초 동안 밀고 나간다 (그동안 무적)
@@ -238,7 +247,7 @@ func _physics_process(delta: float) -> void:
 
 	var dir := read_input()
 	blocking = input_enabled and Input.is_action_pressed("parry") and rolling <= 0.0 and _dash_t <= 0.0
-	var top := config.player_max_speed * stats.move_mult
+	var top := hero.max_speed * stats.move_mult
 	if blocking:
 		top *= config.block_move_mult
 	if _dash_t > 0.0:
@@ -248,7 +257,7 @@ func _physics_process(delta: float) -> void:
 			velocity = _dash_vel.normalized() * top
 	elif rolling > 0.0:
 		rolling -= delta
-		velocity = _roll_dir * config.roll_speed
+		velocity = _roll_dir * hero.roll_speed
 		if rolling <= 0.0:
 			velocity = _roll_dir * top
 			sprite.rotation = 0.0
@@ -272,11 +281,11 @@ func _tick_timers(delta: float) -> void:
 	parry_window = maxf(0.0, parry_window - delta)
 	parry_lock = maxf(0.0, parry_lock - delta)
 	_dodge_iframes = maxf(0.0, _dodge_iframes - delta)
-	if roll_charges < config.roll_charges:
+	if roll_charges < hero.roll_charges:
 		_roll_recharge -= delta
 		if _roll_recharge <= 0.0:
 			roll_charges += 1
-			_roll_recharge = config.roll_cooldown if roll_charges < config.roll_charges else 0.0
+			_roll_recharge = hero.roll_cooldown if roll_charges < hero.roll_charges else 0.0
 	if _iframes > 0.0:
 		_iframes -= delta
 		# 무적 중 깜빡임
@@ -290,9 +299,9 @@ func _update_sprite(dir: Vector2, delta: float) -> void:
 		sprite.play(anim)
 	if absf(facing.x) > 0.1:
 		sprite.flip_h = facing.x < 0
-	if rolling > 0.0:
+	if rolling > 0.0 and hero.roll_spin:
 		# 한 바퀴 구르기
-		var k := 1.0 - rolling / config.roll_time
+		var k := 1.0 - rolling / hero.roll_time
 		sprite.rotation = TAU * k * (-1.0 if sprite.flip_h else 1.0)
 	# 잔상
 	if rolling > 0.0 or _dash_t > 0.0:

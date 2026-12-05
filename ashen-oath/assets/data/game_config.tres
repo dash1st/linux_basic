@@ -4,21 +4,11 @@
 
 [resource]
 script = ExtResource("1")
-player_max_speed = 90.0
 player_accel = 900.0
 player_friction = 1200.0
 player_radius = 5.0
-player_hero = "knight_m"
-player_max_hp = 100.0
 player_iframes = 0.6
-start_weapon = "shield_bash"
-roll_speed = 230.0
-roll_time = 0.28
-roll_iframes = 0.3
-roll_cooldown = 1.2
-roll_charges = 1
 roll_stack_needed = 3
-parry_window = 0.2
 parry_whiff_lock = 0.4
 parry_stun = 1.5
 parry_hitstop = 0.06

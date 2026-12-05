@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "dagger"
+display_name = "단검"
+description = "바라보는 방향으로 빠른 단검을 연달아 던진다."
+icon = "weapon_knife"
+max_level = 5
+damage = 7.0
+cooldown = 1.0
+speed = 320.0
+amount = 2
+knockback = 30.0
+level_stats = [{"amount": 1.0}, {"damage": 4.0}, {"amount": 1.0, "cooldown": -0.2}, {"amount": 2.0, "damage": 4.0}]
+level_text = PackedStringArray("단검 +1", "피해 +4", "단검 +1, 쿨타임 -0.2초", "최대: 단검 +2, 피해 +4")

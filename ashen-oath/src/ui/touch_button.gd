@@ -31,6 +31,13 @@ func _ready() -> void:
 	add_child(_label)
 
 
+func set_text(t: String) -> void:
+	if t != text and _label != null:
+		text = t
+		_label.text = t
+		UiKit.apply_font(_label, 12 if t.length() <= 1 else 10)
+
+
 func center() -> Vector2:
 	return get_global_rect().get_center()
 

@@ -7,6 +7,14 @@ extends CharacterBody2D
 signal died(enemy: Enemy)
 
 const LAYER_ENEMY := 1 << 2
+const BURN_COLOR := Color(1.8, 0.9, 0.5)
+const SLOW_COLOR := Color(0.7, 1.1, 1.8)
+
+## 플레이어 공격 공통 효과 (Main·스킬이 설정): 치명타 확률, 원소("" / fire / ice / lightning)
+static var crit_chance := 0.0
+static var element := ""
+## 번개 연쇄용
+static var manager: EnemyManager
 const WINDUP_COLOR := Color(2.2, 0.7, 0.55)
 const STUN_COLOR := Color(0.65, 0.7, 1.3)
 
@@ -33,6 +41,11 @@ var _base_scale := 1.0
 var _shadow: Sprite2D
 var _col: CollisionShape2D
 
+## 상태 이상: 화상(초당 피해), 둔화
+var burn_t := 0.0
+var burn_dps := 0.0
+var slow_t := 0.0
+var _burn_tick := 0.0
 var _flash := 0.0
 var _sprite_y := 0.0
 
@@ -93,9 +106,15 @@ func body_center() -> Vector2:
 	return global_position - Vector2(0, radius + 2)
 
 
-func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: float = 0.0, crit: bool = false) -> void:
+## proc = 원소 효과·치명타 판정을 할지 (화상 피해·연쇄 번개 자체는 false)
+func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: float = 0.0, crit: bool = false, proc: bool = true) -> void:
 	if dead:
 		return
+	if proc and not crit and crit_chance > 0.0 and randf() < crit_chance:
+		crit = true
+		amount *= 2.0
+	if proc and element != "":
+		_apply_element(amount)
 	hp -= amount
 	_flash = 0.08
 	if knock_force > 0.0:
@@ -105,6 +124,31 @@ func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: 
 	if hp <= 0.0:
 		dead = true
 		died.emit(self)
+
+
+func _apply_element(amount: float) -> void:
+	match element:
+		"fire":
+			burn_t = 2.0
+			burn_dps = maxf(burn_dps, amount * 0.25)
+		"ice":
+			slow_t = 1.5
+		"lightning":
+			if manager != null and randf() < 0.35:
+				var best: Enemy = null
+				var best_d := 60.0 * 60.0
+				for o in manager.in_radius(body_center(), 60.0):
+					var d := o.body_center().distance_squared_to(body_center())
+					if o != self and not o.dead and d < best_d:
+						best = o
+						best_d = d
+				if best != null:
+					Fx.bolt(get_parent(), body_center(), best.body_center())
+					best.take_damage(amount * 0.6, Vector2.ZERO, 0.0, false, false)
+
+
+func speed_mult() -> float:
+	return 0.55 if slow_t > 0.0 else 1.0
 
 
 ## 기절: 예고 중이던 공격도 취소된다
@@ -137,6 +181,16 @@ func step(delta: float, desired: Vector2) -> void:
 		sprite.flip_h = desired.x < 0
 	if stun_t > 0.0:
 		stun_t -= delta
+	if slow_t > 0.0:
+		slow_t -= delta
+	if burn_t > 0.0:
+		burn_t -= delta
+		_burn_tick += delta
+		if _burn_tick >= 0.5:
+			_burn_tick = 0.0
+			take_damage(burn_dps * 0.5, Vector2.ZERO, 0.0, false, false)
+		if burn_t <= 0.0:
+			burn_dps = 0.0
 	_update_visual(delta)
 
 
@@ -153,6 +207,10 @@ func _update_visual(delta: float) -> void:
 		c = Color.WHITE.lerp(WINDUP_COLOR, 0.5 + 0.5 * k)
 		squash = Vector2(1.0 + 0.15 * k, 1.0 - 0.12 * k)
 		sprite.speed_scale = 0.0
+	elif burn_t > 0.0:
+		c = BURN_COLOR
+	elif slow_t > 0.0:
+		c = SLOW_COLOR
 	elif elite:
 		c = Color(1.35, 1.15, 0.75)
 	if _flash > 0.0:

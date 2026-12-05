@@ -23,5 +23,5 @@ func desc() -> String:
 	elif is_equal_approx(per_level, roundf(per_level)):
 		v = str(roundi(per_level))
 	else:
-		v = "%.1f" % per_level
+		v = str(snappedf(per_level, 0.01))
 	return description.replace("{v}", v)

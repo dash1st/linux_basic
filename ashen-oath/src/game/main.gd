@@ -25,6 +25,9 @@ var skills: SkillSet
 var time_fx: TimeFx
 var screen_fx: ScreenFx
 var sfx: Sfx
+var interactions: Interactions
+## 바닥에 깔리는 것 (함정 가시) — actors 아래
+var floor_layer: Node2D
 var pause_menu: PauseMenu
 ## 터치 기기에서만 생긴다
 var touch: TouchControls
@@ -34,6 +37,7 @@ var kills := 0
 var level := 1
 var xp := 0.0
 var _pending_levels := 0
+var _bonus_cards := 0
 ## 구르기로 적을 통과한 횟수 (roll_stack_needed마다 자동 무기 재발동)
 var roll_stack := 0
 var parries := 0
@@ -61,6 +65,10 @@ func _ready() -> void:
 	dungeon.name = "Dungeon"
 	add_child(dungeon)
 
+	floor_layer = Node2D.new()
+	floor_layer.name = "FloorLayer"
+	add_child(floor_layer)
+
 	gems = GemField.new()
 	gems.name = "Gems"
 	add_child(gems)
@@ -80,7 +88,7 @@ func _ready() -> void:
 	player = Player.new()
 	player.name = "Player"
 	actors.add_child(player)
-	player.setup(config, stats)
+	player.setup(config, stats, GameState.hero())
 	player.global_position = dungeon.center()
 	gems.setup(config, player, stats)
 
@@ -114,6 +122,7 @@ func _ready() -> void:
 	skills = SkillSet.new()
 	skills.name = "Skills"
 	add_child(skills)
+	skills.dungeon = dungeon
 	skills.setup(config, player, enemies, stats, fx_layer, camera, time_fx, screen_fx)
 
 	hud = Hud.new()
@@ -124,6 +133,11 @@ func _ready() -> void:
 	level_up = LevelUpScreen.new()
 	level_up.name = "LevelUp"
 	add_child(level_up)
+	interactions = Interactions.new()
+	interactions.name = "Interactions"
+	add_child(interactions)
+	interactions.setup(self)
+
 	pause_menu = PauseMenu.new()
 	pause_menu.name = "PauseMenu"
 	add_child(pause_menu)
@@ -131,7 +145,7 @@ func _ready() -> void:
 		touch = TouchControls.new()
 		touch.name = "TouchControls"
 		add_child(touch)
-		touch.setup(player, skills)
+		touch.setup(player, skills, interactions)
 		hud.set_touch_mode(true)
 
 	game_over = GameOverScreen.new()
@@ -139,7 +153,7 @@ func _ready() -> void:
 	add_child(game_over)
 
 	enemies.enemy_killed.connect(_on_enemy_killed)
-	gems.collected.connect(add_xp)
+	gems.collected.connect(func(x: float): add_xp(x * stats.xp_mult))
 	player.hurt_taken.connect(_on_player_hurt)
 	player.parried.connect(_on_parried)
 	player.dodged.connect(_on_dodged)
@@ -149,8 +163,8 @@ func _ready() -> void:
 	level_up.chosen.connect(_on_choice)
 	game_over.restart_requested.connect(_restart)
 
-	if config.start_weapon != "":
-		loadout.add_weapon(config.start_weapon)
+	if player.hero.start_weapon != "":
+		loadout.add_weapon(player.hero.start_weapon)
 	hud.set_xp(xp, config.xp_to_next(level), level)
 
 
@@ -165,6 +179,7 @@ func _physics_process(delta: float) -> void:
 	if player.dead:
 		return
 	elapsed += delta
+	Enemy.crit_chance = stats.crit_chance
 	spawner.elapsed = elapsed
 	hud.set_time(elapsed)
 	hud.set_enemy_count(enemies.count())
@@ -180,6 +195,7 @@ func _on_enemy_killed(e: Enemy) -> void:
 	gems.drop(e.global_position - Vector2(0, 4), e.def.xp * e.xp_mult)
 	if e.elite:
 		elite_kills += 1
+		interactions.spawn_chest.call_deferred(e.global_position)
 		player.heal(config.elite_heal)
 		Fx.text(fx_layer, e.body_center() - Vector2(0, 12), "엘리트 처치!", UiKit.GOLD)
 		Fx.ring(fx_layer, e.body_center(), 30.0, Color(2.0, 1.6, 0.6), 0.4)
@@ -248,13 +264,26 @@ func add_xp(amount: float) -> void:
 func _open_level_up() -> void:
 	Sfx.play("levelup")
 	get_tree().paused = true
-	level_up.open(loadout.roll_choices(3), level - _pending_levels + 1)
+	if _pending_levels > 0:
+		level_up.open(loadout.roll_choices(3), level - _pending_levels + 1)
+	else:
+		level_up.open(loadout.roll_choices(3), level, "보물 상자!")
+
+
+## 레벨과 상관없이 카드 한 장 (보물 상자)
+func grant_bonus_card() -> void:
+	_bonus_cards += 1
+	if not level_up.visible:
+		_open_level_up()
 
 
 func _on_choice(choice: Dictionary) -> void:
 	loadout.apply(choice)
-	_pending_levels -= 1
 	if _pending_levels > 0:
+		_pending_levels -= 1
+	else:
+		_bonus_cards = maxi(0, _bonus_cards - 1)
+	if _pending_levels > 0 or _bonus_cards > 0:
 		_open_level_up.call_deferred()
 	else:
 		get_tree().paused = false

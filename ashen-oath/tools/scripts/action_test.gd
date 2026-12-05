@@ -86,7 +86,7 @@ func _run() -> void:
 	# 3) 헛손질 잠금
 	await _reset()
 	_check(p.try_parry(), "헛패링 입력")
-	await _frames(int(main.config.parry_window * 60.0) + 2)
+	await _frames(int(p.hero.parry_window * 60.0) + 2)
 	_check(not p.try_parry(), "헛손질 직후 다시 패링 불가")
 	await _frames(int(main.config.parry_whiff_lock * 60.0) + 2)
 	_check(p.try_parry(), "잠금 풀리면 다시 패링 가능")

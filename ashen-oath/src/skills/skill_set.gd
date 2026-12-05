@@ -1,6 +1,6 @@
 class_name SkillSet
 extends Node
-## 직업 스킬 묶음: Q·E 스킬 + R 궁극기, 분노 게이지, 패링 연계(확정 치명타).
+## 직업 스킬 묶음: Q·E 스킬 + R 궁극기 (player.hero에서 읽음), 분노 게이지, 패링 연계(확정 치명타).
 ## 키 입력을 읽어 발동하고, 매 물리 프레임 각 스킬의 tick()을 부른다.
 
 signal used(slot: int, skill: Skill)
@@ -10,12 +10,6 @@ signal rage_changed(rage: float, max_rage: float)
 const SLOT_ACTIONS := ["skill_1", "skill_2", "ultimate"]
 const ULT := 2
 
-## 방패기사 기본 구성 (M3에서 직업 데이터로 옮긴다)
-const KNIGHT := [
-	["res://assets/data/skills/charge.tres", "res://src/skills/charge_skill.gd"],
-	["res://assets/data/skills/war_cry.tres", "res://src/skills/war_cry_skill.gd"],
-	["res://assets/data/skills/bulwark.tres", "res://src/skills/bulwark_skill.gd"],
-]
 
 var config: GameConfig
 var player: Player
@@ -25,6 +19,8 @@ var world: Node2D
 var camera: FollowCamera
 var time_fx: TimeFx
 var screen_fx: ScreenFx
+## 벽 판정 (순간이동 등, Main이 넣어줌)
+var dungeon: DungeonFloor
 
 var skills: Array[Skill] = []
 var rage := 0.0
@@ -42,9 +38,10 @@ func setup(cfg: GameConfig, p: Player, e: EnemyManager, s: PlayerStats, w: Node2
 	camera = cam
 	time_fx = tfx
 	screen_fx = sfx
-	for pair: Array in KNIGHT:
-		var sk: Skill = (load(pair[1]) as GDScript).new()
-		sk.setup(load(pair[0]) as SkillDef, self)
+	var hero := p.hero
+	for i in hero.skill_defs.size():
+		var sk: Skill = (hero.skill_scripts[i] as GDScript).new()
+		sk.setup(hero.skill_defs[i] as SkillDef, self)
 		sk.name = sk.def.id
 		add_child(sk)
 		skills.append(sk)

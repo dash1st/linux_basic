@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PassiveDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/upgrades/passive_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "whetstone"
+display_name = "날카로운 숫돌"
+description = "모든 공격 치명타 확률 +{v} (피해 2배)"
+icon = "weapon_rusty_sword"
+max_level = 5
+stat = "crit"
+per_level = 0.06
+percent = true

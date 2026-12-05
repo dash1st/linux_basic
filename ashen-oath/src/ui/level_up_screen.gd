@@ -16,7 +16,8 @@ func _ready() -> void:
 	visible = false
 
 
-func open(choices: Array[Dictionary], level: int) -> void:
+## title이 있으면 "레벨 업!" 대신 (보물 상자 등)
+func open(choices: Array[Dictionary], level: int, title_text: String = "") -> void:
 	_choices = choices
 	if _root:
 		_root.queue_free()
@@ -30,7 +31,7 @@ func open(choices: Array[Dictionary], level: int) -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(dim)
 
-	var title := UiKit.label("레벨 업!  Lv %d" % level, 24, UiKit.GOLD)
+	var title := UiKit.label(title_text if title_text != "" else "레벨 업!  Lv %d" % level, 24, UiKit.GOLD)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(title)
 	UiKit.wide(title, 30.0, 30.0)

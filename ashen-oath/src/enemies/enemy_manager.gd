@@ -22,6 +22,9 @@ func setup(cfg: GameConfig, p: Player, parent: Node2D) -> void:
 	config = cfg
 	player = p
 	actors = parent
+	Enemy.manager = self
+	Enemy.element = ""
+	Enemy.crit_chance = 0.0
 
 
 func spawn(def: EnemyDef, pos: Vector2) -> Enemy:
@@ -60,14 +63,14 @@ func _physics_process(delta: float) -> void:
 			if e.def.ranged:
 				# 원거리: 일정 거리를 유지 (너무 가까우면 물러남)
 				if dist > e.def.keep_distance + 12.0:
-					desired = to_player.normalized() * e.def.speed
+					desired = to_player.normalized() * e.def.speed * e.speed_mult()
 				elif dist < e.def.keep_distance - 12.0:
 					desired = -to_player.normalized() * e.def.speed * 0.7
 			else:
 				# 공격 거리까지만 다가간다 (플레이어 몸을 뚫고 지나가지 않게)
 				var stop := e.radius + config.player_radius
 				if dist > stop:
-					desired = to_player.normalized() * minf(e.def.speed, (dist - stop) * 10.0)
+					desired = to_player.normalized() * minf(e.def.speed * e.speed_mult(), (dist - stop) * 10.0)
 		# 주변 적과 겹치면 밀어낸다 (떼가 한 점에 뭉치지 않게)
 		var push := Vector2.ZERO
 		for other: Enemy in _neighbors(e.global_position):

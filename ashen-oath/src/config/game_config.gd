@@ -3,34 +3,19 @@ extends Resource
 ## 게임 수치는 코드가 아니라 데이터에 둔다. 기본값은 assets/data/game_config.tres.
 
 @export_group("Player")
-## 최고 이동 속도 (px/s, 화면 폭 480 기준)
-@export var player_max_speed: float = 90.0
+## 직업마다 다른 값(체력·속도·그림·시작 무기·구르기·패링 판정)은 HeroDef (assets/data/heroes/*.tres)
 ## 입력 시 가속 (px/s²)
 @export var player_accel: float = 900.0
 ## 입력 없을 때 감속 (px/s²)
 @export var player_friction: float = 1200.0
 ## 충돌 반경 (px)
 @export var player_radius: float = 5.0
-## 플레이어 그림 (0x72 이름 접두사: knight_m, wizzard_f, elf_m, lizard_f ...)
-@export var player_hero: String = "knight_m"
-## 최대 체력
-@export var player_max_hp: float = 100.0
 ## 피격 후 무적 시간 (초)
 @export var player_iframes: float = 0.6
-## 시작 무기 id (WeaponRegistry)
-@export var start_weapon: String = "shield_bash"
 
 @export_group("Actions")
-## 구르기: 속도(px/s)·시간·무적·재충전(초)·충전 수
-@export var roll_speed: float = 230.0
-@export var roll_time: float = 0.28
-@export var roll_iframes: float = 0.3
-@export var roll_cooldown: float = 1.2
-@export var roll_charges: int = 1
 ## 구르기로 적을 통과한 횟수가 이만큼 쌓이면 자동 무기 하나 즉시 재발동
 @export var roll_stack_needed: int = 3
-## 패링: 누른 뒤 이 시간 안에 맞으면 패링 (방패기사 0.2초)
-@export var parry_window: float = 0.2
 ## 패링 헛손질 뒤 다시 패링할 수 없는 시간
 @export var parry_whiff_lock: float = 0.4
 ## 패링당한 적 기절 시간

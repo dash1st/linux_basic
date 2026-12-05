@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="HeroDef" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://src/heroes/hero_def.gd" id="1"]
+[ext_resource type="Resource" path="res://assets/data/skills/charge.tres" id="2"]
+[ext_resource type="Resource" path="res://assets/data/skills/war_cry.tres" id="3"]
+[ext_resource type="Resource" path="res://assets/data/skills/bulwark.tres" id="4"]
+[ext_resource type="Script" path="res://src/skills/charge_skill.gd" id="5"]
+[ext_resource type="Script" path="res://src/skills/war_cry_skill.gd" id="6"]
+[ext_resource type="Script" path="res://src/skills/bulwark_skill.gd" id="7"]
+
+[resource]
+script = ExtResource("1")
+id = "knight"
+display_name = "방패기사"
+description = "튼튼하고 패링이 넉넉하다. 밀치고 막아서 버틴다."
+sprite = "knight_m"
+color = Color(1, 0.827, 0.42, 1)
+max_hp = 100.0
+max_speed = 90.0
+start_weapon = "shield_bash"
+parry_window = 0.2
+dodge_name = "구르기"
+roll_speed = 230.0
+roll_time = 0.28
+roll_iframes = 0.3
+roll_cooldown = 1.2
+roll_charges = 1
+roll_spin = true
+skill_defs = [ExtResource("2"), ExtResource("3"), ExtResource("4")]
+skill_scripts = [ExtResource("5"), ExtResource("6"), ExtResource("7")]
