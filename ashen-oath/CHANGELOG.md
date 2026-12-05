@@ -2,6 +2,9 @@
 
 버전은 마일스톤 단위. 새 것이 위. 자세한 작업 기록은 `production/devlog/`, 현재 상태는 `PROGRESS.md`.
 
+## 단계별 빌드 (도구)
+- 추가: `tools/releases/build_stages.sh` — 단계마다 그 커밋으로 웹 빌드(`build/releases/v<버전>/`), `production/releases/versions.json`이 단계 목록 원본, `tools/releases/make_index.py`가 단계 목록 페이지를 만든다. 게임 목록 허브는 저장소의 `arcade/`
+
 ## [0.12.0] — 2026-12-05 도감·효과음
 - 추가: 도감 (적·보스 처치 수, 무기·진화, 반지), 효과음 5종 (보스·진화·반지·낙뢰·계단)
 - 수정: 처형·불굴·죽음의 장판이 없는 효과음을 불러 무음이던 문제, 효과음 이름 검사 테스트

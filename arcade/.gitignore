@@ -1,0 +1,6 @@
+# serve.ps1 이 만드는 폴더 연결(빌드 결과를 가리킴) — 커밋하지 않는다
+/star-runner
+/sling-guard
+/ashen-oath
+/v*/
+/preview

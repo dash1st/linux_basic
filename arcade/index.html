@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 게임들</title>
+<!-- 게임 목록(허브). arcade/serve.ps1 이 각 게임의 빌드 폴더를 이 폴더 아래에 연결하고 8060 포트로 띄운다. -->
+<style>
+  :root { --bg:#121019; --card:#211d2b; --line:#3d3550; --text:#efe9df; --dim:#a69fb3; --gold:#f2c14e; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:28px 16px 48px; }
+  h1 { color:var(--gold); font-size:30px; margin:0 0 4px; }
+  .sub { color:var(--dim); margin:0 0 24px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px; }
+  a.game { display:flex; flex-direction:column; background:var(--card); border:2px solid var(--line); border-radius:8px;
+           overflow:hidden; color:inherit; text-decoration:none; transition:transform .12s, border-color .12s; }
+  a.game:hover, a.game:focus-visible { transform:translateY(-3px); border-color:var(--accent); outline:none; }
+  .shot { height:170px; background:#000 center/cover no-repeat; border-bottom:2px solid var(--line); image-rendering:auto; }
+  .shot.pixel { image-rendering:pixelated; }
+  .body { padding:14px 16px 16px; display:flex; flex-direction:column; gap:6px; flex:1; }
+  h2 { margin:0; font-size:21px; color:var(--accent); }
+  .genre { color:var(--dim); font-size:14px; }
+  p { margin:2px 0 6px; font-size:15px; }
+  .meta { margin-top:auto; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .stages { color:var(--dim); font-size:13px; }
+  .go { background:var(--accent); color:#16131d; font-weight:700; padding:7px 14px; border-radius:4px; white-space:nowrap; }
+  footer { color:var(--dim); font-size:13px; margin-top:28px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>내 게임들</h1>
+  <p class="sub">게임을 누르면 만든 단계(버전)마다 그때의 모습을 그대로 해볼 수 있어요.</p>
+  <div class="grid">
+    <a class="game" href="star-runner/" style="--accent:#9fb7ff">
+      <div class="shot" style="background-image:url(img/star-runner.jpg); background-position:center 0%"></div>
+      <div class="body">
+        <h2>별빛 러너</h2>
+        <div class="genre">원터치 러너 · 브라우저</div>
+        <p>달이 뜬 밤, 지붕 사이를 탭 한 번으로 뛰어넘으며 별을 모아요. 처음 만든 게임.</p>
+        <div class="meta"><span class="stages">1단계 · 2026-11-30</span><span class="go">플레이 ▶</span></div>
+      </div>
+    </a>
+    <a class="game" href="sling-guard/" style="--accent:#7bc96f">
+      <div class="shot pixel" style="background-image:url(img/sling-guard.jpg); background-position:center 40%"></div>
+      <div class="body">
+        <h2>슬링 가드</h2>
+        <div class="genre">대포 슈팅 디펜스 · 세로 화면</div>
+        <p>성벽 위 대포를 당겨 쏘고 벽에 튕겨 몬스터를 막아요. 영웅·상점·스테이지까지.</p>
+        <div class="meta"><span class="stages">v2.0 → v3.2 · 4단계</span><span class="go">단계별 보기 ▶</span></div>
+      </div>
+    </a>
+    <a class="game" href="ashen-oath/" style="--accent:#ff9a4d">
+      <div class="shot pixel" style="background-image:url(img/ashen-oath.jpg)"></div>
+      <div class="body">
+        <h2>잿빛 던전의 맹세</h2>
+        <div class="genre">뱀서 장르 던전 서바이벌 · 가로 화면</div>
+        <p>몰려오는 적 사이에서 구르고 패링하며 층마다 보스를 쓰러뜨려요. 직업 3개, 진화 무기.</p>
+        <div class="meta"><span class="stages">M0 → M12 · 14단계</span><span class="go">단계별 보기 ▶</span></div>
+      </div>
+    </a>
+  </div>
+  <footer>휴대폰은 같은 Tailscale에 연결된 기기에서 열 수 있어요.</footer>
+</main>
+</body>
+</html>
