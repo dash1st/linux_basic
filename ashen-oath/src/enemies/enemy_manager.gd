@@ -5,7 +5,12 @@ extends Node
 
 signal enemy_killed(enemy: Enemy)
 
-const CELL := 32.0
+## 밀어내기용 격자 칸 크기 (밀어내기 거리와 비슷하게 — 크면 떼가 몰릴 때 비교가 n²로 늘어난다)
+const CELL := 12.0
+## 한 적이 밀어내기를 계산할 이웃 수 상한 (빽빽할 때 비용 상한)
+const MAX_NEIGHBORS := 10
+## 가장 큰 몸 반경 여유 (보스 반경 ~20, 몸통 가운데 = 발 - 반경)
+const MAX_BODY := 24.0
 
 var config: GameConfig
 var player: Player
@@ -20,6 +25,11 @@ var hp_mult := 1.0
 var dmg_mult := 1.0
 
 var _grid := {}
+## 성능 측정 (마이크로초, 마지막 프레임): [격자, 밀어내기, 이동(step), 공격]
+var prof := [0, 0, 0, 0]
+## 성능 측정 켜기 (perf_test만)
+var profiling := false
+var _frame := 0
 
 
 func setup(cfg: GameConfig, p: Player, parent: Node2D) -> void:
@@ -74,9 +84,14 @@ func _on_died(e: Enemy) -> void:
 func _physics_process(delta: float) -> void:
 	if player == null:
 		return
+	var t0 := Time.get_ticks_usec() if profiling else 0
 	_rebuild_grid()
+	if profiling:
+		prof = [Time.get_ticks_usec() - t0, 0, 0, 0]
 	var ppos := player.global_position
 	var sep_r := config.enemy_separation
+	_frame += 1
+	var idx := 0
 	for e: Enemy in enemies.duplicate():  # 벽꿍 피해로 도중에 죽을 수 있어 복사본으로
 		if e.dead or not is_instance_valid(e):
 			continue
@@ -105,18 +120,51 @@ func _physics_process(delta: float) -> void:
 				if dist > stop:
 					desired = to_player.normalized() * minf(e.def.speed * e.speed_mult(), (dist - stop) * 10.0)
 		# 주변 적과 겹치면 밀어낸다 (떼가 한 점에 뭉치지 않게)
-		var push := Vector2.ZERO
-		for other: Enemy in _neighbors(e.global_position):
-			if other == e:
-				continue
-			var d := e.global_position - other.global_position
-			var dl := d.length()
-			if dl < sep_r and dl > 0.01:
-				push += d / dl * (sep_r - dl) / sep_r
-		desired += push * config.enemy_separation_force
+		var ts := Time.get_ticks_usec() if profiling else 0
+		idx += 1
+		# 밀어내기는 적마다 두 프레임에 한 번 (번갈아) 계산하고 사이 프레임엔 지난 값을 쓴다
+		if (idx + _frame) % 2 == 0:
+			e.sep_push = _separation(e, sep_r)
+		desired += e.sep_push * config.enemy_separation_force
+		if not profiling:
+			e.step(delta, desired)
+			if not e.dead:
+				_attack(e, dist, delta)
+			continue
+		var tm := Time.get_ticks_usec()
+		prof[1] += tm - ts
 		e.step(delta, desired)
+		var ta := Time.get_ticks_usec()
+		prof[2] += ta - tm
 		if not e.dead:
 			_attack(e, dist, delta)
+		prof[3] += Time.get_ticks_usec() - ta
+
+
+func _separation(e: Enemy, sep_r: float) -> Vector2:
+		var push := Vector2.ZERO
+		var epos := e.global_position
+		var k := _key(epos)
+		var seen := 0
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				var cell: Array = _grid.get(k + Vector2i(dx, dy), [])
+				for other: Enemy in cell:
+					if other == e:
+						continue
+					var d := epos - other.global_position
+					var dl2 := d.length_squared()
+					if dl2 < sep_r * sep_r and dl2 > 0.0001:
+						var dl := sqrt(dl2)
+						push += d / dl * (sep_r - dl) / sep_r
+						seen += 1
+						if seen >= MAX_NEIGHBORS:
+							break
+				if seen >= MAX_NEIGHBORS:
+					break
+			if seen >= MAX_NEIGHBORS:
+				break
+		return push
 
 
 ## 붙으면 예고(windup) → 그때도 닿을 거리면 공격
@@ -208,15 +256,32 @@ func nearest(pos: Vector2, max_dist: float = INF) -> Enemy:
 	return best
 
 
-## 원 안의 적들 (몸통 반경 포함)
+## 원 안의 적들 (몸통 반경 포함). 반경이 작으면 격자로 근처 칸만 본다
 func in_radius(pos: Vector2, r: float) -> Array[Enemy]:
 	var out: Array[Enemy] = []
-	for e in enemies:
-		if e.untargetable:
-			continue
-		var rr := r + e.radius
-		if e.body_center().distance_squared_to(pos) <= rr * rr:
-			out.append(e)
+	var reach := r + MAX_BODY
+	if reach > 90.0 or _grid.is_empty():
+		for e in enemies:
+			if e.untargetable or e.dead:
+				continue
+			var rr := r + e.radius
+			if e.body_center().distance_squared_to(pos) <= rr * rr:
+				out.append(e)
+		return out
+	# 몸통 가운데는 발보다 위(최대 MAX_BODY)라 격자(발 기준)를 그만큼 넓혀 본다
+	var a := _key(pos - Vector2(reach, reach))
+	var b := _key(pos + Vector2(reach, reach + MAX_BODY))
+	for cy in range(a.y, b.y + 1):
+		for cx in range(a.x, b.x + 1):
+			var cell = _grid.get(Vector2i(cx, cy))
+			if cell == null:
+				continue
+			for e: Enemy in cell:
+				if e.untargetable or e.dead or not is_instance_valid(e):
+					continue
+				var rr := r + e.radius
+				if e.body_center().distance_squared_to(pos) <= rr * rr:
+					out.append(e)
 	return out
 
 

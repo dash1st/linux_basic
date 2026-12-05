@@ -2,12 +2,21 @@ class_name Fx
 ## 가벼운 일회성 연출: 피해 숫자, 알림 글자, 사망 연기, 원형 충격파, 잔상.
 
 static var enabled := true
+## 피해 숫자 표시 (설정에서 끌 수 있음)
+static var numbers := true
+## 동시에 떠 있는 피해 숫자 상한 (넘으면 작은 숫자는 건너뜀 — 노드가 쌓여 느려지는 것 방지)
+const MAX_NUMBERS := 40
+static var _numbers_alive := 0
 
 
 static func damage_number(parent: Node, pos: Vector2, amount: float, color: Color = Color("fff3c4"), big: bool = false) -> void:
-	if not enabled or parent == null:
+	if not enabled or not numbers or parent == null:
 		return
+	if _numbers_alive >= MAX_NUMBERS and not big:
+		return
+	_numbers_alive += 1
 	var l := Label.new()
+	l.tree_exited.connect(func(): _numbers_alive -= 1)
 	l.text = str(roundi(amount)) + ("!" if big else "")
 	UiKit.apply_font(l, 12 if big else 8)
 	l.add_theme_color_override("font_color", color)

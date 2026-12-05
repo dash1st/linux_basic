@@ -53,7 +53,7 @@ python -m http.server 8765 --directory build/web
 PC에서 터치 모드 시험: `godot --path . -- --touch`.
 안드로이드 APK: JDK 17 + Android SDK 설치 후 Godot 편집기 설정에 경로 지정 → `--export-release "Android" build/android/ashen-oath.apk`.
 
-테스트 (`ashen-oath` 폴더에서):
+테스트 (`ashen-oath` 폴더에서). 한 번에 모두: `powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1` (Godot 경로는 `GODOT` 환경 변수)
 ```powershell
 godot --headless --path . -s res://tools/scripts/smoke_test.gd
 godot --headless --path . -s res://tools/scripts/combat_test.gd
@@ -66,6 +66,9 @@ godot --headless --path . -s res://tools/scripts/floor_boss_test.gd
 godot --headless --path . -s res://tools/scripts/meta_test.gd
 godot --headless --path . -s res://tools/scripts/shadow_test.gd
 godot --headless --path . -s res://tools/scripts/mini_test.gd
+godot --headless --path . -s res://tools/scripts/polish_test.gd
+# 성능 측정
+godot --headless --fixed-fps 60 --path . -s res://tools/scripts/perf_test.gd
 # 수치 점검 (5분 버틴 뒤 보스 잡는 시간): --fixed-fps 60 으로 빠르게
 godot --headless --fixed-fps 60 --path . -s res://tools/scripts/balance_sim.gd -- knight 1
 # 3층까지 (자동 패링)

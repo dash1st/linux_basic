@@ -48,4 +48,6 @@ func punch(amount: float = 1.06) -> void:
 
 ## 화면 흔들기 (px)
 func shake(amount: float) -> void:
+	if not Settings.shake:
+		return
 	_shake = maxf(_shake, amount)

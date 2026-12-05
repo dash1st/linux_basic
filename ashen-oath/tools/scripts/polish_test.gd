@@ -1,0 +1,126 @@
+extends SceneTree
+## M9 테스트: 설정(소리·화면 흔들림·피해 숫자, 저장), 피해 숫자 상한, 격자 범위 검색이 전체 검색과 같은지, 떼가 한 점에 뭉치지 않는지,
+## 휴대폰 적 상한, 적 처리 시간.
+## 실행: godot --headless --path . -s res://tools/scripts/polish_test.gd
+
+var _fails := 0
+var main: Main
+var p: Player
+var goblin: EnemyDef = load("res://assets/data/enemies/goblin.tres")
+
+
+func _initialize() -> void:
+	GameState.records_path = "user://test_records.cfg"
+	Settings.path = "user://test_settings.cfg"
+	_run.call_deferred()
+
+
+func _check(cond: bool, msg: String) -> void:
+	print(("ok: " if cond else "FAIL: ") + msg)
+	if not cond:
+		_fails += 1
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _run() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
+	Settings.load_and_apply()
+	main = (load("res://src/game/main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	await _frames(2)
+	main.spawner.enabled = false
+	p = main.player
+	for w in main.loadout.weapons.values():
+		(w as Weapon).set_physics_process(false)
+
+	# 1) 설정: 일시정지 메뉴 → 바로 적용 + 저장
+	_check(Settings.sound and Settings.shake and Settings.numbers, "기본값: 모두 켬")
+	main.pause_menu.open()
+	await process_frame
+	var texts: Array = main.pause_menu._toggles.map(func(t): return (t[0] as Button).text)
+	_check(texts == ["소리: 켬", "화면 흔들림: 켬", "피해 숫자: 켬"], "설정 버튼: %s" % [texts])
+	main.pause_menu.toggle("shake")
+	main.pause_menu.toggle("numbers")
+	main.pause_menu.toggle("sound")
+	_check(not Settings.shake and not Settings.numbers and Sfx.muted and not Fx.numbers, "끄면 바로 적용")
+	_check((main.pause_menu._toggles[1][0] as Button).text == "화면 흔들림: 끔", "버튼 글자 갱신")
+	main.pause_menu.close()
+	main.camera._shake = 0.0
+	main.camera.shake(5.0)
+	_check(main.camera._shake == 0.0, "화면 흔들림 끄면 안 흔들림")
+	var before := main.fx_layer.get_child_count()
+	Fx.damage_number(main.fx_layer, p.global_position, 10.0)
+	_check(main.fx_layer.get_child_count() == before, "피해 숫자 끄면 안 뜸")
+	# 다시 읽어도 유지
+	Settings.sound = true
+	Settings.shake = true
+	Settings.numbers = true
+	Settings.load_and_apply()
+	_check(not Settings.shake and not Settings.numbers and not Settings.sound, "저장된 설정 다시 읽기")
+	Settings.toggle("shake")
+	Settings.toggle("numbers")
+	Settings.toggle("sound")
+
+	# 2) 피해 숫자 상한
+	for i in 100:
+		Fx.damage_number(main.fx_layer, p.global_position, 1.0)
+	_check(Fx._numbers_alive <= Fx.MAX_NUMBERS, "피해 숫자 동시 %d개 (상한 %d)" % [Fx._numbers_alive, Fx.MAX_NUMBERS])
+	Fx.damage_number(main.fx_layer, p.global_position, 99.0, Color.WHITE, true)
+	_check(Fx._numbers_alive == Fx.MAX_NUMBERS + 1, "치명타 숫자는 상한을 넘어도 뜬다")
+	await _frames(40)
+	_check(Fx._numbers_alive == 0, "사라지면 개수 줄어듦")
+
+	# 3) 격자 범위 검색 = 전체 검색
+	for i in 150:
+		var e := main.enemies.spawn(goblin, p.global_position + Vector2(randf_range(-150, 150), randf_range(-150, 150)))
+		e.stun(99.0)
+	await _frames(2)
+	var same := true
+	for i in 60:
+		var c := p.global_position + Vector2(randf_range(-120, 120), randf_range(-120, 120))
+		var r := randf_range(4.0, 80.0)
+		var fast := main.enemies.in_radius(c, r)
+		var slow := main.enemies.enemies.filter(func(e): return e.body_center().distance_to(c) <= r + e.radius)
+		if fast.size() != slow.size():
+			same = false
+			print("  다름: r=%.0f 격자 %d 전체 %d" % [r, fast.size(), slow.size()])
+	_check(same, "격자 범위 검색 결과 = 전체 검색 (60회)")
+
+	# 4) 떼가 한 점에 뭉치지 않음
+	for e in main.enemies.enemies.duplicate():
+		main.enemies.remove(e)
+	await _frames(1)
+	for i in 80:
+		main.enemies.spawn(goblin, p.global_position + Vector2(randf_range(-20, 20), randf_range(-20, 20)))
+	p._iframes = 999.0
+	await _frames(120)
+	var close_pairs := 0
+	var es := main.enemies.enemies
+	for i in es.size():
+		for j in range(i + 1, es.size()):
+			if es[i].global_position.distance_to(es[j].global_position) < 2.0:
+				close_pairs += 1
+	_check(close_pairs < 8, "80마리가 붙어도 겹친 쌍 %d개" % close_pairs)
+
+	# 5) 적 처리 시간 (적 220마리 기준, 이 PC)
+	for i in 140:
+		main.enemies.spawn(goblin, p.global_position + Vector2.from_angle(randf() * TAU) * randf_range(30, 200))
+	main.enemies.profiling = true
+	var total := 0
+	for i in 120:
+		await physics_frame
+		total += main.enemies.prof[0] + main.enemies.prof[1] + main.enemies.prof[2] + main.enemies.prof[3]
+	var ms := total / 120.0 / 1000.0
+	_check(ms < 10.0, "적 %d마리 처리 평균 %.2f ms (기준 10)" % [main.enemies.count(), ms])
+	main.enemies.profiling = false
+
+	# 6) 휴대폰 상한
+	_check(main.config.max_enemies_touch < main.config.max_enemies, "휴대폰 적 상한 %d (PC %d)" % [main.config.max_enemies_touch, main.config.max_enemies])
+
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
+	print("RESULT: %s (%d fail)" % ["PASS" if _fails == 0 else "FAIL", _fails])
+	quit(1 if _fails > 0 else 0)

@@ -63,6 +63,8 @@ extends Resource
 @export var spawn_ramp_seconds: float = 360.0
 ## 동시에 살아 있는 적 상한
 @export var max_enemies: int = 220
+## 터치 기기(휴대폰)에서의 상한 — 휴대폰 CPU는 PC보다 3~5배 느리다
+@export var max_enemies_touch: int = 150
 ## 플레이어로부터 생성 거리 (화면 밖, px). 와이드 휴대폰(21:9, 가로 630)에서도 안 보이게 330
 @export var spawn_distance: float = 330.0
 ## 적끼리 밀어내는 거리·세기

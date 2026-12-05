@@ -21,6 +21,8 @@ const STUN_COLOR := Color(0.65, 0.7, 1.3)
 var def: EnemyDef
 var hp: float
 var knock := Vector2.ZERO
+## 이웃에게서 밀려나는 힘 (EnemyManager가 두 프레임마다 갱신)
+var sep_push := Vector2.ZERO
 var dead := false
 var sprite: AnimatedSprite2D
 

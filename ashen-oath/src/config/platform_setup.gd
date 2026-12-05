@@ -14,6 +14,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	Settings.load_and_apply()
 	if not UiKit.is_touch():
 		return
 	_rotate_hint = CanvasLayer.new()

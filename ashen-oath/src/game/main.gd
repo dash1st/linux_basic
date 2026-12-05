@@ -75,6 +75,9 @@ var _ambient: CanvasModulate
 func _ready() -> void:
 	if config == null:
 		config = load(CONFIG_PATH) as GameConfig
+	if UiKit.is_touch() and config.max_enemies > config.max_enemies_touch:
+		config = config.duplicate()  # 휴대폰: 동시 적 수를 줄인다 (원본 데이터는 그대로)
+		config.max_enemies = config.max_enemies_touch
 	RenderingServer.set_default_clear_color(Color("0d0b10"))
 
 	var ambient := CanvasModulate.new()
