@@ -37,14 +37,16 @@ Choices: items used from an in-battle item bar (max 3 of each); existing enemies
 
 | Item | Gold | Effect |
 |---|---|---|
-| 핵폭탄 | 1000 | Kills every non-boss enemy on screen; bosses lose 30 % max HP. White flash + shake. |
-| 블리자드 | 600 | Freezes every enemy for 5 s (they take +25 % damage while frozen). |
-| 파이어월 | 500 | Fire line across the field at 60 % height for 8 s; enemies crossing burn 25 % of their max HP per s (boss 3 %). |
-| 낙뢰 폭풍 | 700 | 12 strikes over 3 s on random enemies, each 40 % max HP (boss 4 %), lightning element. |
-| 시간 감속 | 400 | Enemies and their shots move at 40 % speed for 10 s. |
-| 수리 키트 | 300 | Wall regains 50 % of max HP. |
-| 지뢰밭 | 350 | 6 mines at random spots in the lower half; each explodes on touch, radius 90, 60 % max HP (boss 6 %). |
-| 포격 폭주 | 450 | 10 s: cannon cooldown ×0.25 and balls pierce. |
+| 핵폭탄 | 700 | Kills every non-boss enemy on screen; bosses lose 30 % max HP. White flash + shake. |
+| 블리자드 | 420 | Freezes every enemy for 5 s (they take +25 % damage while frozen). |
+| 파이어월 | 350 | Fire line across the field at 60 % height for 8 s; enemies crossing burn 25 % of their max HP per s (boss 3 %). |
+| 낙뢰 폭풍 | 490 | 12 strikes over 3 s on random enemies, each 40 % max HP (boss 4 %), lightning element. |
+| 시간 감속 | 280 | Enemies and their shots move at 40 % speed for 10 s. |
+| 수리 키트 | 210 | Wall regains 50 % of max HP. |
+| 지뢰밭 | 250 | 6 mines at random spots in the lower half; each explodes on touch, radius 90, 60 % max HP (boss 6 %). |
+| 포격 폭주 | 320 | 10 s: cannon cooldown ×0.25 and balls pierce. |
+
+Prices cut about 30 % on 2026-12-05 (user: gold felt short). Kill gold is also doubled by `GameConfig.kill_gold_scale` = 2.0; hire prices unchanged.
 
 ## 4. Stronger enemies and siege zombies (story 030)
 - Global `enemy_hp_multiplier` 1.25 and `enemy_damage_multiplier` 1.25 on every enemy (bosses too).

@@ -77,26 +77,29 @@ func use(item: ItemData) -> void:
 				enemy.lose_health(enemy.max_health * _share(item, enemy), item.element)
 			_play_vfx(item, _field_center())
 			_shake.add_shake(_config.shake_explosion_strength * 2.0, _config.shake_explosion_duration * 2.0)
-			_sfx.play(Sfx.DEATH)
+			_sfx.play(Sfx.EXPLOSION)
 		ItemData.Effect.BLIZZARD:
 			for enemy: Enemy in _living():
 				enemy.apply_status(StatusEffects.Kind.FREEZE, 0.0, item.duration)
 				enemy.mark_frozen_vulnerable(item.multiplier, item.duration)
 			_play_vfx(item, _field_center())
-			_sfx.play(Sfx.HIT)
+			_sfx.play(Sfx.ICE)
 		ItemData.Effect.FIREWALL:
 			_firewall = item
 			_firewall_left = item.duration
+			_sfx.play(Sfx.FIRE)
 		ItemData.Effect.STORM:
 			_storm = item
 			_storm_strikes_left = maxi(item.count, 0)
 			_storm_next = 0.0
+			_sfx.play(Sfx.LIGHTNING)
 		ItemData.Effect.TIME_SLOW:
 			_slow = item
 			_slow_left = item.duration
+			_sfx.play(Sfx.POWERUP)
 		ItemData.Effect.REPAIR:
 			_wall.heal(roundi(_run_stats.wall_max_health * item.hp_share))
-			_sfx.play(Sfx.CARD_PICK)
+			_sfx.play(Sfx.HEAL)
 		ItemData.Effect.MINES:
 			var x_min: float = _config.side_wall_width + item.trigger_radius
 			var x_max: float = _config.field_size.x - _config.side_wall_width - item.trigger_radius
@@ -109,7 +112,7 @@ func use(item: ItemData) -> void:
 			_barrage = item
 			_barrage_left = item.duration
 			_cannon.cooldown_scale = item.multiplier
-			_sfx.play(Sfx.CARD_PICK)
+			_sfx.play(Sfx.POWERUP)
 	queue_redraw()
 
 
@@ -194,7 +197,7 @@ func _tick_mines() -> void:
 				enemy.lose_health(enemy.max_health * _share(item, enemy), item.element)
 		_play_vfx(item, at)
 		_shake.add_shake(_config.shake_explosion_strength, _config.shake_explosion_duration)
-		_sfx.play(Sfx.DEATH)
+		_sfx.play(Sfx.EXPLOSION_SMALL)
 		queue_redraw()
 
 

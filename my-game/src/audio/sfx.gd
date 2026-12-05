@@ -8,6 +8,8 @@ extends Node
 ## that is silently inaudible (the engine starts the audio context on the first
 ## input), never an error.
 ## Implements: design/game-brief.md (Hooks), story-007-juice (sound effects, mute).
+## Each stream is an AudioStreamRandomizer over the four plinkfx takes of a sound
+## (tools/audio/import_plinkfx.py), so repeats do not sound looped.
 
 ## Emitted each time a sound actually starts (not when muted or unconfigured).
 signal sound_played(sound: StringName)
@@ -24,6 +26,30 @@ const WALL_DAMAGED := &"wall_damaged"
 const WAVE_CLEAR := &"wave_clear"
 const CARD_PICK := &"card_pick"
 const GAME_OVER := &"game_over"
+## Gold spent on the service screen (hire, shop item, TP exchange).
+const BUY := &"buy"
+## TP spent on a hero level, hero skill or tech node.
+const LEVEL_UP := &"level_up"
+## The nuke item.
+const EXPLOSION := &"explosion"
+## A mine going off.
+const EXPLOSION_SMALL := &"explosion_small"
+## A hero's skill.
+const SPELL := &"spell"
+## Meteor skill, firewall item.
+const FIRE := &"fire"
+## Blizzard skill and item.
+const ICE := &"ice"
+## Thunder skill, lightning-storm item.
+const LIGHTNING := &"lightning"
+## Repair kit, a healing hero skill.
+const HEAL := &"heal"
+## Bulwark skill.
+const SHIELD := &"shield"
+## Barrage and time-slow items.
+const POWERUP := &"powerup"
+## A boss wave starts.
+const BOSS := &"boss"
 
 var _config: GameConfig
 var _players: Array[AudioStreamPlayer] = []

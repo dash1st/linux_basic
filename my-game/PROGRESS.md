@@ -1,7 +1,8 @@
-# 슬링 가드 — 진행 현황 (2026-12-04 밤, v3.0.0 이후 미릴리스 작업 있음)
+# 슬링 가드 — 진행 현황 (2026-12-05, v3.2.0 릴리스)
 
 > 최신 버전 v3.0.0 (커밋 b36fe81, 태그 v3.0.0, `/v3.0.0/`). 스토리 018–030 포함.
-> 미릴리스(커밋 안 됨): 정비 화면 상점·고용 탭, 무기고 영웅 페이지, 마법사 화염구, 새 영웅 4명 (`design/combat-v4.md` §5).
+> v3.1.0 (커밋 baabda9): 정비 화면 상점·고용 탭, 무기고 영웅 페이지, 마법사 화염구, 새 영웅 4명 (`design/combat-v4.md` §5).
+> v3.2.0 (12-05): 효과음 plinkfx(CC0) 20종 × 4테이크 OGG(`assets/audio/sfx/`, `tools/audio/import_plinkfx.py`, `Sfx` 상수 12개), 몹 골드 ×2(`kill_gold_scale`), 상점 아이템 ~30% 인하.
 
 ## 1. 구현 완료 시스템과 핵심 경로
 - **진입:** `src/game/app.tscn` + `app.gd`가 무기고와 전투(`src/game/main.gd`) 교체.
@@ -16,7 +17,7 @@
   - 안내·일시정지·결과: `src/ui/guide_overlay.gd`, `pause_menu.gd`, `game_over.gd`, `ui_kit.gd`
   - 이펙트·음악: `assets/vfx/hit_*|kill_*`, `src/audio/music.gd`, `tools/audio/make_music.py`
 - **v4 (027–030, `design/combat-v4.md`):** 영웅 에너지·재고용(`meta_progress.gd` hero_energy, Kind.HIRE), 스킬 수동(`hud.gd` 영웅 버튼), 상점·아이템 8종(`src/items/`, `assets/data/items/`), 좀비 9종·적 ×1.25(`src/enemies/enemy_shot.gd`). §5: 정비 화면 3탭(`service_screen.gd`, Main `_pay_gold` 판 골드 먼저), 무기고 페이지 3개(`armory_screen.gd` `_page`), 영웅 7명(도적·서리 궁수·뇌전 술사·성직자 추가, `skill_heal`)
-- **도구:** `tools/sprites/make_sprites.py`, `tools/audio/make_sfx.py`, `tools/balance/sim.py`, pixelfx(`tools/pixelfx/` 5294518)
+- **도구:** `tools/sprites/make_sprites.py`, `tools/audio/import_plinkfx.py`(효과음; `make_sfx.py`는 옛 것), `tools/balance/sim.py`, pixelfx(`tools/pixelfx/` 5294518)
 - **릴리스:** `tools/release.sh`, `tools/releases/make_index.py`, `tools/serve-releases.sh`, 원본 `production/releases/versions.json`
 
 ## 2. 확정된 아키텍처 규칙
@@ -25,6 +26,7 @@
 - 고용은 기존 UNLOCK 아이템(unlock_id = 영웅 id)으로 처리해 세이브 형식 유지. 저장은 버전별 `save-v<버전>.json`.
 - 판 안 성장(테크 랭크·서브 칸·영웅 레벨)은 판마다 초기화, 골드·고용은 영구.
 - 웹: 프리셋 "Web", thread off, for_mobile off; HTTPS/localhost 필요 → Tailscale serve 8060.
+- 안드로이드 도구 설치됨(2026-12-04, APK는 아직 안 만듦): JDK 17 `%LOCALAPPDATA%/Programs/Java/jdk-17.0.21.1+2`, SDK `%LOCALAPPDATA%/Android/Sdk`(platform-tools, build-tools 35.0.1, android-35; NDK·CMake 없음 = Gradle/AAB 불가), 템플릿 android_*, 디버그 키 `%APPDATA%/Godot/keystores/debug.keystore`. Android 프리셋 없음.
 - 파싱 확인: `--import` 후 `godot-parse-check.gd` (`--check-only` 금지). 화면 바뀐 작업은 `production/qa/evidence/`에 캡처.
 - 캡처 스크립트(임시): 스크래치패드 `cap.gd` — 날아갈 수 있으니 필요하면 `tools/`로 옮길 것.
 - 금지: Patch Pixel 폰트, 푸시. 커밋은 릴리스 때만.
@@ -37,5 +39,5 @@
 - `sim.py`는 v3·v4를 반영하지 않음. 옛 화살 경로(`arrow.gd`, main `_on_enemy_arrow_shot`) 미사용 잔재. gdUnit4 미설치. 갈무리 TTF 5MB.
 
 ## 4. 다음 세션 1순위
-- 미릴리스 작업을 버전으로 남길지 사용자 확인 → 폰 플레이 피드백 반영(밸런스·아이템 가격·영웅 에너지 소모), 다음 버전에서 `sim.py` 갱신.
+- `/v3.2.0/`에서 효과음 음량·골드 밸런스 폰 피드백. `/v3.1.0/` 폰 플레이 피드백 반영. APK는 사용자가 원할 때 Android 프리셋 추가 후 내보내기(밸런스·아이템 가격·영웅 에너지 소모), 다음 버전에서 `sim.py` 갱신.
 - 먼저 읽을 파일: `design/combat-v4.md`, `production/devlog/2026-12-04.md`, `src/config/game_config.gd`(수치 조정 시 해당 그룹만)

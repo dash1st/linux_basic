@@ -239,6 +239,9 @@ extends Resource
 @export var tech_endless_cost_step: int = 3
 ## Highest endless rank cost (TP).
 @export var tech_endless_cost_max: int = 5
+## Multiplies every monster's kill gold (EnemyData.gold) on top of the Midas and armory
+## bonuses; one knob for the whole gold income (2026-12-05: 2.0).
+@export var kill_gold_scale: float = 1.0
 ## Gold given per TP exchanged on the TECH / service screen (added to the run's gold, banked at the end).
 @export var tp_gold_rate: int = 15
 ## Seconds the TECH screen ignores taps after it opens.

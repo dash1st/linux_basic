@@ -918,10 +918,10 @@ func _cast_skill(skill: ActiveSkill, at: Vector2) -> void:
 		ActiveSkillData.Effect.METEOR:
 			_play_skill_vfx(data, at)
 			_skills.queue_strike(data, at)
-			_sfx.play(Sfx.SHOT)
+			_sfx.play(Sfx.FIRE)
 		ActiveSkillData.Effect.BULWARK:
 			_wall.shield(data.duration)
-			_sfx.play(Sfx.CARD_PICK)
+			_sfx.play(Sfx.SHIELD)
 		ActiveSkillData.Effect.BLIZZARD:
 			_play_skill_vfx(data, Vector2(CONFIG.field_size.x * 0.5, CONFIG.wall_line_y * 0.5))
 			for enemy: Enemy in _skill_targets():
@@ -930,7 +930,7 @@ func _cast_skill(skill: ActiveSkill, at: Vector2) -> void:
 				enemy.apply_status(StatusEffects.Kind.SLOW, data.potency, data.duration)
 				if enemy.is_dead():
 					_kill_enemy(enemy, null)
-			_sfx.play(Sfx.HIT)
+			_sfx.play(Sfx.ICE)
 		ActiveSkillData.Effect.THUNDER:
 			for enemy: Enemy in ActiveSkill.strongest(_skill_targets(), data.target_count):
 				if enemy.is_dead():
@@ -942,7 +942,7 @@ func _cast_skill(skill: ActiveSkill, at: Vector2) -> void:
 				if enemy.is_dead():
 					_kill_enemy(enemy, null)
 			_shake.add_shake(CONFIG.shake_explosion_strength, CONFIG.shake_explosion_duration)
-			_sfx.play(Sfx.HIT)
+			_sfx.play(Sfx.LIGHTNING)
 
 
 ## The HUD item bar's [param item] was tapped: uses one at once (not while paused, on a
@@ -1024,8 +1024,10 @@ func _on_wave_cleared(wave_number: int) -> void:
 
 
 ## A wave began: living terrain starts appearing (story-022).
-func _on_wave_started(_wave_number: int) -> void:
+func _on_wave_started(wave_number: int) -> void:
 	_living_terrain.set_active(true)
+	if WavePlan.is_boss_wave(wave_number, CONFIG):
+		_sfx.play(Sfx.BOSS)
 
 
 ## A living feature expired: the balls lodged in it drop out of play.
@@ -1161,7 +1163,7 @@ func _on_service_sub_weapon_requested(weapon: SubWeaponData) -> void:
 			var turret: SubWeapon = turret_node
 			if turret.data == weapon:
 				turret.set_level(_loadout.level_of(weapon))
-	_sfx.play(Sfx.CARD_PICK)
+	_sfx.play(Sfx.LEVEL_UP)
 	_service_screen.refresh()
 
 
@@ -1257,7 +1259,7 @@ func _roll_critical() -> bool:
 ## re-derive the cannon stats from the tree and redraw the screen.
 func _on_tech_buy_requested(node: TechNodeData) -> void:
 	if _tech_tree.buy(node):
-		_sfx.play(Sfx.CARD_PICK)
+		_sfx.play(Sfx.LEVEL_UP)
 		_run_stats.rebuild(_tech_tree)
 	_tech_screen.refresh()
 
@@ -1268,7 +1270,7 @@ func _on_tp_exchange_requested() -> void:
 	if _tech_tree.spend_points(1) > 0:
 		_score.add_bonus_gold(CONFIG.tp_gold_rate)
 		_service_screen.gold = _spendable_gold()
-		_sfx.play(Sfx.CARD_PICK)
+		_sfx.play(Sfx.BUY)
 	_tech_screen.refresh()
 	_service_screen.refresh()
 
@@ -1577,7 +1579,7 @@ func _on_hero_skill_cast(hero: Hero, center: Vector2) -> void:
 	if data.skill_wall_heal > 0.0:
 		_wall.heal(roundi(_run_stats.wall_max_health * data.skill_wall_heal))
 	_play_vfx(data.skill_vfx, data.skill_vfx_scale, center + data.skill_vfx_offset)
-	_sfx.play(Sfx.DEATH)
+	_sfx.play(Sfx.HEAL if data.skill_heal > 0.0 or data.skill_wall_heal > 0.0 else Sfx.SPELL)
 
 
 ## Damages the monsters within [param reach] of [param center] (nearest first, at most
@@ -1674,10 +1676,10 @@ func _pay_gold(price: int) -> bool:
 
 
 ## After a service-screen purchase: save the progress (hero energy included), play the
-## pick sound and redraw the screen with the new gold.
+## buy sound and redraw the screen with the new gold.
 func _save_shop() -> void:
 	_save_hero_energy()
-	_sfx.play(Sfx.CARD_PICK)
+	_sfx.play(Sfx.BUY)
 	_service_screen.gold = _spendable_gold()
 	_service_screen.refresh()
 
@@ -1704,7 +1706,7 @@ func _refresh_hero_levels(hero: HeroData) -> void:
 	var node: Hero = _hero_node(hero)
 	if node != null:
 		node.set_levels(_roster.level_of(hero), _roster.skill_level_of(hero))
-	_sfx.play(Sfx.CARD_PICK)
+	_sfx.play(Sfx.LEVEL_UP)
 	_service_screen.refresh()
 
 

@@ -21,14 +21,26 @@
 [ext_resource type="Resource" path="res://assets/data/upgrades/passive_execute.tres" id="p_execute"]
 [ext_resource type="Resource" path="res://assets/data/upgrades/passive_cooldown.tres" id="p_cooldown"]
 [ext_resource type="Resource" path="res://assets/data/upgrades/passive_midas.tres" id="p_midas"]
-[ext_resource type="AudioStream" path="res://assets/audio/shot.wav" id="18"]
-[ext_resource type="AudioStream" path="res://assets/audio/bounce.wav" id="19"]
-[ext_resource type="AudioStream" path="res://assets/audio/hit.wav" id="20"]
-[ext_resource type="AudioStream" path="res://assets/audio/death.wav" id="21"]
-[ext_resource type="AudioStream" path="res://assets/audio/wall_damaged.wav" id="22"]
-[ext_resource type="AudioStream" path="res://assets/audio/wave_clear.wav" id="23"]
-[ext_resource type="AudioStream" path="res://assets/audio/card_pick.wav" id="24"]
-[ext_resource type="AudioStream" path="res://assets/audio/game_over.wav" id="25"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/shot.tres" id="18"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/bounce.tres" id="19"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/hit.tres" id="20"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/death.tres" id="21"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/wall_damaged.tres" id="22"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/wave_clear.tres" id="23"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/card_pick.tres" id="24"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/game_over.tres" id="25"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/buy.tres" id="sfx_buy"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/level_up.tres" id="sfx_level_up"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/explosion.tres" id="sfx_explosion"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/explosion_small.tres" id="sfx_explosion_small"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/spell.tres" id="sfx_spell"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/fire.tres" id="sfx_fire"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ice.tres" id="sfx_ice"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/lightning.tres" id="sfx_lightning"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/heal.tres" id="sfx_heal"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/shield.tres" id="sfx_shield"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/powerup.tres" id="sfx_powerup"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/boss.tres" id="sfx_boss"]
 [ext_resource type="SpriteFrames" path="res://assets/vfx/poof/poof.frames.tres" id="26"]
 [ext_resource type="Resource" path="res://assets/data/enemies/imp.tres" id="27"]
 [ext_resource type="Resource" path="res://assets/data/enemies/wisp.tres" id="28"]
@@ -212,6 +224,7 @@ tech_endless_cost_base = 1
 tech_endless_cost_step = 3
 tech_endless_cost_max = 5
 tp_gold_rate = 15
+kill_gold_scale = 2.0
 sub_slots_start = 2
 max_sub_slots = 6
 sub_slot_y = 1032.0
@@ -276,8 +289,8 @@ damage_number_resist_pixel_size = 4.0
 death_vfx = ExtResource("26")
 death_vfx_scale = 2.0
 death_vfx_offset = Vector2(0, 24)
-sfx_streams = Dictionary[StringName, AudioStream]({&"shot": ExtResource("18"), &"bounce": ExtResource("19"), &"hit": ExtResource("20"), &"death": ExtResource("21"), &"wall_damaged": ExtResource("22"), &"wave_clear": ExtResource("23"), &"card_pick": ExtResource("24"), &"game_over": ExtResource("25")})
-sfx_volume_db = Dictionary[StringName, float]({&"shot": -6.0, &"bounce": -10.0, &"hit": -8.0, &"death": -6.0, &"wall_damaged": -4.0, &"wave_clear": -6.0, &"card_pick": -8.0, &"game_over": -4.0})
+sfx_streams = Dictionary[StringName, AudioStream]({&"shot": ExtResource("18"), &"bounce": ExtResource("19"), &"hit": ExtResource("20"), &"death": ExtResource("21"), &"wall_damaged": ExtResource("22"), &"wave_clear": ExtResource("23"), &"card_pick": ExtResource("24"), &"game_over": ExtResource("25"), &"buy": ExtResource("sfx_buy"), &"level_up": ExtResource("sfx_level_up"), &"explosion": ExtResource("sfx_explosion"), &"explosion_small": ExtResource("sfx_explosion_small"), &"spell": ExtResource("sfx_spell"), &"fire": ExtResource("sfx_fire"), &"ice": ExtResource("sfx_ice"), &"lightning": ExtResource("sfx_lightning"), &"heal": ExtResource("sfx_heal"), &"shield": ExtResource("sfx_shield"), &"powerup": ExtResource("sfx_powerup"), &"boss": ExtResource("sfx_boss")})
+sfx_volume_db = Dictionary[StringName, float]({&"shot": -7.5, &"bounce": -12.0, &"hit": -12.0, &"death": -11.0, &"wall_damaged": -8.5, &"wave_clear": 0.0, &"card_pick": -4.0, &"game_over": 2.0, &"buy": -3.0, &"level_up": -4.5, &"explosion": -7.0, &"explosion_small": -10.0, &"spell": -6.0, &"fire": -3.0, &"ice": -3.0, &"lightning": -4.0, &"heal": -3.0, &"shield": -6.0, &"powerup": -4.0, &"boss": -2.0})
 sfx_player_count = 8
 terrain_types = Array[ExtResource("41")]([ExtResource("42"), ExtResource("43"), ExtResource("44"), ExtResource("45"), ExtResource("46"), ExtResource("47"), ExtResource("48"), ExtResource("49"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("54")])
 explosion_vfx = ExtResource("55")

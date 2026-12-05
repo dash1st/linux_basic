@@ -686,39 +686,15 @@ sprites:
     source: self-made
     generator: tools/sprites/make_sprites.py
     license: project-owned
-# Generated 8-bit sound effects are self-made: rebuild with python tools/audio/make_sfx.py
+# Sound effects come from plinkfx (CC0): rebuild with python tools/audio/import_plinkfx.py <unzipped plinkfx-wav-ogg.zip>
 audio:
-  - file: assets/audio/shot.wav
-    source: self-made
-    generator: tools/audio/make_sfx.py
-    license: project-owned
-  - file: assets/audio/bounce.wav
-    source: self-made
-    generator: tools/audio/make_sfx.py
-    license: project-owned
-  - file: assets/audio/hit.wav
-    source: self-made
-    generator: tools/audio/make_sfx.py
-    license: project-owned
-  - file: assets/audio/death.wav
-    source: self-made
-    generator: tools/audio/make_sfx.py
-    license: project-owned
-  - file: assets/audio/wall_damaged.wav
-    source: self-made
-    generator: tools/audio/make_sfx.py
-    license: project-owned
-  - file: assets/audio/wave_clear.wav
-    source: self-made
-    generator: tools/audio/make_sfx.py
-    license: project-owned
-  - file: assets/audio/card_pick.wav
-    source: self-made
-    generator: tools/audio/make_sfx.py
-    license: project-owned
-  - file: assets/audio/game_over.wav
-    source: self-made
-    generator: tools/audio/make_sfx.py
+  - file: assets/audio/sfx/*.ogg
+    source: plinkfx release pack plinkfx-wav-ogg.zip (https://github.com/maximilianfeix/plinkfx, downloaded 2026-12-05), four takes per sound
+    license: CC0 1.0 (plinkfx LICENSE-SOUNDS) — no credit required
+    placeholder: false
+  - file: assets/audio/sfx/*.tres
+    source: self-made AudioStreamRandomizer per sound
+    generator: tools/audio/import_plinkfx.py
     license: project-owned
 
 vfx:

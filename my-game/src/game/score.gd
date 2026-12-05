@@ -50,11 +50,11 @@ func add_kill(data: EnemyData, kill_index: int) -> int:
 	return gained
 
 
-## Adds the gold for killing a [param data] monster: data.gold × [param multiplier]
-## (Midas passive × armory gold gain). Fractions carry over between kills; returns
+## Adds the gold for killing a [param data] monster: data.gold × GameConfig.kill_gold_scale
+## × [param multiplier] (Midas passive × armory gold gain). Fractions carry over between kills; returns
 ## the whole gold added now.
 func add_gold(data: EnemyData, multiplier: float) -> int:
-	var earned: float = maxf(data.gold * multiplier, 0.0)
+	var earned: float = maxf(data.gold * _config.kill_gold_scale * multiplier, 0.0)
 	if earned <= 0.0:
 		return 0
 	_gold_exact += earned

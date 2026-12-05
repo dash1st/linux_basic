@@ -57,3 +57,10 @@ tools that embed it (`build-gallery.mjs`, `serve.mjs`) were removed from the ven
 - License: SIL Open Font License, Version 1.1 — full text with the copyright notice in `assets/fonts/galmuri/OFL.txt`
 - Copyright (c) 2019–2025 Lee Minseo (quiple@quiple.dev). The license file declares no Reserved Font Name.
   The font is bundled with the game and is not sold by itself.
+
+## plinkfx sounds
+
+- Source: https://github.com/maximilianfeix/plinkfx (release pack `plinkfx-wav-ogg.zip`, downloaded 2026-12-05)
+- Used: `assets/audio/sfx/*.ogg` (imported by `tools/audio/import_plinkfx.py`)
+- License: the sounds are dedicated to the public domain under CC0 1.0 Universal; no credit required.
+  The plinkfx engine and tooling code (MIT) is not included in this project.
