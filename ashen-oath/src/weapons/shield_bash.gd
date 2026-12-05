@@ -20,4 +20,5 @@ func fire() -> bool:
 	fx.direction = dir
 	fx.half_angle = half
 	world.add_child(fx)
+	Sfx.play("swing")
 	return true

@@ -1,15 +1,15 @@
 class_name Fx
-## 가벼운 일회성 연출: 피해 숫자, 사망 연기, 원형 충격파.
+## 가벼운 일회성 연출: 피해 숫자, 알림 글자, 사망 연기, 원형 충격파, 잔상.
 
 static var enabled := true
 
 
-static func damage_number(parent: Node, pos: Vector2, amount: float, color: Color = Color("fff3c4")) -> void:
+static func damage_number(parent: Node, pos: Vector2, amount: float, color: Color = Color("fff3c4"), big: bool = false) -> void:
 	if not enabled or parent == null:
 		return
 	var l := Label.new()
-	l.text = str(roundi(amount))
-	l.add_theme_font_size_override("font_size", 8)
+	l.text = str(roundi(amount)) + ("!" if big else "")
+	l.add_theme_font_size_override("font_size", 12 if big else 8)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", Color.BLACK)
 	l.add_theme_constant_override("outline_size", 2)
@@ -55,3 +55,38 @@ static func ring(parent: Node, pos: Vector2, radius: float, color: Color, durati
 	r.color = color
 	r.duration = duration
 	parent.add_child(r)
+
+
+## 머리 위로 떠오르는 짧은 글자 ("패링!", "회피!")
+static func text(parent: Node, pos: Vector2, msg: String, color: Color = Color.WHITE, size: int = 12) -> void:
+	if not enabled or parent == null:
+		return
+	var l := UiKit.label(msg, size, color)
+	l.position = pos - Vector2(msg.length() * size * 0.3, 0)
+	l.z_index = 60
+	l.scale = Vector2(1.4, 1.4)
+	l.pivot_offset = Vector2(msg.length() * size * 0.3, size * 0.5)
+	parent.add_child(l)
+	var tw := l.create_tween()
+	tw.tween_property(l, "scale", Vector2.ONE, 0.12)
+	tw.tween_property(l, "position:y", l.position.y - 12, 0.5).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.35).set_delay(0.2)
+	tw.tween_callback(l.queue_free)
+
+
+## 움직이는 캐릭터의 잔상 (현재 프레임을 복사해 서서히 사라짐)
+static func afterimage(parent: Node, src: AnimatedSprite2D, color: Color = Color(0.6, 0.85, 1.6, 0.55)) -> void:
+	if not enabled or parent == null or src == null:
+		return
+	var g := Sprite2D.new()
+	g.texture = src.sprite_frames.get_frame_texture(src.animation, src.frame)
+	g.global_position = src.global_position
+	g.rotation = src.global_rotation
+	g.flip_h = src.flip_h
+	g.modulate = color
+	g.z_index = 5
+	parent.add_child(g)
+	g.global_position = src.global_position
+	var tw := g.create_tween()
+	tw.tween_property(g, "modulate:a", 0.0, 0.22)
+	tw.tween_callback(g.queue_free)

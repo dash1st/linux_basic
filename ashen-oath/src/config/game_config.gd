@@ -20,6 +20,44 @@ extends Resource
 ## 시작 무기 id (WeaponRegistry)
 @export var start_weapon: String = "shield_bash"
 
+@export_group("Actions")
+## 구르기: 속도(px/s)·시간·무적·재충전(초)·충전 수
+@export var roll_speed: float = 230.0
+@export var roll_time: float = 0.28
+@export var roll_iframes: float = 0.3
+@export var roll_cooldown: float = 1.2
+@export var roll_charges: int = 1
+## 구르기로 적을 통과한 횟수가 이만큼 쌓이면 자동 무기 하나 즉시 재발동
+@export var roll_stack_needed: int = 3
+## 패링: 누른 뒤 이 시간 안에 맞으면 패링 (방패기사 0.2초)
+@export var parry_window: float = 0.2
+## 패링 헛손질 뒤 다시 패링할 수 없는 시간
+@export var parry_whiff_lock: float = 0.4
+## 패링당한 적 기절 시간
+@export var parry_stun: float = 1.5
+## 패링 성공: 화면 정지(실제 초) → 슬로우모션(실제 초, 배율)
+@export var parry_hitstop: float = 0.06
+@export var parry_slowmo: float = 0.5
+@export var parry_slowmo_scale: float = 0.3
+## 패링 직후 이 시간(실제 초) 안에 쓰는 스킬: 확정 치명타 + 범위 증가
+@export var parry_combo_window: float = 0.6
+@export var crit_mult: float = 2.0
+@export var parry_combo_area: float = 0.3
+## 막기(패링 키 누르고 있기): 정면 피해 감소율, 이동 속도 배율
+@export var block_reduction: float = 0.6
+@export var block_move_mult: float = 0.5
+
+@export_group("Rage")
+## 분노 게이지 (궁극기). 가득 차면 R
+@export var rage_max: float = 100.0
+@export var rage_per_kill: float = 0.6
+@export var rage_per_parry: float = 15.0
+## 받은 피해 1당 분노
+@export var rage_per_damage: float = 0.5
+## 체력 비율이 이 이하이면 분노 충전 배율 ("궁지")
+@export var rage_low_hp: float = 0.3
+@export var rage_low_hp_mult: float = 2.0
+
 @export_group("Progression")
 ## 경험치 보석 자동 흡수 거리 (px)
 @export var pickup_range: float = 36.0

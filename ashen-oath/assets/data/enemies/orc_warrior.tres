@@ -15,3 +15,5 @@ radius = 7.0
 mass = 3.0
 appear_after = 150.0
 weight = 0.35
+windup = 0.5
+attack_cooldown = 1.3

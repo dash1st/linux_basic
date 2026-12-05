@@ -46,6 +46,7 @@ func _physics_process(delta: float) -> void:
 			g[0] = (g[0] as Vector2).move_toward(target, config.gem_magnet_speed * delta)
 			if (g[0] as Vector2).distance_to(target) <= COLLECT_DIST:
 				collected.emit(g[1])
+				Sfx.play("gem")
 				gems.remove_at(i)
 		i -= 1
 	queue_redraw()

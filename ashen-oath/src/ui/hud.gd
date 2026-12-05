@@ -1,7 +1,13 @@
 class_name Hud
 extends CanvasLayer
 ## 전투 HUD: 위 경험치 막대·레벨, 왼쪽 위 체력, 가운데 위 시간, 오른쪽 위 처치 수, 아래 무기 칸.
+## 오른쪽 아래: 분노 게이지 + 액션 칸(구르기·패링·Q·E·R)과 재사용 대기.
 ## F3: 디버그 정보.
+
+## 액션 칸: [키, 이름]
+## 이름은 12px 두 글자 (Galmuri11은 8px에서 복잡한 한글이 뭉개진다)
+const ACTION_SLOTS := [["SPC", "회피"], ["SHF", "패링"], ["Q", ""], ["E", ""], ["R", ""]]
+const SLOT_SIZE := Vector2(28, 26)
 
 var player: Player
 var xp_bar: ProgressBar
@@ -13,10 +19,19 @@ var hp_label: Label
 var _debug: Label
 var _slots: HBoxContainer
 var _enemy_count := 0
+var skills: SkillSet
+var rage_bar: ProgressBar
+var _rage_fill: StyleBoxFlat
+var _rage_label: Label
+var _stack_label: Label
+## 칸마다 [패널, 어둡게 덮는 사각형, 이름 라벨]
+var _action: Array = []
+var _t := 0.0
 
 
-func setup(p: Player) -> void:
+func setup(p: Player, sk: SkillSet = null) -> void:
 	player = p
+	skills = sk
 	xp_bar = UiKit.bar(Color("4fb8ff"), Vector2(480, 5))
 	xp_bar.position = Vector2(0, 0)
 	add_child(xp_bar)
@@ -36,8 +51,8 @@ func setup(p: Player) -> void:
 	time_label.position = Vector2(222, 4)
 	add_child(time_label)
 
-	kill_label = UiKit.label("처치 0", 8, UiKit.DIM)
-	kill_label.position = Vector2(6, 19)
+	kill_label = UiKit.label("처치 0", 12, UiKit.DIM)
+	kill_label.position = Vector2(6, 17)
 	add_child(kill_label)
 
 	_slots = HBoxContainer.new()
@@ -46,9 +61,14 @@ func setup(p: Player) -> void:
 	add_child(_slots)
 
 	_debug = UiKit.label("", 8, UiKit.DIM)
-	_debug.position = Vector2(330, 252)
+	_debug.position = Vector2(400, 18)
 	_debug.visible = false
 	add_child(_debug)
+
+	if skills != null:
+		_build_action_bar()
+		skills.rage_changed.connect(set_rage)
+		set_rage(skills.rage, skills.config.rage_max)
 
 	p.hp_changed.connect(set_hp)
 	set_hp(p.hp, p.max_hp())
@@ -103,7 +123,96 @@ func _unhandled_input(event: InputEvent) -> void:
 		_debug.visible = not _debug.visible
 
 
-func _process(_delta: float) -> void:
-	if player == null or not _debug.visible:
+func _build_action_bar() -> void:
+	var x0 := 480.0 - 6.0 - ACTION_SLOTS.size() * (SLOT_SIZE.x + 2.0) + 2.0
+	var y0 := 270.0 - 6.0 - SLOT_SIZE.y
+	for i in ACTION_SLOTS.size():
+		var spec: Array = ACTION_SLOTS[i]
+		var box := Panel.new()
+		box.add_theme_stylebox_override("panel", UiKit.panel_style())
+		box.position = Vector2(x0 + i * (SLOT_SIZE.x + 2.0), y0)
+		box.size = SLOT_SIZE
+		add_child(box)
+		var shade := ColorRect.new()
+		shade.color = Color(0, 0, 0, 0.65)
+		shade.position = Vector2(1, 1)
+		shade.size = SLOT_SIZE - Vector2(2, 2)
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(shade)  # 글자보다 먼저 → 글자가 위에 보인다
+		var key := UiKit.label(spec[0], 8, UiKit.GOLD)
+		key.position = Vector2(2, -1)
+		box.add_child(key)
+		var title: String = spec[1]
+		if i >= 2:
+			title = skills.skills[i - 2].def.short_name
+		var nm := UiKit.label(title, 12)
+		nm.size = Vector2(SLOT_SIZE.x, 14)
+		nm.position = Vector2(0, 10)
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(nm)
+		_action.append([box, shade, nm])
+
+	rage_bar = UiKit.bar(Color("e0662f"), Vector2(ACTION_SLOTS.size() * (SLOT_SIZE.x + 2.0) - 2.0, 5))
+	rage_bar.position = Vector2(x0, y0 - 8)
+	_rage_fill = rage_bar.get_theme_stylebox("fill") as StyleBoxFlat
+	add_child(rage_bar)
+	_rage_label = UiKit.label("분노", 12, Color("ff9a5a"))
+	_rage_label.position = Vector2(x0 - 27, y0 - 15)
+	add_child(_rage_label)
+	_stack_label = UiKit.label("", 12, UiKit.DIM)
+	_stack_label.position = Vector2(x0, y0 - 24)
+	add_child(_stack_label)
+
+
+func set_rage(rage: float, max_rage: float) -> void:
+	if rage_bar == null:
+		return
+	rage_bar.max_value = max_rage
+	rage_bar.value = rage
+
+
+func set_roll_stack(n: int, need: int) -> void:
+	if _stack_label:
+		_stack_label.text = "통과 %d/%d" % [n, need] if n > 0 else ""
+
+
+## 칸 하나 갱신: ratio = 남은 대기 비율(0이면 사용 가능), active = 발동 중
+func _set_slot(i: int, ratio: float, active: bool) -> void:
+	var box: Panel = _action[i][0]
+	var shade: ColorRect = _action[i][1]
+	var full_h := SLOT_SIZE.y - 2.0
+	shade.size.y = full_h * ratio
+	shade.position.y = 1.0 + full_h * (1.0 - ratio)
+	box.modulate = Color(1.6, 1.4, 0.9) if active else Color.WHITE
+
+
+func _update_action_bar() -> void:
+	_set_slot(0, 1.0 - player.roll_ready_ratio(), player.is_rolling())
+	var lock := 0.0
+	if player.parry_lock > 0.0 and player.parry_window <= 0.0:
+		lock = clampf(player.parry_lock / player.config.parry_whiff_lock, 0.0, 1.0)
+	_set_slot(1, lock, player.parry_window > 0.0 or player.blocking)
+	for k in 2:
+		var sk := skills.skills[k]
+		_set_slot(2 + k, sk.cd_ratio(), sk.is_active())
+	var ult := skills.skills[SkillSet.ULT]
+	var full := skills.rage_full()
+	_set_slot(4, 0.0 if full or ult.is_active() else 1.0, ult.is_active())
+	# 분노 가득: 깜빡이며 알림
+	if full:
+		var pulse := 0.5 + 0.5 * sin(_t * 8.0)
+		_rage_fill.bg_color = Color("e0662f").lerp(Color("ffe08a"), pulse)
+		(_action[4][0] as Panel).modulate = Color(1, 1, 1).lerp(Color(2.0, 1.5, 0.7), pulse)
+	else:
+		_rage_fill.bg_color = Color("e0662f")
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	if player == null:
+		return
+	if skills != null:
+		_update_action_bar()
+	if not _debug.visible:
 		return
 	_debug.text = "적 %d  fps %d" % [_enemy_count, int(Engine.get_frames_per_second())]

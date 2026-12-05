@@ -1,6 +1,6 @@
 class_name EnemyManager
 extends Node
-## 살아 있는 적 전체를 관리: 이동(추적 + 서로 밀어내기), 접촉 피해, 범위 검색.
+## 살아 있는 적 전체를 관리: 이동(추적 + 서로 밀어내기), 공격(예고 → 타격), 범위 검색.
 ## 적 노드는 y 정렬을 위해 actors 아래에 붙는다.
 
 signal enemy_killed(enemy: Enemy)
@@ -38,6 +38,7 @@ func count() -> int:
 func _on_died(e: Enemy) -> void:
 	enemies.erase(e)
 	Fx.death_puff(actors, e.body_center())
+	Sfx.play("enemy_die")
 	enemy_killed.emit(e)
 	e.queue_free()
 
@@ -48,23 +49,45 @@ func _physics_process(delta: float) -> void:
 	_rebuild_grid()
 	var ppos := player.global_position
 	var sep_r := config.enemy_separation
-	for e in enemies:
+	for e: Enemy in enemies.duplicate():  # 벽꿍 피해로 도중에 죽을 수 있어 복사본으로
 		var to_player := ppos - e.global_position
-		var desired := to_player.normalized() * e.def.speed
+		var dist := to_player.length()
+		var desired := Vector2.ZERO
+		# 공격 거리까지만 다가간다 (플레이어 몸을 뚫고 지나가지 않게)
+		var stop := e.def.radius + config.player_radius
+		if e.stun_t <= 0.0 and e.windup_t <= 0.0 and dist > stop:
+			desired = to_player.normalized() * minf(e.def.speed, (dist - stop) * 10.0)
 		# 주변 적과 겹치면 밀어낸다 (떼가 한 점에 뭉치지 않게)
 		var push := Vector2.ZERO
 		for other: Enemy in _neighbors(e.global_position):
 			if other == e:
 				continue
 			var d := e.global_position - other.global_position
-			var dist := d.length()
-			if dist < sep_r and dist > 0.01:
-				push += d / dist * (sep_r - dist) / sep_r
+			var dl := d.length()
+			if dl < sep_r and dl > 0.01:
+				push += d / dl * (sep_r - dl) / sep_r
 		desired += push * config.enemy_separation_force
 		e.step(delta, desired)
-		# 접촉 피해
-		if to_player.length() < e.def.radius + config.player_radius + 2.0:
-			player.hurt(e.def.damage, e.global_position)
+		if not e.dead:
+			_attack(e, dist, delta)
+
+
+## 붙으면 예고(windup) → 그때도 닿을 거리면 공격
+func _attack(e: Enemy, dist: float, delta: float) -> void:
+	if e.stun_t > 0.0:
+		return
+	var reach := e.def.radius + config.player_radius + 3.0
+	if e.windup_t > 0.0:
+		e.windup_t -= delta
+		if e.windup_t <= 0.0:
+			e.windup_t = 0.0
+			e.attack_cd = e.def.attack_cooldown
+			if dist <= reach + 6.0:
+				player.hurt(e.def.damage, e.global_position, e)
+		return
+	e.attack_cd -= delta
+	if e.attack_cd <= 0.0 and dist <= reach and not player.dead:
+		e.windup_t = e.def.windup
 
 
 func _key(p: Vector2) -> Vector2i:

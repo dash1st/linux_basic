@@ -15,3 +15,4 @@ radius = 5.0
 mass = 1.5
 appear_after = 60.0
 weight = 0.7
+windup = 0.4

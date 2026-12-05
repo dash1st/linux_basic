@@ -21,12 +21,19 @@ var camera: FollowCamera
 var hud: Hud
 var level_up: LevelUpScreen
 var game_over: GameOverScreen
+var skills: SkillSet
+var time_fx: TimeFx
+var screen_fx: ScreenFx
+var sfx: Sfx
 
 var elapsed := 0.0
 var kills := 0
 var level := 1
 var xp := 0.0
 var _pending_levels := 0
+## 구르기로 적을 통과한 횟수 (roll_stack_needed마다 자동 무기 재발동)
+var roll_stack := 0
+var parries := 0
 
 
 func _ready() -> void:
@@ -38,6 +45,13 @@ func _ready() -> void:
 	ambient.name = "Ambient"
 	ambient.color = config.ambient_color
 	add_child(ambient)
+
+	sfx = Sfx.new()
+	sfx.name = "Sfx"
+	add_child(sfx)
+	time_fx = TimeFx.new()
+	time_fx.name = "TimeFx"
+	add_child(time_fx)
 
 	dungeon = DungeonFloor.new()
 	dungeon.name = "Dungeon"
@@ -86,10 +100,19 @@ func _ready() -> void:
 	add_child(camera)
 	camera.setup(config, player, dungeon.floor_rect())
 
+	screen_fx = ScreenFx.new()
+	screen_fx.name = "ScreenFx"
+	add_child(screen_fx)
+
+	skills = SkillSet.new()
+	skills.name = "Skills"
+	add_child(skills)
+	skills.setup(config, player, enemies, stats, fx_layer, camera, time_fx, screen_fx)
+
 	hud = Hud.new()
 	hud.name = "Hud"
 	add_child(hud)
-	hud.setup(player)
+	hud.setup(player, skills)
 
 	level_up = LevelUpScreen.new()
 	level_up.name = "LevelUp"
@@ -100,7 +123,10 @@ func _ready() -> void:
 
 	enemies.enemy_killed.connect(_on_enemy_killed)
 	gems.collected.connect(add_xp)
-	player.hurt_taken.connect(func(_a): camera.shake(config.hurt_shake))
+	player.hurt_taken.connect(_on_player_hurt)
+	player.parried.connect(_on_parried)
+	player.dodged.connect(_on_dodged)
+	player.roll_ended.connect(_on_roll_ended)
 	player.died.connect(_on_player_died)
 	loadout.changed.connect(func(): hud.set_loadout(loadout))
 	level_up.chosen.connect(_on_choice)
@@ -118,12 +144,58 @@ func _physics_process(delta: float) -> void:
 	spawner.elapsed = elapsed
 	hud.set_time(elapsed)
 	hud.set_enemy_count(enemies.count())
+	# 구르는 동안 몸을 통과한 적 기록
+	if player.is_rolling():
+		for e in enemies.in_radius(player.body_center(), 6.0):
+			player.roll_passed[e.get_instance_id()] = true
 
 
 func _on_enemy_killed(e: Enemy) -> void:
 	kills += 1
 	hud.set_kills(kills)
 	gems.drop(e.global_position - Vector2(0, 4), e.def.xp)
+	skills.add_rage(config.rage_per_kill)
+
+
+func _on_player_hurt(amount: float) -> void:
+	camera.shake(config.hurt_shake)
+	screen_fx.vignette(Color(1, 0.1, 0.1, 0.5), 0.05, 0.3)
+	skills.add_rage(amount * config.rage_per_damage)
+
+
+## 패링 성공: 공격자 기절, 화면 정지 → 슬로우, 번쩍임, 분노, 연계 창
+func _on_parried(attacker: Node) -> void:
+	parries += 1
+	if attacker is Enemy:
+		var e := attacker as Enemy
+		e.stun(config.parry_stun)
+		e.knock += (e.global_position - player.global_position).normalized() * 120.0 / e.def.mass
+	time_fx.hitstop_then_slowmo(config.parry_hitstop, config.parry_slowmo, config.parry_slowmo_scale)
+	screen_fx.flash(Color(1, 1, 1, 0.55), 0.15)
+	camera.punch(1.06)
+	camera.shake(2.0)
+	Fx.ring(fx_layer, player.body_center(), 22.0, Color(1.8, 1.8, 2.2), 0.2)
+	Fx.text(fx_layer, player.body_center() - Vector2(0, 20), "패링!", Color("bfe3ff"))
+	Sfx.play("parry")
+	skills.on_parried()
+
+
+func _on_dodged() -> void:
+	Fx.text(fx_layer, player.body_center() - Vector2(0, 18), "회피!", Color("9fd8ff"))
+
+
+func _on_roll_ended(passed: int) -> void:
+	if passed <= 0:
+		return
+	roll_stack += 1
+	if roll_stack >= config.roll_stack_needed:
+		roll_stack = 0
+		var ws := loadout.weapons.values()
+		if not ws.is_empty():
+			var w: Weapon = ws.pick_random()
+			w._timer = 0.0
+			Fx.text(fx_layer, player.body_center() - Vector2(0, 18), "재발동!", UiKit.GOLD)
+	hud.set_roll_stack(roll_stack, config.roll_stack_needed)
 
 
 func add_xp(amount: float) -> void:
@@ -138,6 +210,7 @@ func add_xp(amount: float) -> void:
 
 
 func _open_level_up() -> void:
+	Sfx.play("levelup")
 	get_tree().paused = true
 	level_up.open(loadout.roll_choices(3), level - _pending_levels + 1)
 

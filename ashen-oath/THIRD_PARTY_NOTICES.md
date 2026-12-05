@@ -18,3 +18,8 @@
 - Used for: floor, walls, wall decorations, columns, crates, hero sprites (later: monsters, weapons, items)
 - License: Creative Commons Zero v1.0 Universal (CC0) — stated on the itch.io page ("Asset license") and
   in the description. No attribution required; credited here anyway.
+
+## Sound effects
+
+- `assets/audio/sfx/*.wav` are synthesized by this project's own script `tools/audio/gen_sfx.py`
+  (Python standard library only). No third-party audio is used.

@@ -46,7 +46,7 @@ func open(choices: Array[Dictionary], level: int) -> void:
 	for i in choices.size():
 		row.add_child(_make_card(i, choices[i]))
 
-	var hint := UiKit.label("클릭 또는 1 · 2 · 3", 8, UiKit.DIM)
+	var hint := UiKit.label("클릭 또는 1 · 2 · 3", 12, UiKit.DIM)
 	hint.position = Vector2(0, 222)
 	hint.size = Vector2(480, 12)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -80,7 +80,7 @@ func _make_card(i: int, c: Dictionary) -> Button:
 	b.add_child(v)
 
 	var tag := "새 무기" if c.kind == "weapon_new" else ("무기 Lv %d" % c.level if c.kind == "weapon_up" else ("패시브 Lv %d" % c.level if c.kind == "passive" else ""))
-	var head := UiKit.label("%d  %s" % [i + 1, tag], 8, UiKit.GOLD if c.kind == "weapon_new" else UiKit.DIM)
+	var head := UiKit.label("%d  %s" % [i + 1, tag], 12, UiKit.GOLD if c.kind == "weapon_new" else UiKit.DIM)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(head)
 
@@ -97,7 +97,7 @@ func _make_card(i: int, c: Dictionary) -> Button:
 	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(name_l)
 
-	var desc := UiKit.label(c.desc, 8, UiKit.TEXT)
+	var desc := UiKit.label(c.desc, 12, UiKit.TEXT)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size = Vector2(116, 0)
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

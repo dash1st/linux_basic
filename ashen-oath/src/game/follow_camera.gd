@@ -39,6 +39,13 @@ func _process(delta: float) -> void:
 var _shake := 0.0
 
 
+## 순간 확대했다가 돌아오기 (패링 등)
+func punch(amount: float = 1.06) -> void:
+	zoom = Vector2.ONE * amount
+	var tw := create_tween().set_ignore_time_scale()
+	tw.tween_property(self, "zoom", Vector2.ONE, 0.25).set_ease(Tween.EASE_OUT)
+
+
 ## 화면 흔들기 (px)
 func shake(amount: float) -> void:
 	_shake = maxf(_shake, amount)

@@ -23,4 +23,5 @@ func fire() -> bool:
 		fb.knockback = knockback()
 		fb.enemies = enemies
 		world.add_child(fb)
+	Sfx.play("fireball")
 	return true

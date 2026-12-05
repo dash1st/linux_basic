@@ -24,12 +24,24 @@ Godot 4.7.2로 `ashen-oath/project.godot`를 열고 F5. 또는 `ashen-oath` 폴�
 ```powershell
 godot --path .
 ```
-조작: WASD/방향키 이동, F3 디버그 정보.
+타이틀에서 아무 키나 누르면 시작.
+
+| 키 | 동작 |
+|---|---|
+| WASD / 방향키 | 이동 (무기는 자동 공격) |
+| Space | 구르기 (무적) |
+| Shift | 적 공격 직전에 누르면 패링, 누르고 있으면 막기 |
+| Q / E | 돌진 / 도발 함성 |
+| R | 궁극기 성벽 (분노 게이지 가득) |
+| F3 | 디버그 정보 |
 
 테스트 (`ashen-oath` 폴더에서):
 ```powershell
 godot --headless --path . -s res://tools/scripts/smoke_test.gd
+godot --headless --path . -s res://tools/scripts/combat_test.gd
+godot --headless --path . -s res://tools/scripts/action_test.gd
 ```
+효과음 다시 만들기: `python tools/audio/gen_sfx.py`
 
 ## 폴더 구조
 ```
@@ -38,6 +50,6 @@ ashen-oath/
 ├─ production/devlog/ 개발 일지
 ├─ production/qa/     테스트 캡처
 ├─ src/               게임 코드 (Godot 4.7.2, GDScript)
-├─ assets/            폰트·데이터 (스프라이트·사운드 예정)
+├─ assets/            폰트·스프라이트·효과음·데이터
 └─ tools/             테스트·제작 스크립트
 ```

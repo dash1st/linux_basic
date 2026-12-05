@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "charge"
+display_name = "돌진"
+short_name = "돌진"
+description = "바라보는 방향으로 돌진해 부딪힌 적을 밀쳐내고 기절시킨다. 벽에 박히면 2배 피해."
+cooldown = 6.0
+damage = 16.0
+radius = 11.0
+duration = 0.24
+speed = 300.0
+knockback = 340.0
+stun = 1.0
+value = 2.0

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkillDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bulwark"
+display_name = "성벽"
+short_name = "성벽"
+description = "6초 동안 원형 방벽. 닿은 적은 튕겨 나가며 피해, 적 공격은 막힌다. 분노 게이지 100%에 사용."
+cooldown = 0.0
+damage = 8.0
+radius = 40.0
+duration = 6.0
+knockback = 220.0

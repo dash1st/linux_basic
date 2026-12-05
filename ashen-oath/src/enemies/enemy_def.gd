@@ -9,7 +9,7 @@ extends Resource
 @export var max_hp: float = 10.0
 ## 이동 속도 (px/s)
 @export var speed: float = 45.0
-## 접촉 피해
+## 공격 피해 (가까이 붙으면 예고 동작 뒤 공격)
 @export var damage: float = 5.0
 ## 떨어뜨리는 경험치
 @export var xp: float = 1.0
@@ -21,3 +21,7 @@ extends Resource
 @export var appear_after: float = 0.0
 ## 등장 가중치
 @export var weight: float = 1.0
+## 공격 예고 시간 (초) — 이 동안 붉게 빛나며 멈춘다. 패링·구르기 타이밍
+@export var windup: float = 0.35
+## 공격 후 다음 공격까지 (초)
+@export var attack_cooldown: float = 0.9

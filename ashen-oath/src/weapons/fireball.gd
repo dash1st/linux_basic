@@ -41,6 +41,7 @@ func explode() -> void:
 	for e in enemies.in_radius(global_position, radius):
 		e.take_damage(damage, e.body_center() - global_position, knockback)
 	Fx.ring(get_parent(), global_position, radius, Color("ff9a4a"), 0.22)
+	Sfx.play("explode")
 	queue_free()
 
 
