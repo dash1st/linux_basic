@@ -89,7 +89,7 @@ func _run() -> void:
 	else:
 		var left := await _until(func(): return main.remotes.is_empty(), 5.0)
 		_check(left, "상대가 나가면 캐릭터가 사라짐")
-		_check(net.host_id == net.my_id(), "남은 사람이 방장")
+		_check(await _until(func(): return not net.active, 3.0), "방장이 나가면 손님 판도 끝남 (판은 방장 화면에서 돌아가므로)")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameState.records_path))
 	print("[%s] RESULT: %s (%d fail)" % [role, "PASS" if _fails == 0 else "FAIL", _fails])
 	quit(1 if _fails > 0 else 0)

@@ -169,8 +169,8 @@ func _guest() -> void:
 		e0.take_damage(7.0)
 	await _sync(3)
 	# 3) 처치 → 경험치·처치 수 공유, 적 하나 사라짐
-	var xp0 := main.xp
-	var shared := await _until(func(): return main.kills >= 1 and (main.xp > xp0 or main.level > 1), 3.0)
+	# 처음 경험치는 0이므로 0보다 크면 받은 것 (방장 처치가 이 줄보다 먼저 올 수도 있어 시작값과 비교하지 않는다)
+	var shared := await _until(func(): return main.kills >= 1 and (main.xp > 0.0 or main.level > 1), 3.0)
 	_check(shared, "방장 쪽 처치 → 손님 경험치·처치 수")
 	_check(await _until(func(): return main.enemies.count() == 2, 2.0), "죽은 적이 손님 화면에서 사라짐")
 	await _sync(4)

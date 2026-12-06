@@ -28,7 +28,7 @@ foreach ($ct in @("coop_test", "coop2_test", "coop3_test")) {
     $relay = Start-Process -FilePath $godot -ArgumentList "--headless", "--path", ".", "-s", "res://tools/net/relay.gd", "--", "$port" -PassThru -WindowStyle Hidden
     Start-Sleep -Seconds 3
     $a = Start-Job -ScriptBlock { param($g, $d, $t, $p) Set-Location $d; & $g --headless --path . -s "res://tools/scripts/$t.gd" -- a $p 2>&1 | Out-String } -ArgumentList $godot, (Get-Location).Path, $ct, $port
-    Start-Sleep -Milliseconds 300
+    Start-Sleep -Seconds 4  # 방장(a)이 먼저 들어가야 한다 (백그라운드 작업은 늦게 뜬다)
     $outB = & $godot --headless --path . -s "res://tools/scripts/$ct.gd" -- b $port 2>&1 | Out-String
     $null = Wait-Job -Job $a -Timeout 200
     $outA = Receive-Job -Job $a
@@ -36,6 +36,10 @@ foreach ($ct in @("coop_test", "coop2_test", "coop3_test")) {
     Stop-Process -Id $relay.Id -Force -ErrorAction SilentlyContinue
     $pairs += ,@("$ct (a)", "$outA")
     $pairs += ,@("$ct (b)", $outB)
+    # 자세한 기록은 build/test-logs/ 에 (실패했을 때 보려고)
+    New-Item -ItemType Directory -Force "build/test-logs" | Out-Null
+    "$outA" | Set-Content "build/test-logs/$ct-a.log" -Encoding utf8
+    $outB | Set-Content "build/test-logs/$ct-b.log" -Encoding utf8
     $port += 1
 }
 foreach ($pair in $pairs) {
