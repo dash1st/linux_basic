@@ -60,7 +60,7 @@ static func record_text(id: String) -> String:
 	var t: float = r["best_time"]
 	var ts := "%d:%02d" % [int(t) / 60, int(t) % 60]
 	if r["cleared"]:
-		if r["best_floor"] > 3:
+		if r["best_floor"] > (load("res://assets/data/game_config.tres") as GameConfig).final_floor:
 			return "정복 %d회 · 최고 %d층" % [r["wins"], r["best_floor"]]
 		return "정복 %d회 · 최단 %s" % [r["wins"], ts]
 	return "최고 %d층 · %s" % [r["best_floor"], ts]

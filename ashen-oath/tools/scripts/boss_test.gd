@@ -252,7 +252,7 @@ func _run() -> void:
 	await _frames(2)
 	_check(main.spawner.elapsed >= main.config.floor_wave_head_start, "2층 웨이브가 %.0f초 앞당겨짐" % main.config.floor_wave_head_start)
 
-	# 12) 3층 보스 처치 = 승리
+	# 12) 3층 보스(리치)를 잡아도 아직 계단, 마지막 층(6층) 보스 처치 = 승리
 	main._build_floor(3)
 	await _frames(2)
 	var q3 := main.start_boss()
@@ -260,6 +260,13 @@ func _run() -> void:
 	for ph in (q3 as Lich).alive_phylacteries():
 		ph.take_damage(999999.0)
 	q3.take_damage(9999999.0)
+	await _until_proc(func(): return main.interactions.items.any(func(it): return is_instance_valid(it) and it is Stairs), 60)
+	_check(not main.game_over.visible and main.interactions.items.any(func(it): return is_instance_valid(it) and it is Stairs), "3층 보스 뒤엔 계단 (승리 아님)")
+	main._build_floor(main.config.final_floor)
+	await _frames(2)
+	var q6 := main.start_boss()
+	_check(q6 is AshenLord, "%d층 보스 = 잿빛 군주" % main.config.final_floor)
+	q6.take_damage(9999999.0)
 	var won := await _until_proc(func(): return main.game_over.visible, 600)
 	_check(won and main.won and main.game_over.victory, "마지막 층 보스 → 승리 화면")
 	paused = false
@@ -334,10 +341,7 @@ func _screenshot(path: String) -> void:
 		if q.state == SpiderQueen.S.DROP and q._state_t < 0.35:
 			break
 	await _save(path.replace(".png", "-slam.png"))
-	main._build_floor(3)
-	var lich := main.start_boss() as Lich
-	for ph in lich.alive_phylacteries():
-		ph.take_damage(999999.0)
-	lich.take_damage(9999999.0)
+	main._build_floor(main.config.final_floor)
+	main.start_boss().take_damage(9999999.0)
 	await _until_proc(func(): return main.game_over.visible, 600)
 	await _save(path.replace(".png", "-win.png"))

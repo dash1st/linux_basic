@@ -6,6 +6,8 @@ extends Enemy
 signal phase_changed(phase: int)
 ## 화면 흔들림 요청 (착지·내리찍기)
 signal shake_requested(amount: float)
+## 화면 가운데 큰 글자 요청 (잿빛 해일 등 꼭 봐야 하는 패턴)
+signal cutin_requested(text: String, color: Color)
 
 var boss_name := ""
 ## 층 중간 미니보스 (죽어도 층이 끝나지 않고 반지를 떨군다)
@@ -71,3 +73,32 @@ func think(_delta: float) -> void:
 
 func _on_phase2() -> void:
 	pass
+
+
+## center에서 min_r~max_r 떨어진, 막히지 않은 바닥 점 (새 보스들이 쓴다)
+func free_spot(center: Vector2, min_r: float, max_r: float, clearance: float = 10.0) -> Vector2:
+	var r := dungeon.floor_rect().grow(-20.0)
+	for i in 30:
+		var p := center + Vector2.from_angle(randf() * TAU) * randf_range(min_r, max_r)
+		p.x = clampf(p.x, r.position.x, r.end.x)
+		p.y = clampf(p.y, r.position.y, r.end.y)
+		if not dungeon.is_blocked(p, clearance):
+			return p
+	return Vector2(clampf(center.x, r.position.x, r.end.x), clampf(center.y, r.position.y, r.end.y))
+
+
+## 투사체 하나 쏘기 (공통)
+func shoot(dir: Vector2, speed: float, dmg: float, kind: String = "", life: float = 3.0) -> EnemyProjectile:
+	var b := EnemyProjectile.new()
+	b.position = body_center()
+	b.velocity = dir.normalized() * speed
+	b.damage = dmg
+	b.kind = kind
+	b.lifetime = life
+	b.source = self
+	b.player = player
+	b.enemies = manager
+	b.dungeon = dungeon
+	b.floor_layer = floor_layer
+	world.add_child(b)
+	return b

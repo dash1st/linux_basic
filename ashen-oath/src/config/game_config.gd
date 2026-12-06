@@ -82,11 +82,11 @@ extends Resource
 
 @export_group("Floors")
 ## 층마다 이만큼 버티면 보스 등장 (초)
-@export var floor_time: float = 300.0
+@export var floor_time: float = 240.0
 ## 층마다 이 시각에 미니보스 (반지 상자를 떨굼)
-@export var miniboss_time: float = 150.0
+@export var miniboss_time: float = 120.0
 ## 마지막 층 (이 층 보스를 잡으면 승리)
-@export var final_floor: int = 3
+@export var final_floor: int = 6
 ## 층이 오를 때마다 적 체력·피해 증가 비율 (2층 = 1 + 값)
 @export var floor_hp_scale: float = 0.5
 @export var floor_dmg_scale: float = 0.2
@@ -97,7 +97,7 @@ extends Resource
 ## 다음 층으로 내려갈 때 체력 회복 (최대 체력 비율)
 @export var floor_heal: float = 0.3
 ## 층별 어둡기 색 (없으면 ambient_color)
-@export var floor_ambient: Array[Color] = [Color(0.66, 0.62, 0.76), Color(0.55, 0.62, 0.78), Color(0.74, 0.55, 0.58)]
+@export var floor_ambient: Array[Color] = [Color(0.66, 0.62, 0.76), Color(0.55, 0.62, 0.78), Color(0.74, 0.55, 0.58), Color(0.7, 0.5, 0.52), Color(0.55, 0.68, 0.5), Color(0.78, 0.55, 0.42)]
 
 @export_group("Arena")
 ## 타일 한 칸 크기 (px)

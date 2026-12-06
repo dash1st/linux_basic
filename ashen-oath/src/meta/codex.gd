@@ -5,10 +5,11 @@ class_name Codex
 const ENEMIES := [
 	["goblin", "고블린"], ["skeleton", "해골 병사"], ["orc_warrior", "오크 전사"], ["orc_shaman", "오크 주술사"],
 	["imp", "임프"], ["big_zombie", "거대 좀비"], ["spiderling", "새끼 거미"], ["spider_egg", "거미 알"],
-	["phylactery", "성물함"],
+	["phylactery", "성물함"], ["rot_zombie", "썩은 시체"],
 ]
 const MINIBOSSES := [["goblin_chief", "고블린 족장"], ["shadow_assassin", "그림자 암살자"], ["flame_spirit", "불꽃 정령"]]
-const BOSSES := [["spider_queen", "거미 여왕"], ["stone_golem", "석상 골렘"], ["lich", "리치"]]
+const BOSSES := [["spider_queen", "거미 여왕"], ["stone_golem", "석상 골렘"], ["lich", "리치"],
+	["fallen_knight", "타락한 기사"], ["plague_giant", "역병 거인"], ["ashen_lord", "잿빛 군주"]]
 
 
 ## 저장된 값 (처치 수 또는 1 = 발견)

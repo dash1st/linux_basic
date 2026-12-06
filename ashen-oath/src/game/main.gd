@@ -5,11 +5,14 @@ extends Node2D
 ## final_floor 보스를 잡으면 승리.
 
 const CONFIG_PATH := "res://assets/data/game_config.tres"
-## 층별 보스 [데이터, 스크립트] (마지막 층 다음은 처음부터 다시)
+## 층별 보스 [데이터, 스크립트, 크기 배율] (마지막 층 다음은 처음부터 다시)
 var BOSSES := [
-	[preload("res://assets/data/enemies/spider_queen.tres"), SpiderQueen],
-	[preload("res://assets/data/enemies/stone_golem.tres"), StoneGolem],
-	[preload("res://assets/data/enemies/lich.tres"), Lich],
+	[preload("res://assets/data/enemies/spider_queen.tres"), SpiderQueen, 1.0],
+	[preload("res://assets/data/enemies/stone_golem.tres"), StoneGolem, 1.0],
+	[preload("res://assets/data/enemies/lich.tres"), Lich, 1.0],
+	[preload("res://assets/data/enemies/fallen_knight.tres"), FallenKnight, 1.7],
+	[preload("res://assets/data/enemies/plague_giant.tres"), PlagueGiant, 1.5],
+	[preload("res://assets/data/enemies/ashen_lord.tres"), AshenLord, 1.8],
 ]
 
 enum Phase { WAVES, BOSS, CLEARED }
@@ -348,7 +351,10 @@ func start_boss() -> Boss:
 	var q: Boss = (entry[1] as GDScript).new()
 	enemies.spawn(entry[0], pos, q)
 	q.setup_boss(enemies, player, fx_layer, floor_layer, dungeon)
+	if entry[2] != 1.0:
+		q.resize(entry[2])
 	q.shake_requested.connect(func(a: float): camera.shake(a))
+	q.cutin_requested.connect(func(text: String, col: Color): screen_fx.cutin(text, col, 0.8))
 	q.phase_changed.connect(func(_ph):
 		screen_fx.cutin(q.phase2_text, Color("ff6b6b"), 0.6)
 		camera.shake(4.0))
@@ -356,7 +362,9 @@ func start_boss() -> Boss:
 	hud.show_boss(q)
 	hud.set_boss_timer(-1.0)
 	screen_fx.cutin(q.boss_name, Color("e05aff"), 0.9)
-	var hints := {"SpiderQueen": "", "StoneGolem": "기절시키면 룬이 드러난다", "Lich": "성물함부터 부숴라"}
+	var hints := {"SpiderQueen": "", "StoneGolem": "기절시키면 룬이 드러난다", "Lich": "성물함부터 부숴라",
+		"FallenKnight": "연속 베기를 모두 패링하면 무너진다", "PlagueGiant": "충격파는 구르기로 넘어라",
+		"AshenLord": "잿빛 해일이 오면 기둥 뒤로"}
 	var hint: String = hints.get((q.get_script() as Script).get_global_name(), "")
 	if hint != "":
 		Fx.text(fx_layer, player.body_center() - Vector2(0, 30), hint, Color("e9b6ff"))

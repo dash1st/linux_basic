@@ -100,6 +100,8 @@ func _color() -> Color:
 		return Color(2.0, 1.6, 0.6)
 	if kind == "fire":
 		return Color(2.2, 1.0, 0.35)
+	if kind == "slash":
+		return Color(2.2, 0.45, 0.45)
 	return Color(1.7, 1.7, 1.6) if kind == "web" else Color(1.6, 0.6, 2.0)
 
 
