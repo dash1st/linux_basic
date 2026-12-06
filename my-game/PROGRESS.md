@@ -1,14 +1,15 @@
-# 슬링 가드 — 진행 현황 (2026-12-05, v3.2.0 릴리스)
+# 슬링 가드 — 진행 현황 (2026-12-06, v4.0.0)
 
 > 최신 버전 v3.0.0 (커밋 b36fe81, 태그 v3.0.0, `/v3.0.0/`). 스토리 018–030 포함.
 > v3.1.0 (커밋 baabda9): 정비 화면 상점·고용 탭, 무기고 영웅 페이지, 마법사 화염구, 새 영웅 4명 (`design/combat-v4.md` §5).
 > v3.2.0 (12-05): 효과음 plinkfx(CC0) 20종 × 4테이크 OGG(`assets/audio/sfx/`, `tools/audio/import_plinkfx.py`, `Sfx` 상수 12개), 몹 골드 ×2(`kill_gold_scale`), 상점 아이템 ~30% 인하. 대포: 누르고 있으면 연사, 링이 차면 놓아서 차지샷(`cannon.gd`, `design/combat-v4.md` §6).
+> v4.0.0 (12-06, `design/combat-v5-constellation.md`): 메인 무기 4종(`MainWeaponData`, 무기고 시작 → 무기 선택) + 성좌 트리 98별(`src/tech/constellation*.gd`, 생성기 `tools/data/make_constellation.py`, 화면 `src/ui/constellation_screen.gd`·`constellation_map.gd`), 결과 화면 지도·빌드 코드, 무기 선택의 '빌드 보기'. 옛 테크 트리(`tech_tree.gd`, `assets/data/tech/`) 삭제.
 
 ## 1. 구현 완료 시스템과 핵심 경로
 - **진입:** `src/game/app.tscn` + `app.gd`가 무기고와 전투(`src/game/main.gd`) 교체.
-- **v1–v2 (001–017):** 당겨서 쏘기·벽 반사, 4속성 상성, 몬스터 12+보스 3, 테마 5·지형 7, 테크 트리(`src/tech/`), 서브 무기(`src/weapons/`), 카드(`src/upgrades/`), 패시브·액티브(`src/skills/`), 골드·무기고(`src/meta/`), 한글 UI(`src/ui/`, 갈무리).
+- **v1–v2 (001–017):** 당겨서 쏘기·벽 반사, 4속성 상성, 몬스터 12+보스 3, 테마 5·지형 7, 서브 무기(`src/weapons/`), 카드(`src/upgrades/`), 패시브·액티브(`src/skills/`), 골드·무기고(`src/meta/`), 한글 UI(`src/ui/`, 갈무리).
 - **v3 (018–026):**
-  - 무한 테크 랭크 + TP→골드 교환: `src/tech/tech_tree.gd`
+  - TP→골드 교환(무한 테크 랭크는 v4에서 성좌로 대체, 서브 무기 랭크는 유지)
   - 스테이지(5웨이브, 5번째 보스)·정비 화면·진행 바: `src/ui/service_screen.gd`, `src/waves/wave_spawner.gd`, `src/ui/hud.gd`
   - 서브 무기 칸 2→6, Lv10 + 랭크: `src/weapons/sub_weapon_loadout.gd`, `src/wall/wall.gd`
   - 몬스터 자유 이동(조향): `src/enemies/enemy.gd`
@@ -29,7 +30,7 @@
 - 안드로이드 도구 설치됨(2026-12-04, APK는 아직 안 만듦): JDK 17 `%LOCALAPPDATA%/Programs/Java/jdk-17.0.21.1+2`, SDK `%LOCALAPPDATA%/Android/Sdk`(platform-tools, build-tools 35.0.1, android-35; NDK·CMake 없음 = Gradle/AAB 불가), 템플릿 android_*, 디버그 키 `%APPDATA%/Godot/keystores/debug.keystore`. Android 프리셋 없음.
 - 파싱 확인: `--import` 후 `godot-parse-check.gd` (`--check-only` 금지). 화면 바뀐 작업은 `production/qa/evidence/`에 캡처.
 - 캡처 스크립트(임시): 스크래치패드 `cap.gd` — 날아갈 수 있으니 필요하면 `tools/`로 옮길 것.
-- 금지: Patch Pixel 폰트, 푸시. 커밋은 릴리스 때만.
+- 금지: Patch Pixel 폰트, 강제 푸시. 커밋은 릴리스 때만(사용자가 요청하면 푸시).
 - 미기록: 물리 레이어 배정, 시그널 전체 구조(알려진 것: `game_ended` 인자 변경, service_screen `hero_*_requested`, living_terrain `feature_expired`).
 
 ## 3. 손볼 부분
@@ -39,5 +40,5 @@
 - `sim.py`는 v3·v4를 반영하지 않음. 옛 화살 경로(`arrow.gd`, main `_on_enemy_arrow_shot`) 미사용 잔재. gdUnit4 미설치. 갈무리 TTF 5MB.
 
 ## 4. 다음 세션 1순위
-- `/v3.2.0/`에서 연사·차지 손맛, 효과음 음량, 골드 밸런스 폰 피드백. 퍼펙트 타이밍은 원하면 추가. `/v3.1.0/` 폰 플레이 피드백 반영. APK는 사용자가 원할 때 Android 프리셋 추가 후 내보내기(밸런스·아이템 가격·영웅 에너지 소모), 다음 버전에서 `sim.py` 갱신.
-- 먼저 읽을 파일: `design/combat-v4.md`, `production/devlog/2026-12-04.md`, `src/config/game_config.gd`(수치 조정 시 해당 그룹만)
+- v4.0.0 폰 플레이 피드백: 무기 4종 손맛·수치, 성좌 별 수치·키스톤 균형(봇 점검만 함), 성좌 화면 글자 크기. 원격 v3.2.0 태그는 사용자가 강제 푸시해야 함. APK는 사용자가 원할 때 Android 프리셋 추가 후 내보내기(밸런스·아이템 가격·영웅 에너지 소모), 다음 버전에서 `sim.py` 갱신.
+- 먼저 읽을 파일: `design/combat-v5-constellation.md`(As built), `production/devlog/2026-12-06.md`. 별 수치는 생성기에서 고치고 다시 실행.

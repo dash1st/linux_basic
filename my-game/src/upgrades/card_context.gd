@@ -23,6 +23,9 @@ var max_passives: int = 0
 var wall_damaged: bool = false
 ## Ids of the sub-weapons and passives still locked in the armory (MetaProgress.locked_ids()).
 var locked_ids: Array[StringName] = []
+## This run's main weapon: cards it cannot use are not drawn (BOUNCES needs wall bounces,
+## BALLS_PER_SHOT needs balls; design/combat-v5-constellation.md §1). Null = all cards.
+var main_weapon: MainWeaponData
 
 var _card_levels: Dictionary[UpgradeData, int] = {}
 
@@ -69,6 +72,11 @@ func is_offerable(card: UpgradeData) -> bool:
 				return false
 			return level_of(card) > 0 or run_stats.owned_passives().size() < max_passives
 		_:
+			if main_weapon != null:
+				if card.effect == UpgradeData.Effect.BOUNCES and main_weapon.bounces >= 0:
+					return false
+				if card.effect == UpgradeData.Effect.BALLS_PER_SHOT and main_weapon.is_beam():
+					return false
 			return card.effect != UpgradeData.Effect.WALL_REPAIR or wall_damaged
 
 

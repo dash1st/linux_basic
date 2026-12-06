@@ -85,7 +85,16 @@ var _is_picking: bool = false
 ## Upgradable values for this run; recreated by the restart's scene reload.
 var _run_stats: RunStats = RunStats.new(CONFIG)
 ## This run's tech tree (TP, levels); recreated by the restart's scene reload.
-var _tech_tree: TechTree = TechTree.new(CONFIG.tech_nodes, CONFIG)
+## This run's constellation tree (made in _ready once the main weapon is known).
+var _tech_tree: Constellation
+## Run clock (s) for mark expiry.
+var _clock: float = 0.0
+## Lightning Rod: enemy -> (seconds left, seconds to the next arc).
+var _rods: Dictionary[Enemy, Vector2] = {}
+## Command: the enemy the last main hit struck.
+var _last_target: Enemy
+## Commander: sub-weapon slots the constellation already added.
+var _granted_slots: int = 0
 ## Freeze/stun chance rolls, seeded from the run seed apart from the wave/card RNG.
 var _proc_rng := RandomNumberGenerator.new()
 ## Sub-weapon slots and levels for this run; recreated by the restart's scene reload.
@@ -102,6 +111,10 @@ var _fire_patches := Node2D.new()
 var _save_data: SaveData = SaveData.new(CONFIG.save_path)
 ## Armory progress: run bonuses, unlocks, loadout and the bank for this run's gold.
 var _meta: MetaProgress
+## The main weapon of this run (design/combat-v5-constellation.md §1).
+var _main_weapon: MainWeaponData
+## Crystal: seconds to the next beam hit.
+var _beam_tick_left: float = 0.0
 ## This run's score; recreated by the restart's scene reload.
 var _score: Score
 ## Randomness for purely visual effects, kept apart from the seeded field/wave RNG.
@@ -142,7 +155,7 @@ var _item_effects := ItemEffects.new()
 @onready var _skill_bar: SkillBar = $SkillBar
 @onready var _game_over_screen: GameOverScreen = $GameOver
 @onready var _upgrade_picker: UpgradePicker = $UpgradePicker
-@onready var _tech_screen: TechScreen = $TechScreen
+var _tech_screen := ConstellationScreen.new()
 @onready var _effects: Node2D = $Effects
 @onready var _shake: ScreenShake = $ScreenShake
 @onready var _sfx: Sfx = $Sfx
@@ -166,6 +179,10 @@ func _ready() -> void:
 		_meta = MetaProgress.from_config(CONFIG)
 		_meta.load_from(_save_data)
 	# Armory bonuses: start wall HP and base power (RunStats), start TP, unlocks, loadout.
+	_main_weapon = _meta.selected_main()
+	if _main_weapon == null and not CONFIG.main_weapons.is_empty():
+		_main_weapon = CONFIG.main_weapons[0]
+	_tech_tree = Constellation.new(CONFIG.constellation, _main_weapon.id if _main_weapon != null else &"")
 	_run_stats.set_armory_bonuses(_meta.wall_hp_bonus(), _meta.damage_bonus())
 	_tech_tree.add_points(_meta.start_tech_points())
 	_card_context.locked_ids = _meta.locked_ids()
@@ -251,13 +268,21 @@ func _ready() -> void:
 	_game_over_screen.armory_pressed.connect(_on_armory_pressed)
 	_upgrade_picker.upgrade_chosen.connect(_on_upgrade_chosen)
 	_run_stats.rebuild(_tech_tree)
+	_tech_screen.name = &"TechScreen"
+	add_child(_tech_screen)
 	_tech_screen.setup(CONFIG, _tech_tree)
 	_tech_screen.buy_requested.connect(_on_tech_buy_requested)
 	_tech_screen.closed.connect(_on_tech_closed)
 	_tech_screen.exchange_requested.connect(_on_tp_exchange_requested)
 	_wall.setup(CONFIG, _run_stats)
-	_cannon.setup(CONFIG, _run_stats)
+	_wall.struck.connect(_on_wall_struck)
+	_cannon.setup(CONFIG, _run_stats, _main_weapon)
+	_cannon.projectiles = _projectiles
+	_card_context.main_weapon = _main_weapon
 	_cannon.shot_fired.connect(_on_cannon_shot_fired)
+	_cannon.shell_fired.connect(_on_cannon_shell_fired)
+	_cannon.lance_fired.connect(_on_cannon_lance_fired)
+	_cannon.overheated.connect(_sfx.play.bind(Sfx.OVERHEAT))
 	_cannon.charge_full.connect(_sfx.play.bind(Sfx.CHARGE_FULL))
 	_hud.bind_waves(_wave_spawner, CONFIG)
 	_service_screen.name = &"ServiceScreen"
@@ -300,8 +325,8 @@ func get_run_seed() -> int:
 	return _stages.run_seed
 
 
-## This run's tech tree (debug and capture output).
-func get_tech_tree() -> TechTree:
+## This run's constellation tree (debug and capture output).
+func get_tech_tree() -> Constellation:
 	return _tech_tree
 
 
@@ -403,9 +428,12 @@ func _notification(what: int) -> void:
 func _process(delta: float) -> void:
 	if _is_game_over:
 		return
+	_clock += delta
 	_update_enemy_ground()
+	_tick_rods(delta)
 	_resolve_terrain_hits()
 	_resolve_fire_patches()
+	_update_beam(delta)
 	_resolve_hits()
 	_resolve_bolt_hits()
 	_resolve_status_deaths()
@@ -417,7 +445,7 @@ func _process(delta: float) -> void:
 func _resolve_hits() -> void:
 	for ball_node: Node in _projectiles.get_children():
 		var ball: Cannonball = ball_node
-		if ball.is_queued_for_deletion():
+		if ball.is_queued_for_deletion() or ball.lobbed:
 			continue
 		for enemy_node: Node in _enemies.get_children():
 			var enemy: Enemy = enemy_node
@@ -435,30 +463,44 @@ func _resolve_hits() -> void:
 				_sfx.play(Sfx.BOUNCE)
 				continue
 			_hit_enemy(ball, enemy)
+			if not ball.spend_pierce():
+				break
 
 
 ## One ball hit on [param enemy] (already marked hit, not shield-blocked): damage
 ## with the tech multipliers (Siege, Shatter) and Breaker, the SHOCK water chain,
 ## then the tech riders (statuses, knockback, splash, chain arcs) and the kill.
-func _hit_enemy(ball: Cannonball, enemy: Enemy) -> void:
+func _hit_enemy(ball: Cannonball, enemy: Enemy, quiet: bool = false) -> void:
 	var stats: RunStats = ball.stats
 	# Marked here too so arcs and splash never pick the struck enemy itself.
 	ball.mark_hit(enemy)
 	var amount: float = ball.damage
+	var element: Element.Type = ball.element
+	if stats.fusion and not ball.ignited:
+		element = _fusion_element(stats, enemy, element)
 	if enemy.health > enemy.max_health * stats.siege_threshold:
 		amount *= stats.siege_multiplier
 	if enemy.status.has(StatusEffects.Kind.SLOW) or enemy.status.has(StatusEffects.Kind.FREEZE):
 		amount *= stats.shatter_multiplier
-	var ignore_resist: bool = stats.ignore_physical_resist and ball.element == Element.Type.PHYSICAL
+	if stats.ember_bonus > 0.0 and enemy.status.has(StatusEffects.Kind.BURN):
+		amount *= 1.0 + stats.ember_bonus
+	if stats.mark_multiplier > 1.0 and enemy.get_meta(&"mark_until", -1.0) > _clock:
+		amount *= stats.mark_multiplier
+	var ignore_resist: bool = stats.ignore_physical_resist and element == Element.Type.PHYSICAL
 	var critical: bool = _roll_critical()
 	if critical:
 		amount *= CONFIG.crit_multiplier
-	enemy.apply_damage(amount, ball.element, ignore_resist, critical)
-	if ball.element == Element.Type.SHOCK:
+	enemy.apply_damage(amount, element, ignore_resist, critical)
+	_note_main_target(enemy)
+	if element == Element.Type.SHOCK:
 		chain_shock(enemy, ball.damage, ball)
 	if not enemy.is_dead():
 		_apply_hit_statuses(stats, enemy)
 		enemy.knock_back(stats.knockback)
+		if ball.ignited:
+			enemy.apply_status(StatusEffects.Kind.BURN, stats.flame_pass_burn, stats.flame_pass_duration)
+		if ball.charged_shot and stats.lightning_rod_duration > 0.0:
+			_rods[enemy] = Vector2(stats.lightning_rod_duration, 0.0)
 	if stats.splash_radius > 0.0:
 		_splash(enemy, ball, ball.damage * stats.splash_ratio, stats.splash_radius)
 	if stats.chain_count > 0:
@@ -466,7 +508,7 @@ func _hit_enemy(ball: Cannonball, enemy: Enemy) -> void:
 			ball.damage * stats.chain_ratio, ball, true)
 	if enemy.is_dead():
 		_kill_enemy(enemy, ball)
-	else:
+	elif not quiet:
 		_sfx.play(Sfx.HIT)
 		_shake.add_shake(CONFIG.shake_hit_strength, CONFIG.shake_hit_duration)
 
@@ -575,6 +617,8 @@ func _resolve_terrain_hits() -> void:
 		return
 	for ball_node: Node in _projectiles.get_children():
 		var ball: Cannonball = ball_node
+		if ball.lobbed:
+			continue
 		for feature: Terrain in field.features.duplicate():
 			if ball.is_queued_for_deletion():
 				break
@@ -763,6 +807,10 @@ func _kill_enemy(enemy: Enemy, killer: Cannonball) -> void:
 			var piece: Enemy = _wave_spawner.spawn_enemy(split, enemy.position + Vector2(offset, 0.0))
 			if killer != null:
 				killer.mark_hit(piece)
+	_rods.erase(enemy)
+	if _run_stats.permafrost_ratio > 0.0 and (enemy.status.has(StatusEffects.Kind.SLOW)
+			or enemy.status.has(StatusEffects.Kind.FREEZE)):
+		_permafrost_burst(enemy)
 	enemy.queue_free()
 
 
@@ -805,8 +853,22 @@ func _end_run() -> void:
 	_save_data.save_to_disk()
 	_music.stop()
 	_sfx.play(Sfx.GAME_OVER)
+	_show_build()
 	game_ended.emit(_stages.stage, waves_survived, _score.kills, _score.score, _score.best_score,
 		_save_data.best_stage, is_new_best, _score.gold)
+
+
+## Hands this run's constellation and build code to the result screen.
+func _show_build() -> void:
+	var owned: Dictionary[StringName, bool] = {}
+	for node: ConstellationNodeData in _tech_tree.owned():
+		owned[node.id] = true
+	var keystones := PackedStringArray()
+	for node: ConstellationNodeData in _tech_tree.keystones():
+		keystones.append(node.display_name)
+	var main_name: String = _main_weapon.display_name if _main_weapon != null else ""
+	_game_over_screen.show_build(_tech_tree.get_nodes(), owned, main_name, keystones,
+		_tech_tree.build_code(maxi(CONFIG.main_weapons.find(_main_weapon), 0)))
 
 
 ## The HUD's pause button: pauses the whole tree and shows the pause menu (not
@@ -1002,7 +1064,7 @@ func _on_wave_cleared(wave_number: int) -> void:
 	_sfx.play(Sfx.WAVE_CLEAR)
 	# The boss is dead (its wave is clear): the stage ends after the card pick.
 	_stage_ending = WavePlan.is_boss_wave(wave_number, CONFIG)
-	_tech_tree.add_points(TechTree.wave_award(_stage_ending, CONFIG))
+	_tech_tree.add_points(Constellation.wave_award(_stage_ending, CONFIG))
 	_card_context.wall_damaged = _wall.health < _run_stats.wall_max_health
 	var choices: Array[CardOffer] = UpgradePool.draw(
 		CONFIG.upgrades, CONFIG.upgrade_choice_count, _rng, _card_context)
@@ -1125,6 +1187,7 @@ func _apply_sub_weapon_card(weapon: SubWeaponData) -> void:
 	turret.name = StringName("Turret%d" % slot)
 	turret.position = SubWeaponLoadout.slot_positions(_loadout.slots.size(), CONFIG)[slot]
 	turret.setup(CONFIG, weapon, _enemies, _loadout.level_of(weapon))
+	turret.rate_scale = _run_stats.sub_rate_scale
 	turret.attacked.connect(_on_sub_weapon_attacked)
 	_turrets.add_child(turret)
 
@@ -1191,9 +1254,12 @@ func _on_sub_weapon_attacked(weapon: SubWeapon, target: Enemy, direction: Vector
 				if outside or absf(angle_difference(direction.angle(), offset.angle())) > half_cone:
 					continue
 				_sub_weapon_hit(data, level, enemy)
+			if _run_stats.flame_pass:
+				_ignite_shots(weapon.position, direction, reach, half_cone)
 		SubWeaponData.Attack.BOLT, SubWeaponData.Attack.PIERCE:
 			var bolt := SubBolt.new()
 			bolt.setup(CONFIG, data, level, weapon.muzzle_position(), direction)
+			bolt.pierce_left += _run_stats.sub_pierce_bonus
 			_sub_bolts.add_child(bolt)
 		SubWeaponData.Attack.ARC:
 			var arc := ArcEffect.new()
@@ -1238,7 +1304,12 @@ func _resolve_bolt_hits() -> void:
 ## its element (matchups and stage modifiers via Enemy.apply_damage), the SHOCK
 ## water chain, its status rider, and the kill (a single kill: no ball to count).
 func _sub_weapon_hit(data: SubWeaponData, level: int, enemy: Enemy) -> void:
-	var amount: float = data.damage_at(level) * _loadout.damage_scale(data)
+	var amount: float = data.damage_at(level) * _loadout.damage_scale(data) * _run_stats.sub_damage_scale
+	if _run_stats.frost_barrage_slow > 0.0 and data.id == &"frost_crossbow" \
+			and enemy.status.has(StatusEffects.Kind.SLOW):
+		amount *= CONFIG.frost_barrage_shatter
+	if _run_stats.mark_duration > 0.0 and data.id == &"ballista":
+		enemy.set_meta(&"mark_until", _clock + _run_stats.mark_duration)
 	var critical: bool = _roll_critical()
 	enemy.apply_damage(amount * CONFIG.crit_multiplier if critical else amount, data.element, false, critical)
 	if data.element == Element.Type.SHOCK:
@@ -1246,6 +1317,8 @@ func _sub_weapon_hit(data: SubWeaponData, level: int, enemy: Enemy) -> void:
 	var potency: float = data.status_at(level)
 	if potency > 0.0 and not enemy.is_dead():
 		enemy.apply_status(data.status_kind, potency, data.status_duration)
+	if _run_stats.sub_slow_potency > 0.0 and not enemy.is_dead():
+		enemy.apply_status(StatusEffects.Kind.SLOW, _run_stats.sub_slow_potency, _run_stats.sub_slow_duration)
 	if enemy.is_dead():
 		_kill_enemy(enemy, null)
 
@@ -1258,11 +1331,27 @@ func _roll_critical() -> bool:
 
 ## The TECH screen asked to buy [param node]: buy it if the rules allow,
 ## re-derive the cannon stats from the tree and redraw the screen.
-func _on_tech_buy_requested(node: TechNodeData) -> void:
+func _on_tech_buy_requested(node: ConstellationNodeData) -> void:
 	if _tech_tree.buy(node):
-		_sfx.play(Sfx.LEVEL_UP)
+		_sfx.play(Sfx.POWERUP if node.kind == ConstellationNodeData.Kind.KEYSTONE else Sfx.LEVEL_UP)
 		_run_stats.rebuild(_tech_tree)
+		_apply_tree_stats()
 	_tech_screen.refresh()
+
+
+## Pushes the constellation values that live outside RunStats onto the field: turret
+## attack speed, Commander's extra slot, hero toughness and the wall's (new) max HP.
+func _apply_tree_stats() -> void:
+	while _granted_slots < _run_stats.extra_sub_slots and _loadout.add_slot():
+		_granted_slots += 1
+		_layout_turrets()
+	for turret_node: Node in _turrets.get_children():
+		var turret: SubWeapon = turret_node
+		turret.rate_scale = _run_stats.sub_rate_scale
+	for hero_node: Node in _heroes.get_children():
+		var hero: Hero = hero_node
+		hero.toughness = _run_stats.hero_toughness
+	_wall.heal(0)
 
 
 ## The TECH screen asked to turn one TP into GameConfig.tp_gold_rate gold (run
@@ -1323,9 +1412,7 @@ func _advance_stage_if_ending() -> void:
 func _on_cannon_shot_fired(origin: Vector2, velocity: Vector2, charged: bool) -> void:
 	var ball: Cannonball = CANNONBALL_SCENE.instantiate()
 	ball.setup(CONFIG, _run_stats, velocity)
-	if charged:
-		ball.damage *= CONFIG.charge_damage_scale
-		ball.radius *= CONFIG.charge_radius_scale
+	ball.apply_weapon(_main_weapon, charged)
 	ball.position = origin
 	ball.bounced.connect(_sfx.play.bind(Sfx.BOUNCE))
 	ball.bounced.connect(_on_ball_bounced.bind(ball))
@@ -1335,6 +1422,243 @@ func _on_cannon_shot_fired(origin: Vector2, velocity: Vector2, charged: bool) ->
 		_sfx.play(Sfx.CHARGED_SHOT)
 	else:
 		_sfx.play(Sfx.SHOT)
+
+
+## Mortar: a shell leaves for [param target]; it explodes when it lands.
+func _on_cannon_shell_fired(origin: Vector2, target: Vector2, charged: bool) -> void:
+	var shell: Cannonball = CANNONBALL_SCENE.instantiate()
+	shell.setup(CONFIG, _run_stats, Vector2.ZERO)
+	shell.apply_weapon(_main_weapon, charged)
+	shell.position = origin
+	shell.lob_to(target, _main_weapon.flight_time)
+	shell.landed.connect(_on_shell_landed.bind(shell))
+	_projectiles.add_child(shell)
+	_sfx.play(Sfx.CHARGED_SHOT if charged else Sfx.SHOT)
+
+
+## A mortar shell landed: every enemy within the blast (it grows with the ball radius
+## upgrades) takes a full hit with the tech riders; shields do not help from above.
+func _on_shell_landed(shell: Cannonball) -> void:
+	var base_radius: float = CONFIG.ball_radius * _main_weapon.radius_scale
+	var reach: float = _main_weapon.blast_radius * shell.radius / maxf(base_radius, 1.0)
+	_spawn_explosion(shell.position, CONFIG.tech_splash_vfx_scale * reach / _main_weapon.blast_radius)
+	for enemy_node: Node in _enemies.get_children():
+		var enemy: Enemy = enemy_node
+		if enemy.is_queued_for_deletion() or enemy.is_dead() or enemy.is_phased() \
+				or enemy.position.distance_to(shell.position) > reach + enemy.radius:
+			continue
+		_hit_enemy(shell, enemy, true)
+		if _run_stats.frost_barrage_slow > 0.0 and not enemy.is_dead():
+			enemy.apply_status(StatusEffects.Kind.SLOW, _run_stats.frost_barrage_slow,
+				_run_stats.frost_barrage_duration)
+	shell.queue_free()
+
+
+## Crystal: while the beam is on, it stops at the first enemy in line and hits it every
+## MainWeaponData.beam_tick s (a shield facing the beam blocks it).
+func _update_beam(delta: float) -> void:
+	if _main_weapon == null or not _main_weapon.is_beam():
+		return
+	if not _cannon.is_beaming():
+		_cannon.beam_reach = 0.0
+		return
+	var origin: Vector2 = _cannon.muzzle()
+	var direction: Vector2 = _cannon.aim_direction()
+	var reach: float = _main_weapon.beam_length
+	var target: Enemy = null
+	for enemy_node: Node in _enemies.get_children():
+		var enemy: Enemy = enemy_node
+		if enemy.is_queued_for_deletion() or enemy.is_dead() or enemy.is_phased():
+			continue
+		var along: float = (enemy.position - origin).dot(direction)
+		if along < 0.0 or along > reach:
+			continue
+		var side: float = absf((enemy.position - origin).cross(direction))
+		if side <= _main_weapon.beam_width * 0.5 + enemy.radius:
+			reach = along
+			target = enemy
+	_cannon.beam_reach = reach
+	_beam_tick_left -= delta
+	if target == null or _beam_tick_left > 0.0:
+		return
+	_beam_tick_left = _main_weapon.beam_tick
+	if target.blocks_ball(direction):
+		return
+	var probe: Cannonball = _beam_probe(_main_weapon.beam_damage_scale)
+	probe.position = target.position
+	var split_from: Vector2 = target.position
+	_hit_enemy(probe, target, true)
+	if _run_stats.focus_count > 0 and _owns_sub_weapon(&"ballista"):
+		probe.damage *= _run_stats.focus_ratio
+		_split_beam(probe, split_from)
+	probe.queue_free()
+
+
+## Crystal charged shot: a wide lance that hits every enemy in line once, shields or not.
+func _on_cannon_lance_fired(origin: Vector2, direction: Vector2) -> void:
+	var probe: Cannonball = _beam_probe(_main_weapon.charge_damage_scale * _run_stats.charge_damage_factor)
+	probe.charged_shot = true
+	for enemy_node: Node in _enemies.get_children():
+		var enemy: Enemy = enemy_node
+		if enemy.is_queued_for_deletion() or enemy.is_dead() or enemy.is_phased():
+			continue
+		var along: float = (enemy.position - origin).dot(direction)
+		var side: float = absf((enemy.position - origin).cross(direction))
+		if along >= 0.0 and along <= _main_weapon.beam_length \
+				and side <= _main_weapon.lance_width * 0.5 + enemy.radius:
+			probe.position = enemy.position
+			_hit_enemy(probe, enemy, true)
+	probe.queue_free()
+	var flash := Line2D.new()
+	flash.points = PackedVector2Array([origin, origin + direction * _main_weapon.beam_length])
+	flash.width = _main_weapon.lance_width
+	flash.default_color = Color(Element.COLORS[_run_stats.ball_element], 0.8).lightened(0.4)
+	_effects.add_child(flash)
+	var fade: Tween = flash.create_tween()
+	fade.tween_property(flash, ^"modulate:a", 0.0, CONFIG.cannon_recoil_time * 3.0)
+	fade.tween_callback(flash.queue_free)
+	_shake.add_shake(CONFIG.shake_explosion_strength, CONFIG.shake_explosion_duration)
+	_sfx.play(Sfx.CHARGED_SHOT)
+
+
+## A ball that is never in the tree, carrying this run's stats, used as the hit source
+## of beam hits (damage = ball damage x [param scale]).
+func _beam_probe(scale: float) -> Cannonball:
+	var probe: Cannonball = CANNONBALL_SCENE.instantiate()
+	probe.setup(CONFIG, _run_stats, Vector2.ZERO)
+	probe.damage *= scale
+	return probe
+
+
+## Fusion: the owned element [param enemy] is weakest to (the shot's own when none
+## is better).
+func _fusion_element(stats: RunStats, enemy: Enemy, fallback: Element.Type) -> Element.Type:
+	var best: Element.Type = fallback
+	var best_factor: float = Damage.multiplier(fallback, enemy.data, CONFIG)
+	for element: Element.Type in stats.owned_elements:
+		var factor: float = Damage.multiplier(element, enemy.data, CONFIG)
+		if factor > best_factor:
+			best = element
+			best_factor = factor
+	return best
+
+
+## Command: remembers the last enemy a main shot hit and points the heroes at it.
+func _note_main_target(enemy: Enemy) -> void:
+	_last_target = enemy
+	if _run_stats.command_bonus <= 0.0:
+		return
+	for hero_node: Node in _heroes.get_children():
+		var hero: Hero = hero_node
+		hero.focus = enemy
+
+
+## Permafrost: [param dead] (slowed or frozen) bursts for permafrost_ratio × its max
+## HP as FROST on every other enemy within permafrost_reach px.
+func _permafrost_burst(dead: Enemy) -> void:
+	var amount: float = dead.max_health * _run_stats.permafrost_ratio
+	_play_counted_vfx(_element_vfx(CONFIG.element_kill_vfx, Element.Type.FROST), CONFIG.death_vfx_scale,
+		dead.position)
+	for enemy_node: Node in _enemies.get_children():
+		var enemy: Enemy = enemy_node
+		if enemy == dead or enemy.is_queued_for_deletion() or enemy.is_dead() or enemy.is_phased() \
+				or enemy.position.distance_to(dead.position) > _run_stats.permafrost_reach + enemy.radius:
+			continue
+		enemy.apply_damage(amount, Element.Type.FROST)
+		if enemy.is_dead():
+			_kill_enemy(enemy, null)
+
+
+## Flame Pass: every main shot inside the flamethrower cone from [param origin] along
+## [param direction] ([param reach] px, ±[param half_cone] rad) becomes a burning FIRE shot.
+func _ignite_shots(origin: Vector2, direction: Vector2, reach: float, half_cone: float) -> void:
+	for ball_node: Node in _projectiles.get_children():
+		var ball: Cannonball = ball_node
+		if ball.lobbed or ball.ignited or ball.is_queued_for_deletion():
+			continue
+		var offset: Vector2 = ball.position - origin
+		if offset.length() <= reach and absf(angle_difference(direction.angle(), offset.angle())) <= half_cone:
+			ball.ignited = true
+			ball.set_element(Element.Type.FIRE)
+
+
+## Lightning Rod: each marked enemy draws an arc from a tesla coil every second.
+func _tick_rods(delta: float) -> void:
+	if _rods.is_empty():
+		return
+	var tesla: SubWeapon = null
+	for turret_node: Node in _turrets.get_children():
+		var turret: SubWeapon = turret_node
+		if turret.data.attack == SubWeaponData.Attack.ARC:
+			tesla = turret
+			break
+	for key: Variant in _rods.keys():
+		# Enemies freed elsewhere (they reached the wall) drop out here.
+		if not is_instance_valid(key):
+			_rods.erase(key)
+			continue
+		var enemy: Enemy = key
+		if enemy.is_queued_for_deletion() or enemy.is_dead():
+			_rods.erase(enemy)
+			continue
+		var rod: Vector2 = _rods[enemy]
+		rod.x -= delta
+		rod.y -= delta
+		if rod.y <= 0.0 and tesla != null:
+			rod.y += CONFIG.lightning_rod_interval
+			var arc := ArcEffect.new()
+			arc.setup(CONFIG, tesla.muzzle_position(), enemy.position, _fx_rng)
+			_effects.add_child(arc)
+			_sub_weapon_hit(tesla.data, tesla.level, enemy)
+		if rod.x <= 0.0 or not is_instance_valid(enemy) or enemy.is_dead():
+			_rods.erase(enemy)
+		else:
+			_rods[enemy] = rod
+
+
+## True when a sub-weapon with [param id] is equipped.
+func _owns_sub_weapon(id: StringName) -> bool:
+	for weapon: SubWeaponData in _loadout.slots:
+		if weapon != null and weapon.id == id:
+			return true
+	return false
+
+
+## Focus Lens: the beam hit at [param from] splits to the focus_count nearest other
+## enemies within focus_reach px ([param probe] carries the split damage).
+func _split_beam(probe: Cannonball, from: Vector2) -> void:
+	var near: Array[Enemy] = []
+	for enemy_node: Node in _enemies.get_children():
+		var enemy: Enemy = enemy_node
+		if enemy.is_queued_for_deletion() or enemy.is_dead() or enemy.is_phased() \
+				or enemy.position.distance_to(from) > _run_stats.focus_reach + enemy.radius:
+			continue
+		if enemy.position.distance_to(from) < 1.0:
+			continue
+		near.append(enemy)
+	near.sort_custom(func(a: Enemy, b: Enemy) -> bool:
+		return a.position.distance_squared_to(from) < b.position.distance_squared_to(from))
+	for i: int in mini(_run_stats.focus_count, near.size()):
+		var enemy: Enemy = near[i]
+		var ray := ArcEffect.new()
+		ray.setup(CONFIG, from, enemy.position, _fx_rng)
+		_effects.add_child(ray)
+		probe.position = enemy.position
+		_hit_enemy(probe, enemy, true)
+
+
+## Bulwark: a wall hit strikes back at every enemy within CONFIG.bulwark_reach px of the wall line.
+func _on_wall_struck() -> void:
+	if not _run_stats.thorns or _is_game_over:
+		return
+	for enemy_node: Node in _enemies.get_children():
+		var enemy: Enemy = enemy_node
+		if enemy.is_queued_for_deletion() or enemy.is_dead() or enemy.is_phased() \
+				or CONFIG.wall_line_y - enemy.position.y > CONFIG.bulwark_reach:
+			continue
+		enemy.apply_damage(_run_stats.ball_damage * CONFIG.bulwark_damage_scale, Element.Type.PHYSICAL)
+		if enemy.is_dead():
+			_kill_enemy(enemy, null)
 
 
 func _on_enemy_spawned(enemy: Enemy) -> void:
@@ -1452,6 +1776,7 @@ func _sync_heroes(reset: bool) -> void:
 			hero.name = StringName("Hero_%s" % data.id)
 			hero.setup(CONFIG, data, _roster.level_of(data), _roster.skill_level_of(data), _enemies,
 				_stages.terrain, post, hash([_stages.run_seed, data.id]), _meta.hero_energy(data.id))
+			hero.toughness = _run_stats.hero_toughness
 			hero.attacked.connect(_on_hero_attacked)
 			hero.skill_cast.connect(_on_hero_skill_cast)
 			hero.died.connect(_on_hero_died)
@@ -1617,6 +1942,9 @@ func _hero_blast(center: Vector2, reach: float, amount: float, element: Element.
 func _hero_damage(enemy: Enemy, amount: float, element: Element.Type) -> void:
 	if enemy.is_queued_for_deletion() or enemy.is_dead():
 		return
+	amount *= _run_stats.hero_damage_scale
+	if _run_stats.command_bonus > 0.0 and enemy == _last_target:
+		amount *= 1.0 + _run_stats.command_bonus
 	enemy.apply_damage(amount, element)
 	if enemy.is_dead():
 		_kill_enemy(enemy, null)

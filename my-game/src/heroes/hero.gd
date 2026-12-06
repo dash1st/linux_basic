@@ -21,6 +21,8 @@ signal died(hero: Hero)
 
 ## Group of the living heroes on the field (monsters look heroes up through it).
 const GROUP := &"heroes"
+## Command link: a focus target counts within this × sight_range.
+const FOCUS_SIGHT_SCALE := 1.5
 
 ## Palette colours (tools/sprites/make_sprites.py) of the HP bar.
 const BAR_BACK := Color8(26, 28, 44)
@@ -37,6 +39,10 @@ var skill_level: int = 0
 ## Current and max HP (the energy; its share of max is what the save keeps).
 var health: float = 0.0
 var max_health: float = 0.0
+## Constellation hero toughness: damage taken is divided by it (Main sets it).
+var toughness: float = 1.0
+## Command link: the enemy this hero should attack first when it can see it (Main sets it).
+var focus: Enemy
 ## Where it appears and revives.
 var post: Vector2 = Vector2.ZERO
 ## Monster it is fighting (null while roaming).
@@ -162,7 +168,7 @@ func skill_damage() -> float:
 func take_damage(amount: float) -> void:
 	if _dead or amount <= 0.0:
 		return
-	health -= amount
+	health -= amount / maxf(toughness, 0.1)
 	if health <= 0.0:
 		health = 0.0
 		_dead = true
@@ -269,6 +275,8 @@ func _is_valid(enemy: Variant) -> bool:
 
 ## Nearest living, non-phased monster within sight_range (null = none).
 func _nearest_monster() -> Enemy:
+	if _is_valid(focus) and focus.position.y >= 0.0 			and focus.position.distance_to(position) <= data.sight_range * FOCUS_SIGHT_SCALE:
+		return focus
 	var best: Enemy = null
 	var best_distance: float = data.sight_range
 	if _enemies == null:

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MainWeaponData" format=3]
+
+[ext_resource type="Script" path="res://src/cannon/main_weapon_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/crystal_barrel.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"crystal"
+display_name = "마력 수정"
+description = "누르는 동안 광선, 과열 주의"
+traits = "보스, 단일 대상에 강함 / 반사·관통 없음"
+kind = 3
+barrel = ExtResource("2")
+charge_count = 1
+charge_spread_degrees = 0.0
+charge_damage_scale = 2.5
+beam_damage_scale = 0.28
+charge_radius_scale = 1.0

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="MainWeaponData" format=3]
+
+[ext_resource type="Script" path="res://src/cannon/main_weapon_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/mortar_barrel.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/mortar_shell.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"mortar"
+display_name = "박격포"
+description = "조준한 곳에 떨어져 폭발"
+traits = "뭉친 적, 방패 무시 / 느리고 가까운 적에 약함"
+kind = 2
+barrel = ExtResource("2")
+projectile = ExtResource("3")
+damage_scale = 1.6
+cooldown_scale = 1.8
+radius_scale = 1.2
+charge_count = 3
+charge_spread_degrees = 0.0
+charge_damage_scale = 1.6
+charge_radius_scale = 1.0

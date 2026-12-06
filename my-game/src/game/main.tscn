@@ -9,7 +9,6 @@
 [ext_resource type="PackedScene" path="res://src/ui/upgrade_picker.tscn" id="7"]
 [ext_resource type="Script" path="res://src/fx/screen_shake.gd" id="8"]
 [ext_resource type="Script" path="res://src/audio/sfx.gd" id="9"]
-[ext_resource type="PackedScene" path="res://src/ui/tech_screen.tscn" id="10_tech"]
 [ext_resource type="PackedScene" path="res://src/ui/skill_bar.tscn" id="11_skills"]
 
 [node name="Main" type="Node2D"]
@@ -42,7 +41,5 @@ script = ExtResource("9")
 [node name="SkillBar" parent="." instance=ExtResource("11_skills")]
 
 [node name="UpgradePicker" parent="." instance=ExtResource("7")]
-
-[node name="TechScreen" parent="." instance=ExtResource("10_tech")]
 
 [node name="GameOver" parent="." instance=ExtResource("5")]

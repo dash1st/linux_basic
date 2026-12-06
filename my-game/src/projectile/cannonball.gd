@@ -12,10 +12,20 @@ extends Node2D
 ## boulders via bounce_off, takes a crystal's element via set_element and tints to it),
 ## story-012-cannon-tech-tree (carries the RunStats whose tech riders Main applies on hits),
 ## story-023-lodged-balls-release (stalls against a boulder -> lodged: still and harmless,
-## until a tap on the glowing boulder fires it out again; design/combat-v3.md §6).
+## until a tap on the glowing boulder fires it out again; design/combat-v3.md §6),
+## design/combat-v5-constellation.md §1 (main weapons: apply_weapon scales it, a crossbow
+## bolt pierces a set number of enemies and has its own sprite; a mortar shell is lobbed:
+## it touches nothing in flight and emits landed at its target).
+
+## Endless Echo: bounce cap (effectively none) and the share of the launch damage
+## below which the shot fades out.
+const ECHO_BOUNCE_LIMIT := 1000
+const ECHO_MIN_SHARE := 0.15
 
 ## Emitted when the ball reflects off a side wall or a boulder (not when that bounce removes it).
 signal bounced
+## A lobbed shell reached its target (Main explodes it, then frees it).
+signal landed
 
 const BALL_TEXTURE: Texture2D = preload("res://assets/sprites/cannonball.png")
 const TRAIL_SECONDS := 0.18
@@ -57,6 +67,20 @@ var _age: float = 0.0
 var _last_boulder: Terrain
 var _last_boulder_time: float = 0.0
 var _boulder_stalls: int = 0
+## Enemies this shot may still damage; -1 = no limit (MainWeaponData.pierce).
+var pierce_left: int = -1
+## True for a charged-volley shot (Lightning Rod).
+var charged_shot: bool = false
+## Flame Pass: this shot went through flamethrower flames and burns what it hits.
+var ignited: bool = false
+## Sprite instead of the cannonball (crossbow bolt, mortar shell); drawn along the velocity
+## when it is taller than wide.
+var sprite: Texture2D
+## Lobbed shell: flies to lob_target over lob_time s without touching anything.
+var lobbed: bool = false
+var lob_target: Vector2 = Vector2.ZERO
+var _lob_time: float = 0.0
+var _lob_start: Vector2 = Vector2.ZERO
 
 
 ## Injects the config, the run stats (read once: a ball keeps the stats it was
@@ -69,6 +93,46 @@ func setup(config: GameConfig, run_stats: RunStats, velocity: Vector2) -> void:
 	damage = run_stats.ball_damage
 	element = run_stats.ball_element
 	_max_bounces = run_stats.max_bounces
+
+
+## Applies [param main]'s factors (damage, radius, bounces, pierce, sprite); a
+## [param charged] shot also takes the charged damage and radius factors.
+func apply_weapon(main: MainWeaponData, charged: bool) -> void:
+	if main == null:
+		return
+	charged_shot = charged
+	damage *= main.damage_scale * (main.charge_damage_scale * stats.charge_damage_factor if charged else 1.0)
+	radius *= main.radius_scale * (main.charge_radius_scale if charged else 1.0)
+	if main.bounces >= 0:
+		_max_bounces = main.bounces
+	pierce_left = main.pierce
+	sprite = main.projectile
+	if stats.echo_decay > 0.0:
+		# Endless Echo: no bounce or pierce limit; each one costs damage (_echo).
+		_max_bounces = ECHO_BOUNCE_LIMIT
+		pierce_left = -1
+
+
+## Turns this shot into a lobbed shell that lands on [param target] after [param time] s.
+func lob_to(target: Vector2, time: float) -> void:
+	lobbed = true
+	lob_target = target
+	_lob_time = maxf(time, 0.05)
+	_lob_start = position
+	_velocity = (target - position) / _lob_time
+
+
+## One enemy was damaged: spends one pierce; returns false when the shot is now spent (freed).
+func spend_pierce() -> bool:
+	if stats != null and stats.echo_decay > 0.0:
+		return _echo()
+	if pierce_left < 0:
+		return true
+	pierce_left -= 1
+	if pierce_left <= 0:
+		queue_free()
+		return false
+	return true
 
 
 ## Current velocity (px/s).
@@ -176,7 +240,19 @@ func _count_bounce() -> bool:
 	if _bounces > _max_bounces:
 		queue_free()
 		return false
+	if stats != null and stats.echo_decay > 0.0 and not _echo():
+		return false
 	bounced.emit()
+	return true
+
+
+## Endless Echo: loses echo_decay of its damage; gone below ECHO_MIN_SHARE of the
+## launch damage (returns false).
+func _echo() -> bool:
+	damage *= 1.0 - stats.echo_decay
+	if damage < stats.ball_damage * ECHO_MIN_SHARE:
+		queue_free()
+		return false
 	return true
 
 
@@ -199,6 +275,13 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_age += delta
 	previous_position = position
+	if lobbed:
+		position = _lob_start.lerp(lob_target, minf(_age / _lob_time, 1.0))
+		queue_redraw()
+		if _age >= _lob_time:
+			set_process(false)
+			landed.emit()
+		return
 	position += _velocity * delta
 
 	var min_x: float = _config.side_wall_width + radius
@@ -238,5 +321,19 @@ func _draw() -> void:
 		draw_rect(Rect2(corner, Vector2(side, side)), Color(tint, TRAIL_ALPHA * life))
 	# The sprite is sized for the base radius; bigger balls (BIG BALL) scale it up.
 	var sprite_scale: float = pixel * radius / _config.ball_radius
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(sprite_scale, sprite_scale))
-	draw_texture(BALL_TEXTURE, -BALL_TEXTURE.get_size() * 0.5, tint)
+	var texture: Texture2D = sprite if sprite != null else BALL_TEXTURE
+	var angle: float = 0.0
+	if texture.get_height() > texture.get_width():
+		# Long sprites (bolts) point up in the art; turn them along the flight.
+		angle = _velocity.angle() + PI * 0.5
+		sprite_scale = pixel
+	if lobbed:
+		# The shell rises and falls: bigger mid-flight, with a shadow on the ground.
+		var progress: float = minf(_age / _lob_time, 1.0)
+		var lift: float = 4.0 * progress * (1.0 - progress)
+		draw_circle(Vector2.ZERO, radius * 0.6, Color(0.0, 0.0, 0.0, 0.3))
+		sprite_scale *= 1.0 + lift * 0.8
+		draw_set_transform(Vector2(0.0, -lift * 60.0), 0.0, Vector2(sprite_scale, sprite_scale))
+	else:
+		draw_set_transform(Vector2.ZERO, angle, Vector2(sprite_scale, sprite_scale))
+	draw_texture(texture, -texture.get_size() * 0.5, tint)

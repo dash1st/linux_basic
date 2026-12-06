@@ -54,6 +54,8 @@ const BOSS := &"boss"
 const CHARGED_SHOT := &"charged_shot"
 ## The charge ring just filled.
 const CHARGE_FULL := &"charge_full"
+## The crystal beam overheated (design/combat-v5-constellation.md §1).
+const OVERHEAT := &"overheat"
 
 var _config: GameConfig
 var _players: Array[AudioStreamPlayer] = []

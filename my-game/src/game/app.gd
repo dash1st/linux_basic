@@ -47,6 +47,7 @@ func show_armory() -> void:
 	armory.buy_requested.connect(_on_buy_requested)
 	armory.skill_toggled.connect(_on_skill_toggled)
 	armory.item_buy_requested.connect(_on_item_buy_requested)
+	armory.main_selected.connect(_on_main_selected)
 	armory.start_requested.connect(start_run, CONNECT_DEFERRED)
 	_swap_to(armory)
 
@@ -73,6 +74,10 @@ func _swap_to(screen: Node) -> void:
 
 func _on_buy_requested(item: ArmoryItemData) -> void:
 	if _meta.buy(item):
+		# A weapon just unlocked on the pick is also picked.
+		for main: MainWeaponData in _meta.get_mains():
+			if main.id == item.unlock_id:
+				_meta.select_main(main)
 		_save_meta()
 
 
@@ -93,3 +98,9 @@ func _save_meta() -> void:
 	var armory: ArmoryScreen = _screen as ArmoryScreen
 	if armory != null:
 		armory.refresh()
+
+
+## Picks the main weapon of the next run (design/combat-v5-constellation.md §1) and saves it.
+func _on_main_selected(main: MainWeaponData) -> void:
+	if _meta.select_main(main):
+		_save_meta()

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MainWeaponData" format=3]
+
+[ext_resource type="Script" path="res://src/cannon/main_weapon_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cannon_barrel.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"cannon"
+display_name = "대포"
+description = "벽에 튕기는 포탄"
+traits = "반사로 여러 마리를 맞힘 / 직선 피해는 보통"
+kind = 0
+barrel = ExtResource("2")
+charge_count = 1
+charge_spread_degrees = 0.0
+charge_damage_scale = 3.0
+charge_radius_scale = 1.6

@@ -35,6 +35,12 @@ var _hero_energy: Dictionary[StringName, float] = {}
 var _shop_items: Array[ItemData] = []
 ## Shop item id -> owned count (absent = none).
 var _item_counts: Dictionary[StringName, int] = {}
+## Main weapons in pick order (the first is the free default) and the one picked for the
+## next run (design/combat-v5-constellation.md §1).
+var _mains: Array[MainWeaponData] = []
+## The constellation map (the armory's build viewer reads it).
+var _constellation: ConstellationData
+var _selected_main: MainWeaponData
 
 
 ## [param items] are the armory's items, [param skills] every active skill,
@@ -64,7 +70,43 @@ static func from_config(config: GameConfig) -> MetaProgress:
 	for item: ItemData in config.shop_items:
 		if item != null:
 			progress._shop_items.append(item)
+	for main: MainWeaponData in config.main_weapons:
+		if main != null:
+			progress._mains.append(main)
+	progress._selected_main = progress._mains[0] if not progress._mains.is_empty() else null
+	progress._constellation = config.constellation
 	return progress
+
+
+## Every main weapon in pick order.
+## The constellation map (null when the config has none).
+func get_constellation() -> ConstellationData:
+	return _constellation
+
+
+func get_mains() -> Array[MainWeaponData]:
+	return _mains
+
+
+## The main weapon of the next run (null only with no main weapons configured).
+func selected_main() -> MainWeaponData:
+	return _selected_main
+
+
+## The armory UNLOCK item of [param main] (null for a free weapon).
+func main_unlock_item(main: MainWeaponData) -> ArmoryItemData:
+	for item: ArmoryItemData in _items:
+		if item.is_unlock() and item.unlock_id == main.id:
+			return item
+	return null
+
+
+## Picks [param main] for the next run when it is unlocked; returns true when it is now picked.
+func select_main(main: MainWeaponData) -> bool:
+	if main == null or not _mains.has(main) or not is_unlocked(main.id):
+		return false
+	_selected_main = main
+	return true
 
 
 ## Shop items in shop order (story-029-shop-items).
@@ -298,6 +340,10 @@ func load_from(save: SaveData) -> void:
 			_loadout.append(skill)
 	if not is_loadout_ready():
 		_reset_loadout()
+	_selected_main = _mains[0] if not _mains.is_empty() else null
+	for main: MainWeaponData in _mains:
+		if main.id == save.main_weapon and is_unlocked(main.id):
+			_selected_main = main
 
 
 ## Writes gold, levels, unlocks, hero energy and loadout into [param save] (not to disk).
@@ -321,6 +367,7 @@ func store_to(save: SaveData) -> void:
 	for skill: ActiveSkillData in _loadout:
 		ids.append(skill.id)
 	save.loadout = ids
+	save.main_weapon = _selected_main.id if _selected_main != null else &""
 
 
 ## Sum of amount × level over the items of [param kind].

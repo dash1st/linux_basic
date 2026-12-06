@@ -14,6 +14,8 @@ extends Node2D
 signal health_changed(current: int, maximum: int)
 ## Emitted once, when the HP reaches 0.
 signal wall_destroyed
+## Emitted when the wall actually loses HP (Bulwark strikes back).
+signal struck
 
 ## Group the wall joins so enemy shots can hit it without a reference from Main
 ## (story-030-siege-zombies).
@@ -45,6 +47,8 @@ var _config: GameConfig
 var _run_stats: RunStats
 ## Seconds since the last WALL_REGEN heal.
 var _regen_elapsed: float = 0.0
+## HP healed so far by the constellation regen that did not make a whole point yet.
+var _tree_regen: float = 0.0
 ## Seconds of BULWARK shield left (no damage while above 0).
 var _shield_left: float = 0.0
 var _shield_time: float = 0.0
@@ -70,6 +74,7 @@ func take_damage(amount: int) -> void:
 		return
 	health = maxi(health - amount, 0)
 	health_changed.emit(health, _run_stats.wall_max_health)
+	struck.emit()
 	if health == 0:
 		wall_destroyed.emit()
 
@@ -99,6 +104,7 @@ func _process(delta: float) -> void:
 		_shield_left = maxf(_shield_left - delta, 0.0)
 		_shield_time += delta
 		queue_redraw()
+	_tick_tree_regen(delta)
 	if _run_stats == null or health <= 0 or _run_stats.wall_regen_amount <= 0 \
 			or _run_stats.wall_regen_interval <= 0.0:
 		_regen_elapsed = 0.0
@@ -109,6 +115,18 @@ func _process(delta: float) -> void:
 	_regen_elapsed -= _run_stats.wall_regen_interval
 	if health < _run_stats.wall_max_health:
 		heal(_run_stats.wall_regen_amount)
+
+
+## Constellation regen: RunStats.wall_regen_fraction × max HP per second, in whole points.
+func _tick_tree_regen(delta: float) -> void:
+	if _run_stats == null or health <= 0 or _run_stats.wall_regen_fraction <= 0.0 			or health >= _run_stats.wall_max_health:
+		_tree_regen = 0.0
+		return
+	_tree_regen += _run_stats.wall_regen_fraction * _run_stats.wall_max_health * delta
+	if _tree_regen >= 1.0:
+		var whole: int = floori(_tree_regen)
+		_tree_regen -= whole
+		heal(whole)
 
 
 func _draw() -> void:

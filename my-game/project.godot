@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/version="3.2.0"
+config/version="4.0.0"
 
 config/name="my-game"
 run/main_scene="res://src/game/app.tscn"

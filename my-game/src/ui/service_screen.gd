@@ -58,7 +58,7 @@ const OUTLINE := Color(0.1, 0.11, 0.17)
 const DIM_COLOR := Color(0.05, 0.06, 0.1, 0.95)
 
 var _config: GameConfig
-var _tree: TechTree
+var _tree: Constellation
 var _loadout: SubWeaponLoadout
 var _weapons: Array[SubWeaponData] = []
 var _roster: HeroRoster
@@ -115,7 +115,7 @@ func _ready() -> void:
 
 ## Injects the config, the run's tech tree (TP) and sub-weapon loadout, and the
 ## sub-weapons the armory tab offers.
-func setup(config: GameConfig, tree: TechTree, loadout: SubWeaponLoadout,
+func setup(config: GameConfig, tree: Constellation, loadout: SubWeaponLoadout,
 		weapons: Array[SubWeaponData]) -> void:
 	_config = config
 	_tree = tree

@@ -18,6 +18,8 @@ var level: int = 1
 var _config: GameConfig
 var _enemies: Node
 var _cooldown_left: float = 0.0
+## Constellation attack-speed factor (RunStats.sub_rate_scale; Main sets it).
+var rate_scale: float = 1.0
 var _fire_pose_left: float = 0.0
 ## Facing (radians, 0 = right). Starts pointing up at the field.
 var _angle: float = -PI * 0.5
@@ -67,7 +69,7 @@ func _process(delta: float) -> void:
 		_angle = rotate_toward(_angle, wanted, deg_to_rad(_config.sub_weapon_turn_speed) * delta)
 		if _cooldown_left <= 0.0 and absf(angle_difference(_angle, wanted)) \
 				<= deg_to_rad(_config.sub_weapon_aim_tolerance_degrees):
-			_cooldown_left = data.interval_at(level)
+			_cooldown_left = data.interval_at(level) / maxf(rate_scale, 0.1)
 			_fire_pose_left = _config.sub_weapon_fire_pose_time
 			attacked.emit(self, target, Vector2.from_angle(wanted))
 	queue_redraw()

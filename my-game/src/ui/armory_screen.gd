@@ -11,13 +11,17 @@ extends Control
 ## story-027-hero-energy (design/combat-v4.md §1: a hero not alive can always be hired
 ## again); design/combat-v4.md §5: pages 무기고 / 영웅 / 상점, the 영웅 page lists every
 ## hero with portrait, energy bar and "고용 <price>" or its energy.
+## design/combat-v5-constellation.md §1: START opens the main-weapon pick (four cards;
+## a locked one shows its price and buys it on tap), then 출발 starts the run.
 
 ## A row, unlock tile or hero card was tapped (the App buys it when affordable).
 signal buy_requested(item: ArmoryItemData)
 ## A skill tile was tapped (the App picks or drops it).
 signal skill_toggled(skill: ActiveSkillData)
-## START was tapped with a complete loadout.
+## 출발 was tapped on the weapon pick with a complete loadout.
 signal start_requested
+## A main weapon card was tapped (unlocked: the App picks it; locked: buy_requested instead).
+signal main_selected(main: MainWeaponData)
 ## A shop item's buy button was tapped (the App buys it when allowed; story-029-shop-items).
 signal item_buy_requested(item: ItemData)
 
@@ -58,6 +62,11 @@ const HERO_BAR_BACK := Color8(26, 28, 44)
 const HERO_BAR_FILL := Color8(130, 190, 80)
 const HERO_BAR_LOW := Color8(240, 124, 44)
 const HERO_BAR_LOW_SHARE := 0.35
+## Weapon pick: card size and gap (2 x 2 grid), top of the grid.
+const MAIN_CARD_SIZE := Vector2(330.0, 330.0)
+const MAIN_CARD_GAP := 20.0
+const MAIN_GRID_TOP := 230.0
+const MAIN_DIM := Color(0.04, 0.04, 0.07, 0.96)
 
 var _meta: MetaProgress
 ## Pages: the armory sections, the heroes or the shop (design/combat-v4.md §3, §5).
@@ -67,6 +76,13 @@ var _shop := Control.new()
 var _heroes := Control.new()
 var _hero_tab_label: Label
 var _tab_label: Label
+## Weapon pick overlay (rebuilt on refresh while open).
+var _pick := Control.new()
+## "빌드 보기": paste a build code and see that constellation (view only).
+var _viewer := Control.new()
+var _viewer_map := ConstellationMap.new()
+var _viewer_input := LineEdit.new()
+var _viewer_info: Label
 
 @onready var _gold_label: Label = $GoldLabel
 @onready var _upgrades: Control = $Upgrades
@@ -96,6 +112,10 @@ func _ready() -> void:
 		HORIZONTAL_ALIGNMENT_CENTER)
 	hero_tab.pressed.connect(_on_tab_pressed.bind(Page.HEROES))
 	_apply_tab()
+	_pick.size = Vector2(720.0, 1280.0)
+	_pick.visible = false
+	add_child(_pick)
+	_build_viewer()
 	if _meta != null:
 		refresh()
 
@@ -110,7 +130,7 @@ func setup(meta: MetaProgress) -> void:
 ## Redraws gold, rows, tiles and START from the progress.
 func refresh() -> void:
 	_gold_label.text = str(_meta.total_gold)
-	for container: Control in [_upgrades, _unlocks, _skills, _shop, _heroes]:
+	for container: Control in [_upgrades, _unlocks, _skills, _shop, _heroes, _pick]:
 		for child: Node in container.get_children():
 			container.remove_child(child)
 			child.queue_free()
@@ -120,6 +140,8 @@ func refresh() -> void:
 	for item: ArmoryItemData in _meta.get_items():
 		if item.is_hire():
 			hires.append(item)
+		elif item.is_unlock() and _is_main_unlock(item):
+			continue
 		elif item.is_unlock():
 			_add_unlock_tile(item, unlock_index)
 			unlock_index += 1
@@ -138,6 +160,161 @@ func refresh() -> void:
 	var ready_to_start: bool = _meta.is_loadout_ready()
 	_start_button.disabled = not ready_to_start
 	_start_button.modulate.a = 1.0 if ready_to_start else DIM_ALPHA
+	if _pick.visible:
+		_build_pick()
+
+
+## True when [param item] unlocks a main weapon (shown on the weapon pick, not the tiles).
+func _is_main_unlock(item: ArmoryItemData) -> bool:
+	for main: MainWeaponData in _meta.get_mains():
+		if main.id == item.unlock_id:
+			return true
+	return false
+
+
+## Opens (or closes) the weapon pick over the armory.
+func show_main_pick(shown: bool) -> void:
+	_pick.visible = shown
+	refresh()
+
+
+## The weapon pick: title, four weapon cards, 출발 and 뒤로.
+func _build_pick() -> void:
+	var dim := ColorRect.new()
+	dim.color = MAIN_DIM
+	dim.size = _pick.size
+	_pick.add_child(dim)
+	_add_label(_pick, tr("무기 선택"), Rect2(0.0, 40.0, 720.0, 90.0), 64, YELLOW, HORIZONTAL_ALIGNMENT_CENTER)
+	_add_texture(_pick, COIN_TEXTURE, Rect2(272.0, 146.0, 40.0, 40.0))
+	_add_label(_pick, str(_meta.total_gold), Rect2(322.0, 136.0, 200.0, 60.0), 44, YELLOW)
+	var mains: Array[MainWeaponData] = _meta.get_mains()
+	for i: int in mains.size():
+		_add_main_card(mains[i], i)
+	var start: Button = _add_tile(_pick, Rect2(200.0, 1000.0, 320.0, 110.0))
+	_add_label(start, tr("출발"), Rect2(Vector2.ZERO, start.size), 56, YELLOW, HORIZONTAL_ALIGNMENT_CENTER)
+	start.pressed.connect(_on_go_pressed)
+	var back: Button = _add_tile(_pick, Rect2(260.0, 1140.0, 200.0, 80.0))
+	_add_label(back, tr("뒤로"), Rect2(Vector2.ZERO, back.size), 36, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	back.pressed.connect(show_main_pick.bind(false))
+	var view: Button = _add_tile(_pick, Rect2(20.0, 1140.0, 220.0, 80.0))
+	_add_label(view, tr("빌드 보기"), Rect2(Vector2.ZERO, view.size), 30, YELLOW, HORIZONTAL_ALIGNMENT_CENTER)
+	view.pressed.connect(_show_viewer.bind(true))
+
+
+## Builds the "빌드 보기" overlay once: code field, paste button, the map and an info line.
+func _build_viewer() -> void:
+	_viewer.size = Vector2(720.0, 1280.0)
+	_viewer.visible = false
+	add_child(_viewer)
+	var dim := ColorRect.new()
+	dim.color = Color(0.1, 0.11, 0.17, 1.0)
+	dim.size = _viewer.size
+	_viewer.add_child(dim)
+	_add_label(_viewer, tr("빌드 보기"), Rect2(0.0, 30.0, 720.0, 80.0), 56, YELLOW, HORIZONTAL_ALIGNMENT_CENTER)
+	_viewer_input.position = Vector2(20.0, 124.0)
+	_viewer_input.size = Vector2(470.0, 72.0)
+	_viewer_input.placeholder_text = tr("빌드 코드를 붙여 넣으세요")
+	_viewer_input.add_theme_font_size_override(&"font_size", 26)
+	_viewer_input.text_changed.connect(_on_viewer_code_changed)
+	_viewer.add_child(_viewer_input)
+	var paste: Button = _add_tile(_viewer, Rect2(500.0, 124.0, 200.0, 72.0))
+	_add_label(paste, tr("붙여넣기"), Rect2(Vector2.ZERO, paste.size), 28, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	paste.pressed.connect(_on_viewer_paste_pressed)
+	_viewer_map.position = Vector2(20.0, 214.0)
+	_viewer_map.size = Vector2(680.0, 760.0)
+	_viewer_map.node_tapped.connect(_on_viewer_node_tapped)
+	_viewer.add_child(_viewer_map)
+	_viewer_info = _add_label(_viewer, "", Rect2(20.0, 984.0, 680.0, 140.0), 24, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	_viewer_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var close: Button = _add_tile(_viewer, Rect2(260.0, 1140.0, 200.0, 80.0))
+	_add_label(close, tr("닫기"), Rect2(Vector2.ZERO, close.size), 36, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	close.pressed.connect(_show_viewer.bind(false))
+
+
+## Opens or closes the build viewer.
+func _show_viewer(shown: bool) -> void:
+	_viewer.visible = shown
+	if shown and _meta != null and _meta.get_constellation() != null:
+		_viewer_map.set_nodes(_meta.get_constellation().nodes)
+		_viewer_map.fit()
+		_on_viewer_code_changed(_viewer_input.text)
+
+
+func _on_viewer_paste_pressed() -> void:
+	_viewer_input.text = DisplayServer.clipboard_get().strip_edges()
+	_on_viewer_code_changed(_viewer_input.text)
+
+
+## Decodes the typed code and lights its stars (a wrong code shows nothing lit).
+func _on_viewer_code_changed(code: String) -> void:
+	var owned: Dictionary[StringName, bool] = {}
+	if _meta == null or _meta.get_constellation() == null:
+		return
+	var nodes: Array[ConstellationNodeData] = _meta.get_constellation().nodes
+	var decoded: Dictionary = Constellation.decode(nodes, code)
+	if decoded.is_empty():
+		_viewer_info.text = tr("빌드 코드를 붙여 넣으면 그 성좌가 보여요") if code.strip_edges().is_empty() 			else tr("알 수 없는 코드예요")
+	else:
+		var keystones := PackedStringArray()
+		for id: StringName in decoded["owned"]:
+			owned[id] = true
+		for node: ConstellationNodeData in nodes:
+			if owned.has(node.id) and node.kind == ConstellationNodeData.Kind.KEYSTONE:
+				keystones.append(node.display_name)
+		var mains: Array[MainWeaponData] = _meta.get_mains()
+		var index: int = decoded["main"]
+		var main_name: String = mains[index].display_name if index < mains.size() else "?"
+		_viewer_info.text = "%s · 별 %d개 · 키스톤: %s" % [main_name, owned.size() - 1,
+			", ".join(keystones) if not keystones.is_empty() else "없음"]
+	_viewer_map.owned_ids = owned
+	_viewer_map.selected_id = &""
+	_viewer_map.queue_redraw()
+
+
+func _on_viewer_node_tapped(node: ConstellationNodeData) -> void:
+	_viewer_map.selected_id = node.id
+	_viewer_map.queue_redraw()
+	_viewer_info.text = "%s — %s" % [node.display_name, node.description]
+
+
+## One weapon card: barrel, name, play style, strong / weak points; the picked one has a
+## gold frame, a locked one a lock badge and its price.
+func _add_main_card(main: MainWeaponData, index: int) -> void:
+	var cell := Vector2(index % 2, index / 2)
+	var origin := Vector2(20.0, MAIN_GRID_TOP) + cell * (MAIN_CARD_SIZE + Vector2(MAIN_CARD_GAP, MAIN_CARD_GAP))
+	var picked: bool = _meta.selected_main() == main
+	var item: ArmoryItemData = _meta.main_unlock_item(main)
+	var unlocked: bool = _meta.is_unlocked(main.id)
+	if picked:
+		var frame := ColorRect.new()
+		frame.color = SELECT_COLOR
+		frame.position = origin - Vector2(SELECT_FRAME, SELECT_FRAME)
+		frame.size = MAIN_CARD_SIZE + Vector2(SELECT_FRAME, SELECT_FRAME) * 2.0
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_pick.add_child(frame)
+	var card: Button = _add_tile(_pick, Rect2(origin, MAIN_CARD_SIZE))
+	_add_texture(card, main.barrel, Rect2((MAIN_CARD_SIZE.x - 48.0) * 0.5, 16.0, 48.0, 132.0))
+	_add_label(card, tr(main.display_name), Rect2(0.0, 152.0, MAIN_CARD_SIZE.x, 48.0), 40,
+		YELLOW if picked else WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	_add_label(card, tr(main.description), Rect2(10.0, 198.0, MAIN_CARD_SIZE.x - 20.0, 34.0), 20, WHITE,
+		HORIZONTAL_ALIGNMENT_CENTER, true)
+	_add_label(card, tr(main.traits), Rect2(10.0, 232.0, MAIN_CARD_SIZE.x - 20.0, 52.0), 17, GREY,
+		HORIZONTAL_ALIGNMENT_CENTER, true)
+	if unlocked:
+		if picked:
+			_add_texture(card, CHECK_TEXTURE, Rect2(MAIN_CARD_SIZE.x - BADGE_SIZE - 12.0, 10.0, BADGE_SIZE, BADGE_SIZE))
+		card.pressed.connect(main_selected.emit.bind(main))
+	elif item != null:
+		_add_texture(card, LOCK_TEXTURE, Rect2(MAIN_CARD_SIZE.x - BADGE_SIZE - 12.0, 10.0, BADGE_SIZE, BADGE_SIZE))
+		_add_price(card, _meta.next_cost(item), Rect2(MAIN_CARD_SIZE.x * 0.5 - 60.0, 284.0, 32.0, 32.0), 28)
+		card.disabled = not _meta.can_buy(item)
+		card.modulate.a = 1.0 if _meta.can_buy(item) else DIM_ALPHA + 0.2
+		card.pressed.connect(buy_requested.emit.bind(item))
+
+
+func _on_go_pressed() -> void:
+	if _meta != null and _meta.is_loadout_ready():
+		start_requested.emit()
 
 
 func _add_upgrade_row(item: ArmoryItemData, index: int) -> void:
@@ -319,8 +496,11 @@ func _add_texture(parent: Control, texture: Texture2D, rect: Rect2) -> TextureRe
 
 
 func _add_label(parent: Control, text: String, rect: Rect2, font_size: int, color: Color,
-		align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+		align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, wrap: bool = false) -> Label:
 	var label := Label.new()
+	if wrap:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.clip_text = true
 	label.text = text
 	label.position = rect.position
 	label.size = rect.size
@@ -337,4 +517,4 @@ func _add_label(parent: Control, text: String, rect: Rect2, font_size: int, colo
 
 func _on_start_pressed() -> void:
 	if _meta != null and _meta.is_loadout_ready():
-		start_requested.emit()
+		show_main_pick(true)

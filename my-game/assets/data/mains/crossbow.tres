@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="MainWeaponData" format=3]
+
+[ext_resource type="Script" path="res://src/cannon/main_weapon_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/crossbow_barrel.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bolt.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"crossbow"
+display_name = "쇠뇌"
+description = "빠르게 꿰뚫는 화살, 반사 없음"
+traits = "연사, 일렬의 적에 강함 / 한 발 피해가 낮음"
+kind = 1
+barrel = ExtResource("2")
+projectile = ExtResource("3")
+damage_scale = 0.55
+cooldown_scale = 0.6
+radius_scale = 0.7
+speed_scale = 1.35
+bounces = 0
+pierce = 2
+charge_count = 5
+charge_spread_degrees = 9.0
+charge_damage_scale = 1.5
+charge_radius_scale = 1.0

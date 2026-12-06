@@ -50,10 +50,6 @@ extends Resource
 @export var hold_fire_cooldown_scale: float = 1.2
 ## Seconds of holding a valid aim that fill the charge ring.
 @export var charge_time: float = 1.5
-## Damage factor of the charged shot (released on a full ring).
-@export var charge_damage_scale: float = 3.0
-## Radius factor of the charged ball.
-@export var charge_radius_scale: float = 1.6
 ## Charge ring radius around the cannon pivot (px).
 @export var charge_ring_radius: float = 46.0
 ## How far the barrel kicks back on a shot (art pixels) and how long it takes to return (s).
@@ -198,6 +194,9 @@ extends Resource
 ## (design/combat-v2.md §7, story-016-gold-armory). Sub-weapons, actives and passives
 ## that no UNLOCK item names are unlocked from the start.
 @export var armory_items: Array[ArmoryItemData] = []
+## Main weapons the player picks from at run start, the free default first
+## (design/combat-v5-constellation.md §1). Locked ones have an UNLOCK item in armory_items.
+@export var main_weapons: Array[MainWeaponData] = []
 ## Seconds a kill's coin takes to fly from the monster to the HUD gold counter.
 @export var coin_fly_time: float = 0.5
 
@@ -240,14 +239,21 @@ extends Resource
 @export var flame_particle_start_spread: float = 0.5
 
 @export_group("Tech")
-## Nodes of the in-run cannon tech tree (design/combat-v2.md §4, story-012-cannon-tech-tree).
-@export var tech_nodes: Array[TechNodeData] = []
+## The in-run constellation tree (design/combat-v5-constellation.md §2).
+@export var constellation: ConstellationData
+## Frost Barrage: frost crossbow damage factor on slowed enemies.
+@export var frost_barrage_shatter: float = 1.5
+## Lightning Rod: seconds between a marked enemy's tesla arcs.
+@export var lightning_rod_interval: float = 1.0
+## Bulwark: px above the wall line its strike-back reaches, and its damage (× main damage).
+@export var bulwark_reach: float = 220.0
+@export var bulwark_damage_scale: float = 2.0
 ## Tech points for clearing a regular wave.
-@export var tech_points_per_wave: int = 1
+@export var tech_points_per_wave: int = 2
 ## Tech points for clearing a boss wave (instead of tech_points_per_wave).
-@export var tech_points_per_boss_wave: int = 2
-## Endless ranks (design/combat-v3.md §1, story-018-endless-tech): a maxed node keeps
-## taking ranks; each rank raises its EndlessStat by this fraction (0.03 = +3 %).
+@export var tech_points_per_boss_wave: int = 3
+## Sub-weapon endless ranks (design/combat-v3.md §1): a maxed sub-weapon keeps taking
+## ranks; each rank raises its damage by this fraction (0.03 = +3 %).
 @export var tech_endless_rank_bonus: float = 0.03
 ## Endless rank cost = min(base + floor(rank / step), max) TP, rank = ranks already bought.
 @export var tech_endless_cost_base: int = 1
@@ -260,7 +266,7 @@ extends Resource
 @export var kill_gold_scale: float = 1.0
 ## Gold given per TP exchanged on the TECH / service screen (added to the run's gold, banked at the end).
 @export var tp_gold_rate: int = 15
-## Seconds the TECH screen ignores taps after it opens.
+## Seconds the tree screen ignores taps after it opens.
 @export var tech_input_delay: float = 0.4
 ## Seconds a monster keeps burning after it leaves an Inferno fire patch (refreshed while inside).
 @export var fire_patch_burn_linger: float = 0.5

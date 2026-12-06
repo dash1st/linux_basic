@@ -23,6 +23,7 @@ const KEY_GUIDE_SEEN := "guide_seen"
 const KEY_BEST_STAGE := "best_stage"
 const KEY_HERO_ENERGY := "hero_energy"
 const KEY_ITEMS := "items"
+const KEY_MAIN_WEAPON := "main_weapon"
 
 ## Best score of any finished run.
 var best_score: int = 0
@@ -44,6 +45,8 @@ var best_stage: int = 0
 var hero_energy: Dictionary[StringName, float] = {}
 ## Owned shop items: item id -> count (story-029-shop-items; absent in older saves = none).
 var items: Dictionary[StringName, int] = {}
+## Main weapon picked for the next run (design/combat-v5-constellation.md §1; empty = the default).
+var main_weapon: StringName = &""
 
 var _path: String
 
@@ -77,6 +80,7 @@ func load_from_disk() -> bool:
 	best_stage = 0
 	hero_energy = {}
 	items = {}
+	main_weapon = &""
 	if not FileAccess.file_exists(_path):
 		return false
 	var text: String = FileAccess.get_file_as_string(_path)
@@ -116,6 +120,9 @@ func load_from_disk() -> bool:
 		for key: Variant in item_values:
 			if key is String:
 				items[StringName(key)] = _to_count(item_values[key])
+	var stored_main: Variant = values.get(KEY_MAIN_WEAPON, "")
+	if stored_main is String:
+		main_weapon = StringName(stored_main)
 	return true
 
 
@@ -146,6 +153,7 @@ func save_to_disk() -> bool:
 		KEY_BEST_STAGE: best_stage,
 		KEY_HERO_ENERGY: energy,
 		KEY_ITEMS: owned,
+		KEY_MAIN_WEAPON: String(main_weapon),
 	}))
 	file.close()
 	return true
