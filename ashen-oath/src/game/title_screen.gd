@@ -34,6 +34,8 @@ var _forge: ForgeScreen
 var _forge_btn: Button
 var _codex: CodexScreen
 var _codex_btn: Button
+var _lobby: LobbyScreen
+var _coop_btn: Button
 
 
 func _ready() -> void:
@@ -95,12 +97,38 @@ func _ready() -> void:
 	_codex_btn.pressed.connect(open_codex)
 	add_child(_codex_btn)
 	UiKit.place(_codex_btn, Vector2(0, 1), Vector2(6, -26), Vector2(84, 20))
+
+	_coop_btn = Button.new()
+	_coop_btn.focus_mode = Control.FOCUS_NONE
+	UiKit.apply_font(_coop_btn, 10)
+	_coop_btn.add_theme_stylebox_override("normal", UiKit.panel_style(Color("8fe3ff")))
+	_coop_btn.add_theme_stylebox_override("hover", UiKit.panel_style(Color.WHITE))
+	_coop_btn.add_theme_stylebox_override("pressed", UiKit.panel_style(Color.WHITE))
+	_coop_btn.add_theme_color_override("font_color", Color("8fe3ff"))
+	_coop_btn.text = "함께하기" if UiKit.is_touch() else "함께하기 (M)"
+	_coop_btn.pressed.connect(open_lobby)
+	add_child(_coop_btn)
+	UiKit.place(_coop_btn, Vector2(0, 1), Vector2(96, -26), Vector2(70, 20))
 	_select(selected)
 
 
 func _update_forge_btn() -> void:
 	var key := "" if UiKit.is_touch() else " (U)"
 	_forge_btn.text = "맹세의 화로%s · 잿불 %d" % [key, Meta.embers()]
+
+
+## 함께하기: 고른 직업으로 대기실 (잠긴 직업이면 열 수 없음)
+func open_lobby() -> void:
+	if _lobby != null or _codex != null or _forge != null or _started:
+		return
+	var id: String = HERO_ORDER[selected]
+	if not Meta.hero_unlocked(id):
+		_hint.text = "잠긴 직업으로는 함께할 수 없다"
+		return
+	GameState.hero_id = id
+	_lobby = LobbyScreen.new()
+	add_child(_lobby)
+	_lobby.closed.connect(func(): _lobby = null)
 
 
 func open_codex() -> void:
@@ -223,7 +251,7 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _started or _forge != null or _codex != null:
+	if _started or _forge != null or _codex != null or _lobby != null:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).physical_keycode
@@ -240,6 +268,8 @@ func _input(event: InputEvent) -> void:
 				open_forge()
 			KEY_B:
 				open_codex()
+			KEY_M:
+				open_lobby()
 	elif event is InputEventJoypadButton and event.pressed:
 		_start(selected)
 	elif event is InputEventJoypadMotion and (event as InputEventJoypadMotion).axis == JOY_AXIS_LEFT_X:

@@ -75,6 +75,9 @@ var miniboss: Boss
 var _mini_spawned := false
 var _ring_pending := 0
 var tutorial: Tutorial
+## 2인 협동 (Net.inst.active): 다른 사람 캐릭터, 상태 보내기 타이머
+var remotes := {}
+var _send_t := 0.0
 ## 도감에 더할 것 (판 끝·층 이동 때 저장)
 var codex_pending := {}
 var _ambient: CanvasModulate
@@ -229,6 +232,8 @@ func _ready() -> void:
 
 	if player.hero.start_weapon != "":
 		loadout.add_weapon(player.hero.start_weapon)
+	if Net.inst.active:
+		_setup_coop()
 	for i in Meta.level("gift"):
 		_bonus_title = "맹세의 선물"
 		grant_bonus_card.call_deferred()
@@ -246,6 +251,12 @@ func _notification(what: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if Net.inst.active:
+		_send_t -= delta
+		if _send_t <= 0.0:
+			_send_t = 1.0 / 20.0  # 초당 20번
+			Net.inst.send_state({"p": player.global_position, "f": player.facing, "m": player.velocity.length() > 5.0,
+				"r": player.is_rolling(), "hp": player.hp, "mhp": player.max_hp()})
 	if player.dead or won:
 		return
 	elapsed += delta
@@ -266,9 +277,50 @@ func _physics_process(delta: float) -> void:
 			player.roll_passed[e.get_instance_id()] = true
 
 
+## 2인 협동 시작: 1단계는 함께 돌아다니기만 (적은 2단계에서 맞춘다)
+func _setup_coop() -> void:
+	spawner.enabled = false
+	var ids: Array = Net.inst.players.keys()
+	ids.sort()
+	var my_index := ids.find(Net.inst.my_id())
+	player.global_position = dungeon.center() + Vector2(-16 + 32 * my_index, 0)
+	for id in Net.inst.others():
+		var info: Dictionary = Net.inst.players[id]
+		var rp := RemotePlayer.new()
+		rp.name = "Remote%d" % id
+		rp.setup(id, Registry.hero(info.get("hero", "knight")), "P%d" % (ids.find(id) + 1))
+		rp.position = dungeon.center() + Vector2(-16 + 32 * ids.find(id), 0)
+		actors.add_child(rp)
+		remotes[id] = rp
+	Net.inst.state_received.connect(_on_remote_state)
+	Net.inst.peer_left.connect(_on_peer_left)
+	Net.inst.status_changed.connect(_on_net_status)
+	screen_fx.cutin("함께하기", Color("8fe3ff"), 0.6)
+
+
+func _on_remote_state(id: int, data: Dictionary) -> void:
+	if remotes.has(id):
+		(remotes[id] as RemotePlayer).apply(data)
+
+
+func _on_peer_left(id: int) -> void:
+	if remotes.has(id):
+		remotes[id].queue_free()
+		remotes.erase(id)
+		Fx.text(fx_layer, player.body_center() - Vector2(0, 24), "친구가 나갔다", Color("ffb36b"))
+
+
+func _on_net_status(s: String) -> void:
+	if s == "closed" or s == "failed":
+		Fx.text(fx_layer, player.body_center() - Vector2(0, 24), "연결이 끊겼다", Color("ff6b6b"))
+
+
 ## 화면 밖 화살표로 가리킬 것: 보스, 리치 성물함, 계단
 func _marker_targets() -> Array:
 	var out := []
+	for rp in remotes.values():
+		if is_instance_valid(rp):
+			out.append([rp.global_position - Vector2(0, 8), rp.hero.color])
 	if is_instance_valid(boss) and not boss.dead and not boss.untargetable:
 		out.append([boss.body_center(), Color("e05aff")])
 		if boss is Lich:
@@ -674,5 +726,10 @@ func _revive() -> void:
 
 
 func _restart() -> void:
+	if Net.inst.active:  # 협동 판은 다시 하려면 대기실부터
+		Net.inst.leave()
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://src/game/title.tscn")
+		return
 	get_tree().paused = false
 	get_tree().reload_current_scene()

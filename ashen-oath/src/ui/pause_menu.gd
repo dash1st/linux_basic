@@ -23,7 +23,9 @@ func is_open() -> bool:
 func open() -> void:
 	if visible or get_tree().paused:
 		return
-	get_tree().paused = true
+	# 협동 중엔 세상을 멈추지 않는다 (상대 화면과 어긋나므로) — 메뉴만 띄운다
+	if not Net.inst.active:
+		get_tree().paused = true
 	_build()
 	visible = true
 
@@ -35,7 +37,8 @@ func close() -> void:
 	if _root:
 		_root.queue_free()
 		_root = null
-	get_tree().paused = false
+	if not Net.inst.active:
+		get_tree().paused = false
 
 
 func _process(_delta: float) -> void:
@@ -95,5 +98,6 @@ func _update_texts() -> void:
 
 
 func _to_title() -> void:
+	Net.inst.leave()
 	get_tree().paused = false
 	get_tree().change_scene_to_file(TITLE_SCENE)

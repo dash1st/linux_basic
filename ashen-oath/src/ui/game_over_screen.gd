@@ -111,6 +111,7 @@ func close() -> void:
 
 
 func _to_title() -> void:
+	Net.inst.leave()
 	get_tree().paused = false
 	get_tree().change_scene_to_file(TITLE_SCENE)
 

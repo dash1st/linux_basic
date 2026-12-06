@@ -37,6 +37,19 @@ Get-CimInstance Win32_Process -Filter "Name like 'python%'" |
   Where-Object { $_.CommandLine -match "http\.server\s+8060" } |
   ForEach-Object { Stop-Process -Id $_.ProcessId -Force; Write-Output "기존 서버 종료: $($_.ProcessId)" }
 
+# 잿빛 던전 2인 협동 중계 서버 (웹소켓 8061, 창 없는 Godot). 이미 떠 있으면 끄고 다시
+Get-CimInstance Win32_Process -Filter "Name like 'Godot%'" |
+  Where-Object { $_.CommandLine -match "relay\.gd" } |
+  ForEach-Object { Stop-Process -Id $_.ProcessId -Force; Write-Output "기존 중계 서버 종료: $($_.ProcessId)" }
+$godot = $env:GODOT
+if (-not $godot) { $godot = (Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Recurse -Filter "Godot_v4*_console.exe" -ErrorAction SilentlyContinue | Select-Object -First 1).FullName }
+if ($godot) {
+  Start-Process -FilePath $godot -ArgumentList "--headless", "--path", "`"$reposhen-oath`"", "-s", "res://tools/net/relay.gd", "--", "8061" -WindowStyle Hidden
+  Write-Output "중계 서버: ws://localhost:8061 (함께하기)"
+} else {
+  Write-Output "Godot를 찾지 못해 중계 서버는 띄우지 않음 (GODOT 환경 변수로 경로 지정)"
+}
+
 $py = (Get-Command python3 -ErrorAction SilentlyContinue).Source
 if (-not $py) { $py = (Get-Command python).Source }
 Start-Process -FilePath $py -ArgumentList "-m", "http.server", "8060", "--bind", "0.0.0.0", "--directory", "`"$arcade`"" -WindowStyle Hidden

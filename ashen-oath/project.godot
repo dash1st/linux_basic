@@ -12,6 +12,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 
 InputSetup="*res://src/config/input_setup.gd"
 PlatformSetup="*res://src/config/platform_setup.gd"
+NetLink="*res://src/net/net.gd"
 
 [display]
 
