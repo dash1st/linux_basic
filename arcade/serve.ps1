@@ -44,7 +44,7 @@ Get-CimInstance Win32_Process -Filter "Name like 'Godot%'" |
 $godot = $env:GODOT
 if (-not $godot) { $godot = (Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Recurse -Filter "Godot_v4*_console.exe" -ErrorAction SilentlyContinue | Select-Object -First 1).FullName }
 if ($godot) {
-  Start-Process -FilePath $godot -ArgumentList "--headless", "--path", "`"$reposhen-oath`"", "-s", "res://tools/net/relay.gd", "--", "8061" -WindowStyle Hidden
+  Start-Process -FilePath $godot -ArgumentList "--headless", "--path", "`"$repo\ashen-oath`"", "-s", "res://tools/net/relay.gd", "--", "8061" -WindowStyle Hidden
   Write-Output "중계 서버: ws://localhost:8061 (함께하기)"
 } else {
   Write-Output "Godot를 찾지 못해 중계 서버는 띄우지 않음 (GODOT 환경 변수로 경로 지정)"

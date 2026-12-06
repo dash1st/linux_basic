@@ -56,6 +56,7 @@ func _run() -> void:
 	await physics_frame
 	_check(main.remotes.size() == 1 and not main.spawner.enabled, "상대 캐릭터 1명, 적 없음 (1단계)")
 	var rp: RemotePlayer = main.remotes.values()[0]
+	_check(rp.target.distance_to(main.dungeon.center()) < 40.0, "상대 캐릭터가 시작 자리에 (상태 받기 전에도)")
 	_check(rp.hero.id == ("elementalist" if role == "a" else "knight"), "상대 직업: " + rp.hero.display_name)
 	var other_start := rp.target
 	# 내 캐릭터 움직이기

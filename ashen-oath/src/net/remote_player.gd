@@ -45,6 +45,10 @@ func setup(id: int, hero_def: HeroDef, label: String) -> void:
 	_label.size = Vector2(40, 10)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_label)
+
+
+func _ready() -> void:
+	# 자리를 정한 뒤(add_child 전 position 지정) 그 자리를 목표로 — 상태를 받기 전엔 (0,0)으로 끌려가던 버그
 	target = position
 
 

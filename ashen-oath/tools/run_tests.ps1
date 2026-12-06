@@ -21,6 +21,21 @@ foreach ($t in $tests) {
 # 자동으로 오래 플레이하며 멈춤·오류 찾기 (게임 300초)
 if (-not (Test-One "stress_test" @("--fixed-fps", "60", "--", "knight", "300", "3"))) { $failed++ }
 if (-not (Test-One "mobile_test" @("--", "--touch"))) { $failed++ }
+# 2인 협동: 중계 서버(8071) + 손님 둘을 함께 돌린다
+$relay = Start-Process -FilePath $godot -ArgumentList "--headless", "--path", ".", "-s", "res://tools/net/relay.gd", "--", "8071" -PassThru -WindowStyle Hidden
+Start-Sleep -Seconds 3
+$a = Start-Job -ScriptBlock { param($g, $d) Set-Location $d; & $g --headless --path . -s "res://tools/scripts/coop_test.gd" -- a 8071 2>&1 | Out-String } -ArgumentList $godot, (Get-Location).Path
+Start-Sleep -Milliseconds 300
+$outB = & $godot --headless --path . -s "res://tools/scripts/coop_test.gd" -- b 8071 2>&1 | Out-String
+$outA = Receive-Job -Job $a -Wait
+Stop-Process -Id $relay.Id -Force -ErrorAction SilentlyContinue
+foreach ($pair in @(@("coop_test (a)", $outA), @("coop_test (b)", $outB))) {
+    $line = ($pair[1] -split "`n" | Where-Object { $_ -match "RESULT" } | Select-Object -Last 1)
+    if (-not $line) { $line = "RESULT: 실행 실패" }
+    $errs = ([regex]::Matches($pair[1], "SCRIPT ERROR")).Count
+    Write-Host ("{0,-16} {1}{2}" -f $pair[0], "$line".Trim(), $(if ($errs -gt 0) { "  (스크립트 오류 $errs)" } else { "" }))
+    if ("$line" -notmatch "PASS" -or $errs -gt 0) { $failed++ }
+}
 if ($failed -gt 0) { Write-Output "실패 $failed 개"; exit 1 } else { Write-Output "모두 통과" }
 
 
