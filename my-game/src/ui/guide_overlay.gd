@@ -9,11 +9,11 @@ extends CanvasLayer
 ## The last card was closed or the guide was skipped.
 signal finished
 
-const PANEL_TEXTURE: Texture2D = preload("res://assets/sprites/panel.png")
-const CANNON_TEXTURE: Texture2D = preload("res://assets/sprites/cannon_barrel.png")
+const PANEL_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/panel.svg")
+const CANNON_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/cannon_barrel.svg")
 ## Example skill icons on the skill card.
-const SKILL_TEXTURES: Array[Texture2D] = [preload("res://assets/sprites/active_meteor.png"),
-	preload("res://assets/sprites/active_bulwark.png")]
+const SKILL_TEXTURES: Array[Texture2D] = [preload("res://assets/sprites/cartoon/active_meteor.svg"),
+	preload("res://assets/sprites/cartoon/active_bulwark.svg")]
 ## Screen pixels per art pixel of the wooden panels and icons.
 const PIXEL_SCALE := 4.0
 ## Palette colours (tools/sprites/make_sprites.py).
@@ -135,7 +135,7 @@ func _on_picture_draw() -> void:
 	var font: Font = ThemeDB.fallback_font if _title.get_theme_font(&"font") == null else _title.get_theme_font(&"font")
 	match _step:
 		0:
-			var barrel: Vector2 = CANNON_TEXTURE.get_size() * PIXEL_SCALE
+			var barrel: Vector2 = Art.size(CANNON_TEXTURE) * PIXEL_SCALE
 			_picture.draw_texture_rect(CANNON_TEXTURE, Rect2(center - barrel * 0.5 + Vector2(0.0, 30.0), barrel), false)
 			# Pull (down) and the shot (up), as dotted pixel lines.
 			for i: int in 6:

@@ -63,9 +63,9 @@ func _draw() -> void:
 			var pulse: float = 0.5 + 0.5 * sin(TAU * _time / _config.lodge_glow_period)
 			var glow: Color = _config.lodge_glow_color
 			glow.a *= lerpf(0.6, 1.0, pulse)
-			var base: float = maxf(feature.data.radius / pixel, texture.get_size().x * 0.5)
+			var base: float = maxf(feature.data.radius / pixel, Art.size(texture).x * 0.5)
 			draw_circle(art_center, roundf(base + 1.0 + _config.lodge_glow_pixels * pulse), glow)
-		draw_texture(texture, (feature.position / pixel).floor() - (texture.get_size() * 0.5).floor(), tint)
+		Art.draw_centered(self, texture, art_center, tint)
 
 
 ## Draw alpha of [param feature]: terrain_blink_alpha in the off half of each blink period.
@@ -85,7 +85,7 @@ func _draw_area(feature: Terrain, pixel: float, alpha: float) -> void:
 	for cell: Vector2i in feature.cells:
 		var corner := Vector2(cell) * step
 		if texture != null:
-			draw_texture_rect(texture, Rect2(corner, Vector2(step, step)), true, Color(1.0, 1.0, 1.0, alpha))
+			Art.draw_tiled(self, texture, Rect2(corner, Vector2(step, step)), Color(1.0, 1.0, 1.0, alpha))
 		for side: Vector2i in NEIGHBOURS:
 			if _field.area_at_cell(cell + side) == feature:
 				continue

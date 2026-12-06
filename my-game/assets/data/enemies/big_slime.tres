@@ -1,13 +1,14 @@
 [gd_resource type="Resource" script_class="EnemyData" format=3]
 
 [ext_resource type="Script" path="res://src/enemies/enemy_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/big_slime_0.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/big_slime_1.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/big_slime_0.svg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/big_slime_1.svg" id="3"]
 [ext_resource type="Resource" path="res://assets/data/enemies/small_slime.tres" id="4"]
 
 [resource]
 script = ExtResource("1")
 id = &"big_slime"
+traits = Array[int]([2])
 frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
 frame_time = 0.4
 first_wave = 6

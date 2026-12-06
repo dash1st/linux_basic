@@ -1,8 +1,8 @@
 [gd_resource type="Resource" script_class="HeroData" format=3]
 
 [ext_resource type="Script" path="res://src/heroes/hero_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/hero_mage_0.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/hero_mage_1.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/hero_mage_0.svg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/hero_mage_1.svg" id="3"]
 [ext_resource type="SpriteFrames" path="res://assets/vfx/hit_fire/hit_fire.frames.tres" id="4"]
 [ext_resource type="SpriteFrames" path="res://assets/vfx/frost_nova/frost_nova.frames.tres" id="5"]
 
@@ -10,6 +10,10 @@
 script = ExtResource("1")
 id = &"mage"
 display_name = "마법사"
+block_count = 0
+strong_vs = Array[int]([0])
+weak_vs = Array[int]([3])
+role = "마법사 · 갑옷을 녹이는 범위 공격"
 frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
 frame_time = 0.3
 attack = 2
@@ -30,9 +34,9 @@ attack_vfx_offset = Vector2(0, 8)
 skill_name = "서리 폭발"
 skill_description = "목표 주변을 얼리고 느리게 한다"
 skill_interval = 8.0
-skill_radius = 140.0
-skill_damage = 22.0
-skill_damage_per_level = 10.0
+skill_radius = 168.0
+skill_damage = 33.0
+skill_damage_per_level = 15.0
 skill_targets = 0
 skill_on_target = true
 skill_element = 1

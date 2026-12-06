@@ -1,1312 +1,2677 @@
-[gd_resource type="Resource" script_class="ConstellationData" load_steps=101 format=3]
+[gd_resource type="Resource" script_class="ConstellationData" load_steps=155 format=3]
 
 [ext_resource type="Script" path="res://src/tech/constellation_data.gd" id="data_script"]
 [ext_resource type="Script" path="res://src/tech/constellation_node_data.gd" id="node_script"]
 
-[sub_resource type="Resource" id="n_frost_ring"]
+[sub_resource type="Resource" id="n_cannon_start"]
 script = ExtResource("node_script")
-id = &"frost_ring"
-display_name = "냉기 조준"
-description = "치명타 확률 +3%"
-kind = 1
+id = &"cannon_start"
+display_name = "대포"
+description = "튕기는 포탄을 쏘는 대포의 시작 스킬"
+kind = 0
 region = 0
-position = Vector2(0.0, -170.0)
-links = Array[StringName]([&"frost_a", &"frost_crossbow_ring", &"flamethrower_ring"])
+position = Vector2(0.0, -260.0)
+links = Array[StringName]([])
+start_main = &"cannon"
 cost = 1
-effect = 12
-chance = 0.03
+tree_main = &"cannon"
+tier = 0
+max_rank = 1
+effect = 0
 
-[sub_resource type="Resource" id="n_frost_a"]
+[sub_resource type="Resource" id="n_cannon_blast"]
 script = ExtResource("node_script")
-id = &"frost_a"
-display_name = "화력"
-description = "주무기 피해 +5%"
-kind = 1
-region = 1
-position = Vector2(0.0, -300.0)
-links = Array[StringName]([&"frost_ring", &"frost_b", &"frost_c"])
-cost = 1
-effect = 1
-amount = 0.05
-
-[sub_resource type="Resource" id="n_frost_b"]
-script = ExtResource("node_script")
-id = &"frost_b"
-display_name = "원소 강화"
-description = "화상·둔화·폭발·연쇄 위력 +15%"
-kind = 1
-region = 1
-position = Vector2(-55.0, -390.0)
-links = Array[StringName]([&"frost_a", &"frost_d"])
-cost = 1
-effect = 16
-amount = 0.15
-
-[sub_resource type="Resource" id="n_frost_c"]
-script = ExtResource("node_script")
-id = &"frost_c"
-display_name = "장전"
-description = "주무기 재장전 -4%"
-kind = 1
-region = 1
-position = Vector2(55.0, -390.0)
-links = Array[StringName]([&"frost_a", &"frost_e"])
-cost = 1
-effect = 2
-amount = 0.04
-
-[sub_resource type="Resource" id="n_frost_d"]
-script = ExtResource("node_script")
-id = &"frost_d"
-display_name = "냉기탄"
-description = "주무기가 냉기 속성이 되고 맞은 적을 40% 둔화 (2초)"
-kind = 2
-region = 1
-position = Vector2(-55.0, -480.0)
-links = Array[StringName]([&"frost_b", &"frost_f", &"flamethrower_e"])
-cost = 1
-effect = 18
-element = 1
-amount = 0.0
-duration = 2.0
-threshold = 0.4
-
-[sub_resource type="Resource" id="n_frost_e"]
-script = ExtResource("node_script")
-id = &"frost_e"
-display_name = "빙결"
-description = "맞은 적을 10% 확률로 1초 얼림"
-kind = 1
-region = 1
-position = Vector2(55.0, -480.0)
-links = Array[StringName]([&"frost_c", &"frost_f", &"link_frost_barrage"])
-cost = 1
-effect = 23
-chance = 0.1
-duration = 1.0
-
-[sub_resource type="Resource" id="n_frost_f"]
-script = ExtResource("node_script")
-id = &"frost_f"
-display_name = "파쇄"
-description = "둔화·빙결된 적에게 피해 x1.3"
-kind = 1
-region = 1
-position = Vector2(0.0, -570.0)
-links = Array[StringName]([&"frost_d", &"frost_e", &"frost_g", &"start_mortar"])
-cost = 1
-effect = 24
-amount = 1.3
-
-[sub_resource type="Resource" id="n_frost_g"]
-script = ExtResource("node_script")
-id = &"frost_g"
-display_name = "영구 동토"
-description = "둔화·빙결된 적을 처치하면 주변 80px에 그 적 최대 체력 30% 냉기 피해"
-kind = 2
-region = 1
-position = Vector2(0.0, -660.0)
-links = Array[StringName]([&"frost_f", &"frost_key"])
-cost = 1
-effect = 34
-amount = 0.3
-reach = 80.0
-
-[sub_resource type="Resource" id="n_frost_key"]
-script = ExtResource("node_script")
-id = &"frost_key"
-display_name = "원소 융합"
-description = "가진 모든 원소 중 적의 약점을 골라 맞힘. 대신 약점 배율 -0.5"
-kind = 3
-region = 1
-position = Vector2(0.0, -770.0)
-links = Array[StringName]([&"frost_g"])
-cost = 2
-effect = 46
-amount = 0.5
-
-[sub_resource type="Resource" id="n_frost_crossbow_ring"]
-script = ExtResource("node_script")
-id = &"frost_crossbow_ring"
-display_name = "포탑 정비"
-description = "보조 무기 피해 +6%"
-kind = 1
-region = 0
-position = Vector2(99.9, -137.5)
-links = Array[StringName]([&"frost_crossbow_a", &"frost_ring", &"ballista_ring", &"link_focus_lens"])
-cost = 1
-effect = 6
-amount = 0.06
-
-[sub_resource type="Resource" id="n_frost_crossbow_a"]
-script = ExtResource("node_script")
-id = &"frost_crossbow_a"
-display_name = "포탑 화력"
-description = "보조 무기 피해 +8%"
-kind = 1
-region = 2
-position = Vector2(176.3, -242.7)
-links = Array[StringName]([&"frost_crossbow_ring", &"frost_crossbow_b", &"frost_crossbow_c"])
-cost = 1
-effect = 6
-amount = 0.08
-
-[sub_resource type="Resource" id="n_frost_crossbow_b"]
-script = ExtResource("node_script")
-id = &"frost_crossbow_b"
-display_name = "포탑 속사"
-description = "보조 무기 공격 속도 +6%"
-kind = 1
-region = 2
-position = Vector2(184.7, -347.8)
-links = Array[StringName]([&"frost_crossbow_a", &"frost_crossbow_d"])
-cost = 1
-effect = 7
-amount = 0.06
-
-[sub_resource type="Resource" id="n_frost_crossbow_c"]
-script = ExtResource("node_script")
-id = &"frost_crossbow_c"
-display_name = "포탑 화력"
-description = "보조 무기 피해 +8%"
-kind = 1
-region = 2
-position = Vector2(273.7, -283.2)
-links = Array[StringName]([&"frost_crossbow_a", &"frost_crossbow_e"])
-cost = 1
-effect = 6
-amount = 0.08
-
-[sub_resource type="Resource" id="n_frost_crossbow_d"]
-script = ExtResource("node_script")
-id = &"frost_crossbow_d"
-display_name = "서리 화살촉"
-description = "보조 무기에 맞은 적이 30% 둔화 (1.5초)"
-kind = 2
-region = 2
-position = Vector2(237.6, -420.7)
-links = Array[StringName]([&"frost_crossbow_b", &"frost_crossbow_f", &"link_frost_barrage"])
-cost = 1
-effect = 31
-amount = 0.3
-duration = 1.5
-
-[sub_resource type="Resource" id="n_frost_crossbow_e"]
-script = ExtResource("node_script")
-id = &"frost_crossbow_e"
-display_name = "포탑 속사"
-description = "보조 무기 공격 속도 +6%"
-kind = 1
-region = 2
-position = Vector2(326.6, -356.0)
-links = Array[StringName]([&"frost_crossbow_c", &"frost_crossbow_f", &"ballista_d"])
-cost = 1
-effect = 7
-amount = 0.06
-
-[sub_resource type="Resource" id="n_frost_crossbow_f"]
-script = ExtResource("node_script")
-id = &"frost_crossbow_f"
-display_name = "포탑 화력"
-description = "보조 무기 피해 +8%"
-kind = 1
-region = 2
-position = Vector2(335.0, -461.1)
-links = Array[StringName]([&"frost_crossbow_d", &"frost_crossbow_e", &"frost_crossbow_g", &"start_mortar"])
-cost = 1
-effect = 6
-amount = 0.08
-
-[sub_resource type="Resource" id="n_frost_crossbow_g"]
-script = ExtResource("node_script")
-id = &"frost_crossbow_g"
-display_name = "눈보라"
-description = "주무기에 맞은 적을 20% 확률로 1.2초 얼림"
-kind = 2
-region = 2
-position = Vector2(387.9, -534.0)
-links = Array[StringName]([&"frost_crossbow_f"])
-cost = 1
-effect = 23
-chance = 0.2
-duration = 1.2
-
-[sub_resource type="Resource" id="n_ballista_ring"]
-script = ExtResource("node_script")
-id = &"ballista_ring"
-display_name = "예리함"
-description = "치명타 확률 +3%"
-kind = 1
-region = 0
-position = Vector2(161.7, -52.5)
-links = Array[StringName]([&"ballista_a", &"frost_crossbow_ring", &"physical_ring", &"link_focus_lens"])
-cost = 1
-effect = 12
-chance = 0.03
-
-[sub_resource type="Resource" id="n_ballista_a"]
-script = ExtResource("node_script")
-id = &"ballista_a"
-display_name = "포탑 화력"
-description = "보조 무기 피해 +8%"
-kind = 1
-region = 3
-position = Vector2(285.3, -92.7)
-links = Array[StringName]([&"ballista_ring", &"ballista_b", &"ballista_c"])
-cost = 1
-effect = 6
-amount = 0.08
-
-[sub_resource type="Resource" id="n_ballista_b"]
-script = ExtResource("node_script")
-id = &"ballista_b"
-display_name = "정조준"
-description = "치명타 확률 +4%"
-kind = 1
-region = 3
-position = Vector2(353.9, -172.8)
-links = Array[StringName]([&"ballista_a", &"ballista_d"])
-cost = 1
-effect = 12
-chance = 0.04
-
-[sub_resource type="Resource" id="n_ballista_c"]
-script = ExtResource("node_script")
-id = &"ballista_c"
-display_name = "포탑 속사"
-description = "보조 무기 공격 속도 +6%"
-kind = 1
-region = 3
-position = Vector2(387.9, -68.2)
-links = Array[StringName]([&"ballista_a", &"ballista_e"])
-cost = 1
-effect = 7
-amount = 0.06
-
-[sub_resource type="Resource" id="n_ballista_d"]
-script = ExtResource("node_script")
-id = &"ballista_d"
-display_name = "관통 화살"
-description = "보조 무기 화살이 적 1명을 더 꿰뚫음"
-kind = 2
-region = 3
-position = Vector2(439.5, -200.6)
-links = Array[StringName]([&"ballista_b", &"ballista_f", &"frost_crossbow_e"])
-cost = 1
-effect = 32
-count = 1
-
-[sub_resource type="Resource" id="n_ballista_e"]
-script = ExtResource("node_script")
-id = &"ballista_e"
-display_name = "공성"
-description = "체력 50% 넘는 적에게 피해 x1.3"
-kind = 1
-region = 3
-position = Vector2(473.5, -96.0)
-links = Array[StringName]([&"ballista_c", &"ballista_f", &"link_mark"])
-cost = 1
-effect = 30
-amount = 1.3
-threshold = 0.5
-
-[sub_resource type="Resource" id="n_ballista_f"]
-script = ExtResource("node_script")
-id = &"ballista_f"
-display_name = "화력"
-description = "주무기 피해 +5%"
-kind = 1
-region = 3
-position = Vector2(542.1, -176.1)
-links = Array[StringName]([&"ballista_d", &"ballista_e", &"ballista_g", &"start_crossbow"])
-cost = 1
-effect = 1
-amount = 0.05
-
-[sub_resource type="Resource" id="n_ballista_g"]
-script = ExtResource("node_script")
-id = &"ballista_g"
-display_name = "급소 사냥"
-description = "약점 배율 +0.4"
-kind = 2
-region = 3
-position = Vector2(627.7, -204.0)
-links = Array[StringName]([&"ballista_f", &"ballista_key"])
-cost = 1
-effect = 17
-amount = 0.4
-
-[sub_resource type="Resource" id="n_ballista_key"]
-script = ExtResource("node_script")
-id = &"ballista_key"
-display_name = "단 한 발"
-description = "주무기 피해 x3. 대신 내 탄이 화면에 하나뿐일 때만 쏠 수 있음"
-kind = 3
-region = 3
-position = Vector2(732.3, -237.9)
-links = Array[StringName]([&"ballista_g"])
-cost = 2
-effect = 42
-amount = 3.0
-
-[sub_resource type="Resource" id="n_physical_ring"]
-script = ExtResource("node_script")
-id = &"physical_ring"
-display_name = "단련"
-description = "주무기 피해 +5%"
-kind = 1
-region = 0
-position = Vector2(161.7, 52.5)
-links = Array[StringName]([&"physical_a", &"ballista_ring", &"heroes_ring"])
-cost = 1
-effect = 1
-amount = 0.05
-
-[sub_resource type="Resource" id="n_physical_a"]
-script = ExtResource("node_script")
-id = &"physical_a"
-display_name = "화력"
-description = "주무기 피해 +6%"
+id = &"cannon_blast"
+display_name = "포격"
+description = "주무기 피해 +6% (랭크당)"
 kind = 1
 region = 4
-position = Vector2(285.3, 92.7)
-links = Array[StringName]([&"physical_ring", &"physical_b", &"physical_c"])
+position = Vector2(-125.0, 0.0)
+links = Array[StringName]([])
 cost = 1
+tree_main = &"cannon"
+tier = 0
+max_rank = 5
 effect = 1
 amount = 0.06
 
-[sub_resource type="Resource" id="n_physical_b"]
+[sub_resource type="Resource" id="n_cannon_blast_enh"]
 script = ExtResource("node_script")
-id = &"physical_b"
-display_name = "대구경"
-description = "탄 크기 +3px"
-kind = 1
+id = &"cannon_blast_enh"
+display_name = "중탄"
+description = "포탄 크기 +6px"
+kind = 2
 region = 4
-position = Vector2(387.9, 68.2)
-links = Array[StringName]([&"physical_a", &"physical_d"])
+position = Vector2(-125.0, 120.0)
+links = Array[StringName]([&"cannon_blast"])
 cost = 1
+tree_main = &"cannon"
+tier = 0
+max_rank = 1
+requires = &"cannon_blast"
 effect = 3
-amount = 3.0
+amount = 6.0
 
-[sub_resource type="Resource" id="n_physical_c"]
+[sub_resource type="Resource" id="n_cannon_blast_a"]
 script = ExtResource("node_script")
-id = &"physical_c"
-display_name = "도탄"
-description = "벽 반사 +1 (대포)"
-kind = 1
-region = 4
-position = Vector2(353.9, 172.8)
-links = Array[StringName]([&"physical_a", &"physical_e"])
-cost = 1
-effect = 4
-count = 1
-
-[sub_resource type="Resource" id="n_physical_d"]
-script = ExtResource("node_script")
-id = &"physical_d"
-display_name = "중포탄"
-description = "주무기가 물리 속성이 되고 피해 +10%, 탄 크기 +2px"
-kind = 2
-region = 4
-position = Vector2(473.5, 96.0)
-links = Array[StringName]([&"physical_b", &"physical_f", &"link_mark"])
-cost = 1
-effect = 18
-element = 3
-amount = 0.1
-reach = 2.0
-
-[sub_resource type="Resource" id="n_physical_e"]
-script = ExtResource("node_script")
-id = &"physical_e"
-display_name = "철갑"
-description = "물리 공격이 물리 저항을 무시"
-kind = 1
-region = 4
-position = Vector2(439.5, 200.6)
-links = Array[StringName]([&"physical_c", &"physical_f", &"heroes_d"])
-cost = 1
-effect = 28
-
-[sub_resource type="Resource" id="n_physical_f"]
-script = ExtResource("node_script")
-id = &"physical_f"
-display_name = "충격"
-description = "맞은 적을 30px 밀어냄"
-kind = 1
-region = 4
-position = Vector2(542.1, 176.1)
-links = Array[StringName]([&"physical_d", &"physical_e", &"physical_g", &"start_crossbow"])
-cost = 1
-effect = 29
-reach = 30.0
-
-[sub_resource type="Resource" id="n_physical_g"]
-script = ExtResource("node_script")
-id = &"physical_g"
-display_name = "쌍포"
-description = "한 번에 쏘는 탄 +1"
-kind = 2
-region = 4
-position = Vector2(627.7, 204.0)
-links = Array[StringName]([&"physical_f", &"physical_key"])
-cost = 1
-effect = 5
-count = 1
-
-[sub_resource type="Resource" id="n_physical_key"]
-script = ExtResource("node_script")
-id = &"physical_key"
-display_name = "끝없는 반사"
-description = "반사·관통 무제한. 대신 반사·관통할 때마다 피해 -10%"
-kind = 3
-region = 4
-position = Vector2(732.3, 237.9)
-links = Array[StringName]([&"physical_g"])
-cost = 2
-effect = 43
-amount = 0.1
-
-[sub_resource type="Resource" id="n_heroes_ring"]
-script = ExtResource("node_script")
-id = &"heroes_ring"
-display_name = "영웅 훈련"
-description = "영웅 피해 +6%"
-kind = 1
-region = 0
-position = Vector2(99.9, 137.5)
-links = Array[StringName]([&"heroes_a", &"physical_ring", &"wall_ring"])
-cost = 1
-effect = 10
-amount = 0.06
-
-[sub_resource type="Resource" id="n_heroes_a"]
-script = ExtResource("node_script")
-id = &"heroes_a"
-display_name = "영웅 무장"
-description = "영웅 피해 +8%"
-kind = 1
-region = 5
-position = Vector2(176.3, 242.7)
-links = Array[StringName]([&"heroes_ring", &"heroes_b", &"heroes_c"])
-cost = 1
-effect = 10
-amount = 0.08
-
-[sub_resource type="Resource" id="n_heroes_b"]
-script = ExtResource("node_script")
-id = &"heroes_b"
-display_name = "영웅 갑옷"
-description = "영웅이 받는 피해 -10%"
-kind = 1
-region = 5
-position = Vector2(273.7, 283.2)
-links = Array[StringName]([&"heroes_a", &"heroes_d"])
-cost = 1
-effect = 11
-amount = 0.1
-
-[sub_resource type="Resource" id="n_heroes_c"]
-script = ExtResource("node_script")
-id = &"heroes_c"
-display_name = "영웅 무장"
-description = "영웅 피해 +8%"
-kind = 1
-region = 5
-position = Vector2(184.7, 347.8)
-links = Array[StringName]([&"heroes_a", &"heroes_e"])
-cost = 1
-effect = 10
-amount = 0.08
-
-[sub_resource type="Resource" id="n_heroes_d"]
-script = ExtResource("node_script")
-id = &"heroes_d"
-display_name = "용병 대장"
-description = "영웅 피해 +25%"
-kind = 2
-region = 5
-position = Vector2(326.6, 356.0)
-links = Array[StringName]([&"heroes_b", &"heroes_f", &"physical_e"])
-cost = 1
-effect = 10
-amount = 0.25
-
-[sub_resource type="Resource" id="n_heroes_e"]
-script = ExtResource("node_script")
-id = &"heroes_e"
-display_name = "영웅 갑옷"
-description = "영웅이 받는 피해 -10%"
-kind = 1
-region = 5
-position = Vector2(237.6, 420.7)
-links = Array[StringName]([&"heroes_c", &"heroes_f", &"link_command"])
-cost = 1
-effect = 11
-amount = 0.1
-
-[sub_resource type="Resource" id="n_heroes_f"]
-script = ExtResource("node_script")
-id = &"heroes_f"
-display_name = "전리품"
-description = "처치 골드 +8%"
-kind = 1
-region = 5
-position = Vector2(335.0, 461.1)
-links = Array[StringName]([&"heroes_d", &"heroes_e", &"heroes_g"])
-cost = 1
-effect = 13
-amount = 0.08
-
-[sub_resource type="Resource" id="n_heroes_g"]
-script = ExtResource("node_script")
-id = &"heroes_g"
-display_name = "불굴"
-description = "영웅이 받는 피해 -30%"
-kind = 2
-region = 5
-position = Vector2(387.9, 534.0)
-links = Array[StringName]([&"heroes_f", &"heroes_key"])
-cost = 1
-effect = 11
-amount = 0.3
-
-[sub_resource type="Resource" id="n_heroes_key"]
-script = ExtResource("node_script")
-id = &"heroes_key"
-display_name = "영웅의 깃발"
-description = "영웅 피해·맷집 +50%. 대신 주무기 재장전 +30%"
-kind = 3
-region = 5
-position = Vector2(452.6, 622.9)
-links = Array[StringName]([&"heroes_g"])
-cost = 2
-effect = 47
-amount = 0.5
-threshold = 0.3
-
-[sub_resource type="Resource" id="n_wall_ring"]
-script = ExtResource("node_script")
-id = &"wall_ring"
-display_name = "돌쌓기"
-description = "성벽 최대 체력 +1"
-kind = 1
-region = 0
-position = Vector2(0.0, 170.0)
-links = Array[StringName]([&"wall_a", &"heroes_ring", &"shock_ring"])
-cost = 1
-effect = 8
-count = 1
-
-[sub_resource type="Resource" id="n_wall_a"]
-script = ExtResource("node_script")
-id = &"wall_a"
-display_name = "성벽 보강"
-description = "성벽 최대 체력 +1"
-kind = 1
-region = 6
-position = Vector2(0.0, 300.0)
-links = Array[StringName]([&"wall_ring", &"wall_b", &"wall_c"])
-cost = 1
-effect = 8
-count = 1
-
-[sub_resource type="Resource" id="n_wall_b"]
-script = ExtResource("node_script")
-id = &"wall_b"
-display_name = "보수"
-description = "성벽이 초당 최대 체력 0.4% 회복"
-kind = 1
-region = 6
-position = Vector2(55.0, 390.0)
-links = Array[StringName]([&"wall_a", &"wall_d"])
-cost = 1
-effect = 9
-amount = 0.004
-
-[sub_resource type="Resource" id="n_wall_c"]
-script = ExtResource("node_script")
-id = &"wall_c"
-display_name = "성벽 보강"
-description = "성벽 최대 체력 +1"
-kind = 1
-region = 6
-position = Vector2(-55.0, 390.0)
-links = Array[StringName]([&"wall_a", &"wall_e"])
-cost = 1
-effect = 8
-count = 1
-
-[sub_resource type="Resource" id="n_wall_d"]
-script = ExtResource("node_script")
-id = &"wall_d"
-display_name = "보수 공병"
-description = "성벽이 초당 최대 체력 1% 회복"
-kind = 2
-region = 6
-position = Vector2(55.0, 480.0)
-links = Array[StringName]([&"wall_b", &"wall_f", &"link_command"])
-cost = 1
-effect = 9
-amount = 0.01
-
-[sub_resource type="Resource" id="n_wall_e"]
-script = ExtResource("node_script")
-id = &"wall_e"
-display_name = "성벽 보강"
-description = "성벽 최대 체력 +1"
-kind = 1
-region = 6
-position = Vector2(-55.0, 480.0)
-links = Array[StringName]([&"wall_c", &"wall_f", &"shock_d"])
-cost = 1
-effect = 8
-count = 1
-
-[sub_resource type="Resource" id="n_wall_f"]
-script = ExtResource("node_script")
-id = &"wall_f"
-display_name = "전리품"
-description = "처치 골드 +8%"
-kind = 1
-region = 6
-position = Vector2(0.0, 570.0)
-links = Array[StringName]([&"wall_d", &"wall_e", &"wall_g"])
-cost = 1
-effect = 13
-amount = 0.08
-
-[sub_resource type="Resource" id="n_wall_g"]
-script = ExtResource("node_script")
-id = &"wall_g"
-display_name = "성벽 증축"
-description = "성벽 최대 체력 +4"
-kind = 2
-region = 6
-position = Vector2(0.0, 660.0)
-links = Array[StringName]([&"wall_f", &"wall_key"])
-cost = 1
-effect = 8
-count = 4
-
-[sub_resource type="Resource" id="n_wall_key"]
-script = ExtResource("node_script")
-id = &"wall_key"
-display_name = "철벽"
-description = "성벽이 초당 2% 회복, 맞으면 가까운 적에게 반격. 대신 처치 골드 -50%"
-kind = 3
-region = 6
-position = Vector2(0.0, 770.0)
-links = Array[StringName]([&"wall_g"])
-cost = 2
-effect = 48
-amount = 0.02
-threshold = 0.5
-
-[sub_resource type="Resource" id="n_shock_ring"]
-script = ExtResource("node_script")
-id = &"shock_ring"
-display_name = "정전기"
-description = "충전 시간 -8%"
-kind = 1
-region = 0
-position = Vector2(-99.9, 137.5)
-links = Array[StringName]([&"shock_a", &"wall_ring", &"tesla_ring"])
-cost = 1
-effect = 14
-amount = 0.08
-
-[sub_resource type="Resource" id="n_shock_a"]
-script = ExtResource("node_script")
-id = &"shock_a"
-display_name = "화력"
-description = "주무기 피해 +5%"
-kind = 1
-region = 7
-position = Vector2(-176.3, 242.7)
-links = Array[StringName]([&"shock_ring", &"shock_b", &"shock_c"])
-cost = 1
-effect = 1
-amount = 0.05
-
-[sub_resource type="Resource" id="n_shock_b"]
-script = ExtResource("node_script")
-id = &"shock_b"
-display_name = "원소 강화"
-description = "화상·둔화·폭발·연쇄 위력 +15%"
-kind = 1
-region = 7
-position = Vector2(-184.7, 347.8)
-links = Array[StringName]([&"shock_a", &"shock_d"])
-cost = 1
-effect = 16
-amount = 0.15
-
-[sub_resource type="Resource" id="n_shock_c"]
-script = ExtResource("node_script")
-id = &"shock_c"
-display_name = "장전"
-description = "주무기 재장전 -4%"
-kind = 1
-region = 7
-position = Vector2(-273.7, 283.2)
-links = Array[StringName]([&"shock_a", &"shock_e"])
-cost = 1
-effect = 2
-amount = 0.04
-
-[sub_resource type="Resource" id="n_shock_d"]
-script = ExtResource("node_script")
-id = &"shock_d"
-display_name = "전격탄"
-description = "주무기가 전격 속성이 되고 맞으면 가까운 적 2명에게 50% 연쇄"
-kind = 2
-region = 7
-position = Vector2(-237.6, 420.7)
-links = Array[StringName]([&"shock_b", &"shock_f", &"wall_e"])
-cost = 1
-effect = 18
-element = 2
-count = 2
-reach = 120.0
-threshold = 0.5
-
-[sub_resource type="Resource" id="n_shock_e"]
-script = ExtResource("node_script")
-id = &"shock_e"
-display_name = "과충전"
-description = "맞은 적을 10% 확률로 0.8초 기절"
-kind = 1
-region = 7
-position = Vector2(-326.6, 356.0)
-links = Array[StringName]([&"shock_c", &"shock_f", &"link_lightning_rod"])
-cost = 1
-effect = 26
-chance = 0.1
-duration = 0.8
-
-[sub_resource type="Resource" id="n_shock_f"]
-script = ExtResource("node_script")
-id = &"shock_f"
-display_name = "집중"
-description = "충전 시간 -10%"
-kind = 1
-region = 7
-position = Vector2(-335.0, 461.1)
-links = Array[StringName]([&"shock_d", &"shock_e", &"shock_g", &"start_crystal"])
-cost = 1
-effect = 14
-amount = 0.1
-
-[sub_resource type="Resource" id="n_shock_g"]
-script = ExtResource("node_script")
-id = &"shock_g"
-display_name = "폭풍"
-description = "연쇄 대상 4명, 벽에 튈 때마다 번개"
-kind = 2
-region = 7
-position = Vector2(-387.9, 534.0)
-links = Array[StringName]([&"shock_f", &"shock_key"])
-cost = 1
-effect = 27
-amount = 0.5
-count = 4
-reach = 120.0
-
-[sub_resource type="Resource" id="n_shock_key"]
-script = ExtResource("node_script")
-id = &"shock_key"
-display_name = "장인"
-description = "충전 시간 절반, 충전 사격 피해 x5. 대신 꾹 눌러 연사 불가"
-kind = 3
-region = 7
-position = Vector2(-452.6, 622.9)
-links = Array[StringName]([&"shock_g"])
-cost = 2
-effect = 45
-amount = 5.0
-threshold = 0.5
-
-[sub_resource type="Resource" id="n_tesla_ring"]
-script = ExtResource("node_script")
-id = &"tesla_ring"
-display_name = "포탑 가속"
-description = "보조 무기 공격 속도 +5%"
-kind = 1
-region = 0
-position = Vector2(-161.7, 52.5)
-links = Array[StringName]([&"tesla_a", &"shock_ring", &"fire_ring"])
-cost = 1
-effect = 7
-amount = 0.05
-
-[sub_resource type="Resource" id="n_tesla_a"]
-script = ExtResource("node_script")
-id = &"tesla_a"
-display_name = "포탑 화력"
-description = "보조 무기 피해 +8%"
-kind = 1
-region = 8
-position = Vector2(-285.3, 92.7)
-links = Array[StringName]([&"tesla_ring", &"tesla_b", &"tesla_c"])
-cost = 1
-effect = 6
-amount = 0.08
-
-[sub_resource type="Resource" id="n_tesla_b"]
-script = ExtResource("node_script")
-id = &"tesla_b"
-display_name = "포탑 속사"
-description = "보조 무기 공격 속도 +6%"
-kind = 1
-region = 8
-position = Vector2(-353.9, 172.8)
-links = Array[StringName]([&"tesla_a", &"tesla_d"])
-cost = 1
-effect = 7
-amount = 0.06
-
-[sub_resource type="Resource" id="n_tesla_c"]
-script = ExtResource("node_script")
-id = &"tesla_c"
-display_name = "포탑 화력"
-description = "보조 무기 피해 +8%"
-kind = 1
-region = 8
-position = Vector2(-387.9, 68.2)
-links = Array[StringName]([&"tesla_a", &"tesla_e"])
-cost = 1
-effect = 6
-amount = 0.08
-
-[sub_resource type="Resource" id="n_tesla_d"]
-script = ExtResource("node_script")
-id = &"tesla_d"
-display_name = "고속 충전"
-description = "보조 무기 공격 속도 +15%"
-kind = 2
-region = 8
-position = Vector2(-439.5, 200.6)
-links = Array[StringName]([&"tesla_b", &"tesla_f", &"link_lightning_rod"])
-cost = 1
-effect = 7
-amount = 0.15
-
-[sub_resource type="Resource" id="n_tesla_e"]
-script = ExtResource("node_script")
-id = &"tesla_e"
-display_name = "포탑 속사"
-description = "보조 무기 공격 속도 +6%"
-kind = 1
-region = 8
-position = Vector2(-473.5, 96.0)
-links = Array[StringName]([&"tesla_c", &"tesla_f", &"fire_d"])
-cost = 1
-effect = 7
-amount = 0.06
-
-[sub_resource type="Resource" id="n_tesla_f"]
-script = ExtResource("node_script")
-id = &"tesla_f"
-display_name = "응축"
-description = "충전 사격 피해 +30%"
-kind = 1
-region = 8
-position = Vector2(-542.1, 176.1)
-links = Array[StringName]([&"tesla_d", &"tesla_e", &"tesla_g", &"start_crystal"])
-cost = 1
-effect = 15
-amount = 0.3
-
-[sub_resource type="Resource" id="n_tesla_g"]
-script = ExtResource("node_script")
-id = &"tesla_g"
-display_name = "공명"
-description = "보조 무기 피해 +25%"
-kind = 2
-region = 8
-position = Vector2(-627.7, 204.0)
-links = Array[StringName]([&"tesla_f", &"tesla_key"])
-cost = 1
-effect = 6
-amount = 0.25
-
-[sub_resource type="Resource" id="n_tesla_key"]
-script = ExtResource("node_script")
-id = &"tesla_key"
-display_name = "지휘관"
-description = "보조 무기 공격 속도 +50%, 보조 칸 +1. 대신 주무기 피해 -30%"
-kind = 3
-region = 8
-position = Vector2(-732.3, 237.9)
-links = Array[StringName]([&"tesla_g"])
-cost = 2
-effect = 44
-amount = 0.5
-threshold = 0.3
-
-[sub_resource type="Resource" id="n_fire_ring"]
-script = ExtResource("node_script")
-id = &"fire_ring"
-display_name = "불씨"
-description = "주무기 피해 +5%"
-kind = 1
-region = 0
-position = Vector2(-161.7, -52.5)
-links = Array[StringName]([&"fire_a", &"tesla_ring", &"flamethrower_ring"])
-cost = 1
-effect = 1
-amount = 0.05
-
-[sub_resource type="Resource" id="n_fire_a"]
-script = ExtResource("node_script")
-id = &"fire_a"
-display_name = "화력"
-description = "주무기 피해 +5%"
-kind = 1
-region = 9
-position = Vector2(-285.3, -92.7)
-links = Array[StringName]([&"fire_ring", &"fire_b", &"fire_c"])
-cost = 1
-effect = 1
-amount = 0.05
-
-[sub_resource type="Resource" id="n_fire_b"]
-script = ExtResource("node_script")
-id = &"fire_b"
-display_name = "원소 강화"
-description = "화상·둔화·폭발·연쇄 위력 +15%"
-kind = 1
-region = 9
-position = Vector2(-387.9, -68.2)
-links = Array[StringName]([&"fire_a", &"fire_d"])
-cost = 1
-effect = 16
-amount = 0.15
-
-[sub_resource type="Resource" id="n_fire_c"]
-script = ExtResource("node_script")
-id = &"fire_c"
-display_name = "장전"
-description = "주무기 재장전 -4%"
-kind = 1
-region = 9
-position = Vector2(-353.9, -172.8)
-links = Array[StringName]([&"fire_a", &"fire_e"])
-cost = 1
-effect = 2
-amount = 0.04
-
-[sub_resource type="Resource" id="n_fire_d"]
-script = ExtResource("node_script")
-id = &"fire_d"
+id = &"cannon_blast_a"
 display_name = "화염탄"
 description = "주무기가 화염 속성이 되고 맞은 적이 3초 동안 불탐"
 kind = 2
-region = 9
-position = Vector2(-473.5, -96.0)
-links = Array[StringName]([&"fire_b", &"fire_f", &"tesla_e"])
+region = 4
+position = Vector2(-187.0, 250.0)
+links = Array[StringName]([&"cannon_blast_enh"])
 cost = 1
+tree_main = &"cannon"
+tier = 0
+max_rank = 1
+requires = &"cannon_blast_enh"
+group = &"cannon_blast_var"
 effect = 18
 element = 0
 duration = 3.0
 threshold = 2.0
 
-[sub_resource type="Resource" id="n_fire_e"]
+[sub_resource type="Resource" id="n_cannon_blast_b"]
 script = ExtResource("node_script")
-id = &"fire_e"
-display_name = "폭발"
-description = "맞은 곳 55px에 피해 40% 화염 폭발"
-kind = 1
-region = 9
-position = Vector2(-439.5, -200.6)
-links = Array[StringName]([&"fire_c", &"fire_f", &"link_flame_pass"])
+id = &"cannon_blast_b"
+display_name = "충격탄"
+description = "맞은 적을 15% 확률로 0.8초 기절"
+kind = 2
+region = 4
+position = Vector2(-63.0, 250.0)
+links = Array[StringName]([&"cannon_blast_enh"])
 cost = 1
+tree_main = &"cannon"
+tier = 0
+max_rank = 1
+requires = &"cannon_blast_enh"
+group = &"cannon_blast_var"
+effect = 26
+chance = 0.15
+duration = 0.8
+
+[sub_resource type="Resource" id="n_cannon_ricochet"]
+script = ExtResource("node_script")
+id = &"cannon_ricochet"
+display_name = "도탄"
+description = "벽 반사 +1 (랭크당)"
+kind = 1
+region = 7
+position = Vector2(125.0, 0.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"cannon"
+tier = 0
+max_rank = 2
+effect = 4
+count = 1
+
+[sub_resource type="Resource" id="n_cannon_ricochet_enh"]
+script = ExtResource("node_script")
+id = &"cannon_ricochet_enh"
+display_name = "반사 조준"
+description = "치명타 확률 +8%"
+kind = 2
+region = 7
+position = Vector2(125.0, 120.0)
+links = Array[StringName]([&"cannon_ricochet"])
+cost = 1
+tree_main = &"cannon"
+tier = 0
+max_rank = 1
+requires = &"cannon_ricochet"
+effect = 12
+chance = 0.08
+
+[sub_resource type="Resource" id="n_cannon_ricochet_a"]
+script = ExtResource("node_script")
+id = &"cannon_ricochet_a"
+display_name = "폭발 반사"
+description = "맞으면 주변 60px에 피해 40% 폭발"
+kind = 2
+region = 7
+position = Vector2(63.0, 250.0)
+links = Array[StringName]([&"cannon_ricochet_enh"])
+cost = 1
+tree_main = &"cannon"
+tier = 0
+max_rank = 1
+requires = &"cannon_ricochet_enh"
+group = &"cannon_ricochet_var"
 effect = 20
 amount = 0.4
-reach = 55.0
+reach = 60.0
 
-[sub_resource type="Resource" id="n_fire_f"]
+[sub_resource type="Resource" id="n_cannon_ricochet_b"]
 script = ExtResource("node_script")
-id = &"fire_f"
-display_name = "불바다"
-description = "처치한 자리에 3초 동안 불길"
-kind = 1
-region = 9
-position = Vector2(-542.1, -176.1)
-links = Array[StringName]([&"fire_d", &"fire_e", &"fire_g", &"start_cannon"])
-cost = 1
-effect = 21
-amount = 2.0
-duration = 3.0
-reach = 40.0
-
-[sub_resource type="Resource" id="n_fire_g"]
-script = ExtResource("node_script")
-id = &"fire_g"
-display_name = "잿불 탄두"
-description = "불타는 적에게 주무기 피해 +25%"
+id = &"cannon_ricochet_b"
+display_name = "연쇄 반사"
+description = "맞으면 가까운 적 2명에게 50% 번개"
 kind = 2
-region = 9
-position = Vector2(-627.7, -204.0)
-links = Array[StringName]([&"fire_f", &"fire_key"])
+region = 7
+position = Vector2(187.0, 250.0)
+links = Array[StringName]([&"cannon_ricochet_enh"])
 cost = 1
-effect = 33
+tree_main = &"cannon"
+tier = 0
+max_rank = 1
+requires = &"cannon_ricochet_enh"
+group = &"cannon_ricochet_var"
+effect = 25
+amount = 0.5
+count = 2
+reach = 160.0
+
+[sub_resource type="Resource" id="n_cannon_reload"]
+script = ExtResource("node_script")
+id = &"cannon_reload"
+display_name = "장전"
+description = "주무기 재장전 -5% (랭크당)"
+kind = 1
+region = 4
+position = Vector2(-125.0, 420.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"cannon"
+tier = 1
+max_rank = 5
+effect = 2
+amount = 0.05
+
+[sub_resource type="Resource" id="n_cannon_reload_enh"]
+script = ExtResource("node_script")
+id = &"cannon_reload_enh"
+display_name = "쌍포"
+description = "한 번에 포탄 +1"
+kind = 2
+region = 4
+position = Vector2(-125.0, 540.0)
+links = Array[StringName]([&"cannon_reload"])
+cost = 1
+tree_main = &"cannon"
+tier = 1
+max_rank = 1
+requires = &"cannon_reload"
+effect = 5
+count = 1
+
+[sub_resource type="Resource" id="n_cannon_reload_a"]
+script = ExtResource("node_script")
+id = &"cannon_reload_a"
+display_name = "속사 포대"
+description = "주무기 재장전 -12%"
+kind = 2
+region = 4
+position = Vector2(-187.0, 670.0)
+links = Array[StringName]([&"cannon_reload_enh"])
+cost = 1
+tree_main = &"cannon"
+tier = 1
+max_rank = 1
+requires = &"cannon_reload_enh"
+group = &"cannon_reload_var"
+effect = 2
+amount = 0.12
+
+[sub_resource type="Resource" id="n_cannon_reload_b"]
+script = ExtResource("node_script")
+id = &"cannon_reload_b"
+display_name = "급소 사냥"
+description = "약점 배율 +0.4"
+kind = 2
+region = 4
+position = Vector2(-63.0, 670.0)
+links = Array[StringName]([&"cannon_reload_enh"])
+cost = 1
+tree_main = &"cannon"
+tier = 1
+max_rank = 1
+requires = &"cannon_reload_enh"
+group = &"cannon_reload_var"
+effect = 17
+amount = 0.4
+
+[sub_resource type="Resource" id="n_cannon_charge"]
+script = ExtResource("node_script")
+id = &"cannon_charge"
+display_name = "충전"
+description = "충전 시간 -10% (랭크당)"
+kind = 1
+region = 8
+position = Vector2(125.0, 420.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"cannon"
+tier = 1
+max_rank = 3
+effect = 14
+amount = 0.1
+
+[sub_resource type="Resource" id="n_cannon_charge_enh"]
+script = ExtResource("node_script")
+id = &"cannon_charge_enh"
+display_name = "충전 강화"
+description = "충전 사격 피해 +30%"
+kind = 2
+region = 8
+position = Vector2(125.0, 540.0)
+links = Array[StringName]([&"cannon_charge"])
+cost = 1
+tree_main = &"cannon"
+tier = 1
+max_rank = 1
+requires = &"cannon_charge"
+effect = 15
+amount = 0.3
+
+[sub_resource type="Resource" id="n_cannon_charge_a"]
+script = ExtResource("node_script")
+id = &"cannon_charge_a"
+display_name = "공성"
+description = "체력 50% 넘는 적에게 피해 x1.4"
+kind = 2
+region = 8
+position = Vector2(63.0, 670.0)
+links = Array[StringName]([&"cannon_charge_enh"])
+cost = 1
+tree_main = &"cannon"
+tier = 1
+max_rank = 1
+requires = &"cannon_charge_enh"
+group = &"cannon_charge_var"
+effect = 30
+amount = 1.4
+threshold = 0.5
+
+[sub_resource type="Resource" id="n_cannon_charge_b"]
+script = ExtResource("node_script")
+id = &"cannon_charge_b"
+display_name = "냉기탄"
+description = "주무기가 냉기 속성이 되고 맞은 적을 40% 둔화 (2초)"
+kind = 2
+region = 8
+position = Vector2(187.0, 670.0)
+links = Array[StringName]([&"cannon_charge_enh"])
+cost = 1
+tree_main = &"cannon"
+tier = 1
+max_rank = 1
+requires = &"cannon_charge_enh"
+group = &"cannon_charge_var"
+effect = 18
+element = 1
+duration = 2.0
+threshold = 0.4
+
+[sub_resource type="Resource" id="n_cannon_regen"]
+script = ExtResource("node_script")
+id = &"cannon_regen"
+display_name = "영웅 재생"
+description = "영웅 체력이 초당 1%씩 회복 (랭크당)"
+kind = 1
+region = 5
+position = Vector2(-375.0, 840.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"cannon"
+tier = 2
+max_rank = 5
+effect = 49
+amount = 0.01
+
+[sub_resource type="Resource" id="n_cannon_regen_enh"]
+script = ExtResource("node_script")
+id = &"cannon_regen_enh"
+display_name = "응급 처치"
+description = "영웅이 받는 피해 -20%"
+kind = 2
+region = 5
+position = Vector2(-375.0, 960.0)
+links = Array[StringName]([&"cannon_regen"])
+cost = 1
+tree_main = &"cannon"
+tier = 2
+max_rank = 1
+requires = &"cannon_regen"
+effect = 11
+amount = 0.2
+
+[sub_resource type="Resource" id="n_cannon_regen_a"]
+script = ExtResource("node_script")
+id = &"cannon_regen_a"
+display_name = "철벽 수비"
+description = "근접 영웅이 적을 1마리 더 붙잡음"
+kind = 2
+region = 5
+position = Vector2(-437.0, 1090.0)
+links = Array[StringName]([&"cannon_regen_enh"])
+cost = 1
+tree_main = &"cannon"
+tier = 2
+max_rank = 1
+requires = &"cannon_regen_enh"
+group = &"cannon_regen_var"
+effect = 52
+count = 1
+
+[sub_resource type="Resource" id="n_cannon_regen_b"]
+script = ExtResource("node_script")
+id = &"cannon_regen_b"
+display_name = "전투 함성"
+description = "영웅 피해 +25%"
+kind = 2
+region = 5
+position = Vector2(-313.0, 1090.0)
+links = Array[StringName]([&"cannon_regen_enh"])
+cost = 1
+tree_main = &"cannon"
+tier = 2
+max_rank = 1
+requires = &"cannon_regen_enh"
+group = &"cannon_regen_var"
+effect = 10
 amount = 0.25
 
-[sub_resource type="Resource" id="n_fire_key"]
+[sub_resource type="Resource" id="n_cannon_cover"]
 script = ExtResource("node_script")
-id = &"fire_key"
+id = &"cannon_cover"
+display_name = "협공"
+description = "영웅이 붙잡은 적에게 주무기 피해 +10% (랭크당)"
+kind = 1
+region = 5
+position = Vector2(-125.0, 840.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"cannon"
+tier = 2
+max_rank = 5
+effect = 50
+amount = 0.1
+
+[sub_resource type="Resource" id="n_cannon_cover_enh"]
+script = ExtResource("node_script")
+id = &"cannon_cover_enh"
+display_name = "엄호 포격"
+description = "영웅이 내가 마지막에 맞힌 적을 노리고 그 적에게 피해 +30%"
+kind = 2
+region = 5
+position = Vector2(-125.0, 960.0)
+links = Array[StringName]([&"cannon_cover"])
+cost = 1
+tree_main = &"cannon"
+tier = 2
+max_rank = 1
+requires = &"cannon_cover"
+effect = 40
+amount = 0.3
+
+[sub_resource type="Resource" id="n_cannon_cover_a"]
+script = ExtResource("node_script")
+id = &"cannon_cover_a"
+display_name = "영웅 표식"
+description = "영웅이 때린 적을 3초 표시, 주무기 피해 x1.3"
+kind = 2
+region = 5
+position = Vector2(-187.0, 1090.0)
+links = Array[StringName]([&"cannon_cover_enh"])
+cost = 1
+tree_main = &"cannon"
+tier = 2
+max_rank = 1
+requires = &"cannon_cover_enh"
+group = &"cannon_cover_var"
+effect = 53
+amount = 1.3
+duration = 3.0
+
+[sub_resource type="Resource" id="n_cannon_cover_b"]
+script = ExtResource("node_script")
+id = &"cannon_cover_b"
+display_name = "영웅 숙련"
+description = "영웅 스킬 대기 시간 -25%"
+kind = 2
+region = 5
+position = Vector2(-63.0, 1090.0)
+links = Array[StringName]([&"cannon_cover_enh"])
+cost = 1
+tree_main = &"cannon"
+tier = 2
+max_rank = 1
+requires = &"cannon_cover_enh"
+group = &"cannon_cover_var"
+effect = 51
+amount = 0.25
+
+[sub_resource type="Resource" id="n_cannon_hero_arms"]
+script = ExtResource("node_script")
+id = &"cannon_hero_arms"
+display_name = "영웅 무장"
+description = "영웅 피해 +8% (랭크당)"
+kind = 1
+region = 5
+position = Vector2(125.0, 840.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"cannon"
+tier = 2
+max_rank = 5
+effect = 10
+amount = 0.08
+
+[sub_resource type="Resource" id="n_cannon_hero_armor"]
+script = ExtResource("node_script")
+id = &"cannon_hero_armor"
+display_name = "영웅 갑옷"
+description = "영웅이 받는 피해 -10% (랭크당)"
+kind = 1
+region = 5
+position = Vector2(375.0, 840.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"cannon"
+tier = 2
+max_rank = 3
+effect = 11
+amount = 0.1
+
+[sub_resource type="Resource" id="n_cannon_focus"]
+script = ExtResource("node_script")
+id = &"cannon_focus"
+display_name = "화력 집중"
+description = "치명타 확률 +4% (랭크당)"
+kind = 1
+region = 9
+position = Vector2(-125.0, 1260.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"cannon"
+tier = 3
+max_rank = 5
+effect = 12
+chance = 0.04
+
+[sub_resource type="Resource" id="n_cannon_focus_enh"]
+script = ExtResource("node_script")
+id = &"cannon_focus_enh"
+display_name = "파쇄"
+description = "둔화·빙결된 적에게 피해 x1.3"
+kind = 2
+region = 9
+position = Vector2(-125.0, 1380.0)
+links = Array[StringName]([&"cannon_focus"])
+cost = 1
+tree_main = &"cannon"
+tier = 3
+max_rank = 1
+requires = &"cannon_focus"
+effect = 24
+amount = 1.3
+
+[sub_resource type="Resource" id="n_cannon_focus_a"]
+script = ExtResource("node_script")
+id = &"cannon_focus_a"
+display_name = "잿불"
+description = "불타는 적에게 주무기 피해 +30%"
+kind = 2
+region = 9
+position = Vector2(-187.0, 1510.0)
+links = Array[StringName]([&"cannon_focus_enh"])
+cost = 1
+tree_main = &"cannon"
+tier = 3
+max_rank = 1
+requires = &"cannon_focus_enh"
+group = &"cannon_focus_var"
+effect = 33
+amount = 0.3
+
+[sub_resource type="Resource" id="n_cannon_focus_b"]
+script = ExtResource("node_script")
+id = &"cannon_focus_b"
+display_name = "영구 동토"
+description = "둔화·빙결된 적을 처치하면 주변에 그 적 최대 체력 30% 냉기 피해"
+kind = 2
+region = 9
+position = Vector2(-63.0, 1510.0)
+links = Array[StringName]([&"cannon_focus_enh"])
+cost = 1
+tree_main = &"cannon"
+tier = 3
+max_rank = 1
+requires = &"cannon_focus_enh"
+group = &"cannon_focus_var"
+effect = 34
+amount = 0.3
+reach = 90.0
+
+[sub_resource type="Resource" id="n_cannon_turret"]
+script = ExtResource("node_script")
+id = &"cannon_turret"
+display_name = "포탑 연계"
+description = "보조 무기 피해 +8% (랭크당)"
+kind = 1
+region = 3
+position = Vector2(125.0, 1260.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"cannon"
+tier = 3
+max_rank = 5
+effect = 6
+amount = 0.08
+
+[sub_resource type="Resource" id="n_cannon_turret_enh"]
+script = ExtResource("node_script")
+id = &"cannon_turret_enh"
+display_name = "포탑 속사"
+description = "보조 무기 공격 속도 +15%"
+kind = 2
+region = 3
+position = Vector2(125.0, 1380.0)
+links = Array[StringName]([&"cannon_turret"])
+cost = 1
+tree_main = &"cannon"
+tier = 3
+max_rank = 1
+requires = &"cannon_turret"
+effect = 7
+amount = 0.15
+
+[sub_resource type="Resource" id="n_cannon_turret_a"]
+script = ExtResource("node_script")
+id = &"cannon_turret_a"
+display_name = "관통 화살"
+description = "보조 무기 화살이 적 1명을 더 꿰뚫음"
+kind = 2
+region = 3
+position = Vector2(63.0, 1510.0)
+links = Array[StringName]([&"cannon_turret_enh"])
+cost = 1
+tree_main = &"cannon"
+tier = 3
+max_rank = 1
+requires = &"cannon_turret_enh"
+group = &"cannon_turret_var"
+effect = 32
+count = 1
+
+[sub_resource type="Resource" id="n_cannon_turret_b"]
+script = ExtResource("node_script")
+id = &"cannon_turret_b"
+display_name = "서리 화살촉"
+description = "보조 무기에 맞은 적이 30% 둔화 (1.5초)"
+kind = 2
+region = 3
+position = Vector2(187.0, 1510.0)
+links = Array[StringName]([&"cannon_turret_enh"])
+cost = 1
+tree_main = &"cannon"
+tier = 3
+max_rank = 1
+requires = &"cannon_turret_enh"
+group = &"cannon_turret_var"
+effect = 31
+amount = 0.3
+duration = 1.5
+
+[sub_resource type="Resource" id="n_cannon_ult_0"]
+script = ExtResource("node_script")
+id = &"cannon_ult_0"
 display_name = "유리 대포"
 description = "주무기 피해 +60%. 대신 성벽 최대 체력 -40%"
 kind = 3
-region = 9
-position = Vector2(-732.3, -237.9)
-links = Array[StringName]([&"fire_g"])
+region = 0
+position = Vector2(-250.0, 1740.0)
+links = Array[StringName]([])
 cost = 2
+tree_main = &"cannon"
+tier = 4
+max_rank = 1
+group = &"cannon_ult"
 effect = 41
 amount = 0.6
 threshold = 0.4
 
-[sub_resource type="Resource" id="n_flamethrower_ring"]
+[sub_resource type="Resource" id="n_cannon_ult_1"]
 script = ExtResource("node_script")
-id = &"flamethrower_ring"
-display_name = "연료"
-description = "주무기 재장전 -4%"
-kind = 1
+id = &"cannon_ult_1"
+display_name = "끝없는 반사"
+description = "반사·관통 무제한. 대신 반사·관통할 때마다 피해 -20%"
+kind = 3
 region = 0
-position = Vector2(-99.9, -137.5)
-links = Array[StringName]([&"flamethrower_a", &"fire_ring", &"frost_ring"])
-cost = 1
-effect = 2
-amount = 0.04
-
-[sub_resource type="Resource" id="n_flamethrower_a"]
-script = ExtResource("node_script")
-id = &"flamethrower_a"
-display_name = "포탑 화력"
-description = "보조 무기 피해 +8%"
-kind = 1
-region = 10
-position = Vector2(-176.3, -242.7)
-links = Array[StringName]([&"flamethrower_ring", &"flamethrower_b", &"flamethrower_c"])
-cost = 1
-effect = 6
-amount = 0.08
-
-[sub_resource type="Resource" id="n_flamethrower_b"]
-script = ExtResource("node_script")
-id = &"flamethrower_b"
-display_name = "포탑 속사"
-description = "보조 무기 공격 속도 +6%"
-kind = 1
-region = 10
-position = Vector2(-273.7, -283.2)
-links = Array[StringName]([&"flamethrower_a", &"flamethrower_d"])
-cost = 1
-effect = 7
-amount = 0.06
-
-[sub_resource type="Resource" id="n_flamethrower_c"]
-script = ExtResource("node_script")
-id = &"flamethrower_c"
-display_name = "포탑 화력"
-description = "보조 무기 피해 +8%"
-kind = 1
-region = 10
-position = Vector2(-184.7, -347.8)
-links = Array[StringName]([&"flamethrower_a", &"flamethrower_e"])
-cost = 1
-effect = 6
-amount = 0.08
-
-[sub_resource type="Resource" id="n_flamethrower_d"]
-script = ExtResource("node_script")
-id = &"flamethrower_d"
-display_name = "광역 화염"
-description = "보조 무기 피해 +20%"
-kind = 2
-region = 10
-position = Vector2(-326.6, -356.0)
-links = Array[StringName]([&"flamethrower_b", &"flamethrower_f", &"link_flame_pass"])
-cost = 1
-effect = 6
+position = Vector2(0.0, 1740.0)
+links = Array[StringName]([])
+cost = 2
+tree_main = &"cannon"
+tier = 4
+max_rank = 1
+group = &"cannon_ult"
+effect = 43
 amount = 0.2
 
-[sub_resource type="Resource" id="n_flamethrower_e"]
+[sub_resource type="Resource" id="n_cannon_ult_2"]
 script = ExtResource("node_script")
-id = &"flamethrower_e"
-display_name = "성벽 보강"
-description = "성벽 최대 체력 +1"
-kind = 1
-region = 10
-position = Vector2(-237.6, -420.7)
-links = Array[StringName]([&"flamethrower_c", &"flamethrower_f", &"frost_d"])
-cost = 1
-effect = 8
-count = 1
+id = &"cannon_ult_2"
+display_name = "영웅의 깃발"
+description = "영웅 피해·맷집 +50%. 대신 주무기 재장전 +25%"
+kind = 3
+region = 0
+position = Vector2(250.0, 1740.0)
+links = Array[StringName]([])
+cost = 2
+tree_main = &"cannon"
+tier = 4
+max_rank = 1
+group = &"cannon_ult"
+effect = 47
+amount = 0.5
+threshold = 0.25
 
-[sub_resource type="Resource" id="n_flamethrower_f"]
+[sub_resource type="Resource" id="n_crossbow_start"]
 script = ExtResource("node_script")
-id = &"flamethrower_f"
-display_name = "포탑 속사"
-description = "보조 무기 공격 속도 +6%"
-kind = 1
-region = 10
-position = Vector2(-335.0, -461.1)
-links = Array[StringName]([&"flamethrower_d", &"flamethrower_e", &"flamethrower_g", &"start_cannon"])
+id = &"crossbow_start"
+display_name = "쇠뇌"
+description = "빠르게 볼트를 쏘는 쇠뇌의 시작 스킬"
+kind = 0
+region = 0
+position = Vector2(0.0, -260.0)
+links = Array[StringName]([])
+start_main = &"crossbow"
 cost = 1
-effect = 7
+tree_main = &"crossbow"
+tier = 0
+max_rank = 1
+effect = 0
+
+[sub_resource type="Resource" id="n_crossbow_rapid"]
+script = ExtResource("node_script")
+id = &"crossbow_rapid"
+display_name = "연사"
+description = "주무기 재장전 -6% (랭크당)"
+kind = 1
+region = 4
+position = Vector2(-125.0, 0.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"crossbow"
+tier = 0
+max_rank = 5
+effect = 2
 amount = 0.06
 
-[sub_resource type="Resource" id="n_flamethrower_g"]
+[sub_resource type="Resource" id="n_crossbow_rapid_enh"]
 script = ExtResource("node_script")
-id = &"flamethrower_g"
-display_name = "연료 탱크"
+id = &"crossbow_rapid_enh"
+display_name = "다발 사격"
+description = "한 번에 볼트 +1"
+kind = 2
+region = 4
+position = Vector2(-125.0, 120.0)
+links = Array[StringName]([&"crossbow_rapid"])
+cost = 1
+tree_main = &"crossbow"
+tier = 0
+max_rank = 1
+requires = &"crossbow_rapid"
+effect = 5
+count = 1
+
+[sub_resource type="Resource" id="n_crossbow_rapid_a"]
+script = ExtResource("node_script")
+id = &"crossbow_rapid_a"
+display_name = "화염탄"
+description = "주무기가 화염 속성이 되고 맞은 적이 3초 동안 불탐"
+kind = 2
+region = 4
+position = Vector2(-187.0, 250.0)
+links = Array[StringName]([&"crossbow_rapid_enh"])
+cost = 1
+tree_main = &"crossbow"
+tier = 0
+max_rank = 1
+requires = &"crossbow_rapid_enh"
+group = &"crossbow_rapid_var"
+effect = 18
+element = 0
+duration = 3.0
+threshold = 2.0
+
+[sub_resource type="Resource" id="n_crossbow_rapid_b"]
+script = ExtResource("node_script")
+id = &"crossbow_rapid_b"
+display_name = "전격탄"
+description = "주무기가 전격 속성이 되고 가까운 적 2명에게 50% 연쇄"
+kind = 2
+region = 4
+position = Vector2(-63.0, 250.0)
+links = Array[StringName]([&"crossbow_rapid_enh"])
+cost = 1
+tree_main = &"crossbow"
+tier = 0
+max_rank = 1
+requires = &"crossbow_rapid_enh"
+group = &"crossbow_rapid_var"
+effect = 18
+element = 2
+count = 2
+reach = 140.0
+threshold = 0.5
+
+[sub_resource type="Resource" id="n_crossbow_tips"]
+script = ExtResource("node_script")
+id = &"crossbow_tips"
+display_name = "날카로운 촉"
+description = "주무기 피해 +6% (랭크당)"
+kind = 1
+region = 3
+position = Vector2(125.0, 0.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"crossbow"
+tier = 0
+max_rank = 5
+effect = 1
+amount = 0.06
+
+[sub_resource type="Resource" id="n_crossbow_tips_enh"]
+script = ExtResource("node_script")
+id = &"crossbow_tips_enh"
+display_name = "정조준"
+description = "치명타 확률 +10%"
+kind = 2
+region = 3
+position = Vector2(125.0, 120.0)
+links = Array[StringName]([&"crossbow_tips"])
+cost = 1
+tree_main = &"crossbow"
+tier = 0
+max_rank = 1
+requires = &"crossbow_tips"
+effect = 12
+chance = 0.1
+
+[sub_resource type="Resource" id="n_crossbow_tips_a"]
+script = ExtResource("node_script")
+id = &"crossbow_tips_a"
+display_name = "급소 사냥"
+description = "약점 배율 +0.4"
+kind = 2
+region = 3
+position = Vector2(63.0, 250.0)
+links = Array[StringName]([&"crossbow_tips_enh"])
+cost = 1
+tree_main = &"crossbow"
+tier = 0
+max_rank = 1
+requires = &"crossbow_tips_enh"
+group = &"crossbow_tips_var"
+effect = 17
+amount = 0.4
+
+[sub_resource type="Resource" id="n_crossbow_tips_b"]
+script = ExtResource("node_script")
+id = &"crossbow_tips_b"
+display_name = "공성"
+description = "체력 50% 넘는 적에게 피해 x1.4"
+kind = 2
+region = 3
+position = Vector2(187.0, 250.0)
+links = Array[StringName]([&"crossbow_tips_enh"])
+cost = 1
+tree_main = &"crossbow"
+tier = 0
+max_rank = 1
+requires = &"crossbow_tips_enh"
+group = &"crossbow_tips_var"
+effect = 30
+amount = 1.4
+threshold = 0.5
+
+[sub_resource type="Resource" id="n_crossbow_hunter"]
+script = ExtResource("node_script")
+id = &"crossbow_hunter"
+display_name = "사냥꾼"
+description = "치명타 확률 +4% (랭크당)"
+kind = 1
+region = 1
+position = Vector2(-125.0, 420.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"crossbow"
+tier = 1
+max_rank = 5
+effect = 12
+chance = 0.04
+
+[sub_resource type="Resource" id="n_crossbow_hunter_enh"]
+script = ExtResource("node_script")
+id = &"crossbow_hunter_enh"
+display_name = "마비 독"
+description = "맞은 적을 12% 확률로 0.6초 기절"
+kind = 2
+region = 1
+position = Vector2(-125.0, 540.0)
+links = Array[StringName]([&"crossbow_hunter"])
+cost = 1
+tree_main = &"crossbow"
+tier = 1
+max_rank = 1
+requires = &"crossbow_hunter"
+effect = 26
+chance = 0.12
+duration = 0.6
+
+[sub_resource type="Resource" id="n_crossbow_hunter_a"]
+script = ExtResource("node_script")
+id = &"crossbow_hunter_a"
+display_name = "냉기탄"
+description = "주무기가 냉기 속성이 되고 맞은 적을 40% 둔화 (2초)"
+kind = 2
+region = 1
+position = Vector2(-187.0, 670.0)
+links = Array[StringName]([&"crossbow_hunter_enh"])
+cost = 1
+tree_main = &"crossbow"
+tier = 1
+max_rank = 1
+requires = &"crossbow_hunter_enh"
+group = &"crossbow_hunter_var"
+effect = 18
+element = 1
+duration = 2.0
+threshold = 0.4
+
+[sub_resource type="Resource" id="n_crossbow_hunter_b"]
+script = ExtResource("node_script")
+id = &"crossbow_hunter_b"
+display_name = "파쇄"
+description = "둔화·빙결된 적에게 피해 x1.3"
+kind = 2
+region = 1
+position = Vector2(-63.0, 670.0)
+links = Array[StringName]([&"crossbow_hunter_enh"])
+cost = 1
+tree_main = &"crossbow"
+tier = 1
+max_rank = 1
+requires = &"crossbow_hunter_enh"
+group = &"crossbow_hunter_var"
+effect = 24
+amount = 1.3
+
+[sub_resource type="Resource" id="n_crossbow_aimed"]
+script = ExtResource("node_script")
+id = &"crossbow_aimed"
+display_name = "충전 사격"
+description = "충전 시간 -10% (랭크당)"
+kind = 1
+region = 8
+position = Vector2(125.0, 420.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"crossbow"
+tier = 1
+max_rank = 3
+effect = 14
+amount = 0.1
+
+[sub_resource type="Resource" id="n_crossbow_aimed_enh"]
+script = ExtResource("node_script")
+id = &"crossbow_aimed_enh"
+display_name = "관통 일격"
+description = "충전 사격 피해 +30%"
+kind = 2
+region = 8
+position = Vector2(125.0, 540.0)
+links = Array[StringName]([&"crossbow_aimed"])
+cost = 1
+tree_main = &"crossbow"
+tier = 1
+max_rank = 1
+requires = &"crossbow_aimed"
+effect = 15
+amount = 0.3
+
+[sub_resource type="Resource" id="n_crossbow_aimed_a"]
+script = ExtResource("node_script")
+id = &"crossbow_aimed_a"
+display_name = "산탄"
+description = "한 번에 볼트 +1"
+kind = 2
+region = 8
+position = Vector2(63.0, 670.0)
+links = Array[StringName]([&"crossbow_aimed_enh"])
+cost = 1
+tree_main = &"crossbow"
+tier = 1
+max_rank = 1
+requires = &"crossbow_aimed_enh"
+group = &"crossbow_aimed_var"
+effect = 5
+count = 1
+
+[sub_resource type="Resource" id="n_crossbow_aimed_b"]
+script = ExtResource("node_script")
+id = &"crossbow_aimed_b"
+display_name = "밀쳐내기"
+description = "맞은 적을 40px 밀어냄"
+kind = 2
+region = 8
+position = Vector2(187.0, 670.0)
+links = Array[StringName]([&"crossbow_aimed_enh"])
+cost = 1
+tree_main = &"crossbow"
+tier = 1
+max_rank = 1
+requires = &"crossbow_aimed_enh"
+group = &"crossbow_aimed_var"
+effect = 29
+reach = 40.0
+
+[sub_resource type="Resource" id="n_crossbow_regen"]
+script = ExtResource("node_script")
+id = &"crossbow_regen"
+display_name = "영웅 재생"
+description = "영웅 체력이 초당 1%씩 회복 (랭크당)"
+kind = 1
+region = 5
+position = Vector2(-375.0, 840.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"crossbow"
+tier = 2
+max_rank = 5
+effect = 49
+amount = 0.01
+
+[sub_resource type="Resource" id="n_crossbow_regen_enh"]
+script = ExtResource("node_script")
+id = &"crossbow_regen_enh"
+display_name = "응급 처치"
+description = "영웅이 받는 피해 -20%"
+kind = 2
+region = 5
+position = Vector2(-375.0, 960.0)
+links = Array[StringName]([&"crossbow_regen"])
+cost = 1
+tree_main = &"crossbow"
+tier = 2
+max_rank = 1
+requires = &"crossbow_regen"
+effect = 11
+amount = 0.2
+
+[sub_resource type="Resource" id="n_crossbow_regen_a"]
+script = ExtResource("node_script")
+id = &"crossbow_regen_a"
+display_name = "철벽 수비"
+description = "근접 영웅이 적을 1마리 더 붙잡음"
+kind = 2
+region = 5
+position = Vector2(-437.0, 1090.0)
+links = Array[StringName]([&"crossbow_regen_enh"])
+cost = 1
+tree_main = &"crossbow"
+tier = 2
+max_rank = 1
+requires = &"crossbow_regen_enh"
+group = &"crossbow_regen_var"
+effect = 52
+count = 1
+
+[sub_resource type="Resource" id="n_crossbow_regen_b"]
+script = ExtResource("node_script")
+id = &"crossbow_regen_b"
+display_name = "전투 함성"
+description = "영웅 피해 +25%"
+kind = 2
+region = 5
+position = Vector2(-313.0, 1090.0)
+links = Array[StringName]([&"crossbow_regen_enh"])
+cost = 1
+tree_main = &"crossbow"
+tier = 2
+max_rank = 1
+requires = &"crossbow_regen_enh"
+group = &"crossbow_regen_var"
+effect = 10
+amount = 0.25
+
+[sub_resource type="Resource" id="n_crossbow_support"]
+script = ExtResource("node_script")
+id = &"crossbow_support"
+display_name = "지원 사격"
+description = "영웅이 붙잡은 적에게 주무기 피해 +10% (랭크당)"
+kind = 1
+region = 5
+position = Vector2(-125.0, 840.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"crossbow"
+tier = 2
+max_rank = 5
+effect = 50
+amount = 0.1
+
+[sub_resource type="Resource" id="n_crossbow_support_enh"]
+script = ExtResource("node_script")
+id = &"crossbow_support_enh"
+display_name = "사냥 표식"
+description = "영웅이 때린 적을 3초 표시, 주무기 피해 x1.35"
+kind = 2
+region = 5
+position = Vector2(-125.0, 960.0)
+links = Array[StringName]([&"crossbow_support"])
+cost = 1
+tree_main = &"crossbow"
+tier = 2
+max_rank = 1
+requires = &"crossbow_support"
+effect = 53
+amount = 1.35
+duration = 3.0
+
+[sub_resource type="Resource" id="n_crossbow_support_a"]
+script = ExtResource("node_script")
+id = &"crossbow_support_a"
+display_name = "엄호 사격"
+description = "영웅이 내가 마지막에 맞힌 적을 노리고 그 적에게 피해 +30%"
+kind = 2
+region = 5
+position = Vector2(-187.0, 1090.0)
+links = Array[StringName]([&"crossbow_support_enh"])
+cost = 1
+tree_main = &"crossbow"
+tier = 2
+max_rank = 1
+requires = &"crossbow_support_enh"
+group = &"crossbow_support_var"
+effect = 40
+amount = 0.3
+
+[sub_resource type="Resource" id="n_crossbow_support_b"]
+script = ExtResource("node_script")
+id = &"crossbow_support_b"
+display_name = "영웅 숙련"
+description = "영웅 스킬 대기 시간 -25%"
+kind = 2
+region = 5
+position = Vector2(-63.0, 1090.0)
+links = Array[StringName]([&"crossbow_support_enh"])
+cost = 1
+tree_main = &"crossbow"
+tier = 2
+max_rank = 1
+requires = &"crossbow_support_enh"
+group = &"crossbow_support_var"
+effect = 51
+amount = 0.25
+
+[sub_resource type="Resource" id="n_crossbow_hero_arms"]
+script = ExtResource("node_script")
+id = &"crossbow_hero_arms"
+display_name = "영웅 무장"
+description = "영웅 피해 +8% (랭크당)"
+kind = 1
+region = 5
+position = Vector2(125.0, 840.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"crossbow"
+tier = 2
+max_rank = 5
+effect = 10
+amount = 0.08
+
+[sub_resource type="Resource" id="n_crossbow_hero_armor"]
+script = ExtResource("node_script")
+id = &"crossbow_hero_armor"
+display_name = "영웅 갑옷"
+description = "영웅이 받는 피해 -10% (랭크당)"
+kind = 1
+region = 5
+position = Vector2(375.0, 840.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"crossbow"
+tier = 2
+max_rank = 3
+effect = 11
+amount = 0.1
+
+[sub_resource type="Resource" id="n_crossbow_turret"]
+script = ExtResource("node_script")
+id = &"crossbow_turret"
+display_name = "포탑 연계"
+description = "보조 무기 피해 +8% (랭크당)"
+kind = 1
+region = 3
+position = Vector2(-125.0, 1260.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"crossbow"
+tier = 3
+max_rank = 5
+effect = 6
+amount = 0.08
+
+[sub_resource type="Resource" id="n_crossbow_turret_enh"]
+script = ExtResource("node_script")
+id = &"crossbow_turret_enh"
+display_name = "포탑 속사"
 description = "보조 무기 공격 속도 +15%"
 kind = 2
-region = 10
-position = Vector2(-387.9, -534.0)
-links = Array[StringName]([&"flamethrower_f"])
+region = 3
+position = Vector2(-125.0, 1380.0)
+links = Array[StringName]([&"crossbow_turret"])
 cost = 1
+tree_main = &"crossbow"
+tier = 3
+max_rank = 1
+requires = &"crossbow_turret"
 effect = 7
 amount = 0.15
 
-[sub_resource type="Resource" id="n_link_frost_barrage"]
+[sub_resource type="Resource" id="n_crossbow_turret_a"]
 script = ExtResource("node_script")
-id = &"link_frost_barrage"
-display_name = "서리 포격"
-description = "박격포 폭발이 얼음을 남겨 둔화, 서리 쇠뇌가 둔화된 적에게 x1.5"
+id = &"crossbow_turret_a"
+display_name = "관통 화살"
+description = "보조 무기 화살이 적 1명을 더 꿰뚫음"
 kind = 2
-region = 0
-position = Vector2(154.5, -475.5)
-links = Array[StringName]([&"frost_e", &"frost_crossbow_d"])
+region = 3
+position = Vector2(-187.0, 1510.0)
+links = Array[StringName]([&"crossbow_turret_enh"])
 cost = 1
-effect = 38
+tree_main = &"crossbow"
+tier = 3
+max_rank = 1
+requires = &"crossbow_turret_enh"
+group = &"crossbow_turret_var"
+effect = 32
+count = 1
+
+[sub_resource type="Resource" id="n_crossbow_turret_b"]
+script = ExtResource("node_script")
+id = &"crossbow_turret_b"
+display_name = "서리 화살촉"
+description = "보조 무기에 맞은 적이 30% 둔화 (1.5초)"
+kind = 2
+region = 3
+position = Vector2(-63.0, 1510.0)
+links = Array[StringName]([&"crossbow_turret_enh"])
+cost = 1
+tree_main = &"crossbow"
+tier = 3
+max_rank = 1
+requires = &"crossbow_turret_enh"
+group = &"crossbow_turret_var"
+effect = 31
+amount = 0.3
+duration = 1.5
+
+[sub_resource type="Resource" id="n_crossbow_elements"]
+script = ExtResource("node_script")
+id = &"crossbow_elements"
+display_name = "원소 강화"
+description = "화상·둔화·폭발·연쇄 위력 +12% (랭크당)"
+kind = 1
+region = 9
+position = Vector2(125.0, 1260.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"crossbow"
+tier = 3
+max_rank = 5
+effect = 16
+amount = 0.12
+
+[sub_resource type="Resource" id="n_crossbow_elements_enh"]
+script = ExtResource("node_script")
+id = &"crossbow_elements_enh"
+display_name = "영구 동토"
+description = "둔화·빙결된 적을 처치하면 주변에 그 적 최대 체력 30% 냉기 피해"
+kind = 2
+region = 9
+position = Vector2(125.0, 1380.0)
+links = Array[StringName]([&"crossbow_elements"])
+cost = 1
+tree_main = &"crossbow"
+tier = 3
+max_rank = 1
+requires = &"crossbow_elements"
+effect = 34
+amount = 0.3
+reach = 90.0
+
+[sub_resource type="Resource" id="n_crossbow_elements_a"]
+script = ExtResource("node_script")
+id = &"crossbow_elements_a"
+display_name = "잿불"
+description = "불타는 적에게 주무기 피해 +30%"
+kind = 2
+region = 9
+position = Vector2(63.0, 1510.0)
+links = Array[StringName]([&"crossbow_elements_enh"])
+cost = 1
+tree_main = &"crossbow"
+tier = 3
+max_rank = 1
+requires = &"crossbow_elements_enh"
+group = &"crossbow_elements_var"
+effect = 33
+amount = 0.3
+
+[sub_resource type="Resource" id="n_crossbow_elements_b"]
+script = ExtResource("node_script")
+id = &"crossbow_elements_b"
+display_name = "폭풍"
+description = "연쇄 대상 3명, 튈 때마다 번개"
+kind = 2
+region = 9
+position = Vector2(187.0, 1510.0)
+links = Array[StringName]([&"crossbow_elements_enh"])
+cost = 1
+tree_main = &"crossbow"
+tier = 3
+max_rank = 1
+requires = &"crossbow_elements_enh"
+group = &"crossbow_elements_var"
+effect = 27
+amount = 0.5
+count = 3
+reach = 170.0
+
+[sub_resource type="Resource" id="n_crossbow_ult_0"]
+script = ExtResource("node_script")
+id = &"crossbow_ult_0"
+display_name = "단 한 발"
+description = "주무기 피해 x3. 대신 내 탄이 화면에 하나뿐일 때만 쏠 수 있음"
+kind = 3
+region = 0
+position = Vector2(-250.0, 1740.0)
+links = Array[StringName]([])
+cost = 2
+tree_main = &"crossbow"
+tier = 4
+max_rank = 1
+group = &"crossbow_ult"
+effect = 42
+amount = 3.0
+
+[sub_resource type="Resource" id="n_crossbow_ult_1"]
+script = ExtResource("node_script")
+id = &"crossbow_ult_1"
+display_name = "지휘관"
+description = "보조 무기 공격 속도 +50%, 보조 칸 +1. 대신 주무기 피해 -30%"
+kind = 3
+region = 0
+position = Vector2(0.0, 1740.0)
+links = Array[StringName]([])
+cost = 2
+tree_main = &"crossbow"
+tier = 4
+max_rank = 1
+group = &"crossbow_ult"
+effect = 44
+amount = 0.5
+threshold = 0.3
+
+[sub_resource type="Resource" id="n_crossbow_ult_2"]
+script = ExtResource("node_script")
+id = &"crossbow_ult_2"
+display_name = "영웅의 깃발"
+description = "영웅 피해·맷집 +50%. 대신 주무기 재장전 +25%"
+kind = 3
+region = 0
+position = Vector2(250.0, 1740.0)
+links = Array[StringName]([])
+cost = 2
+tree_main = &"crossbow"
+tier = 4
+max_rank = 1
+group = &"crossbow_ult"
+effect = 47
+amount = 0.5
+threshold = 0.25
+
+[sub_resource type="Resource" id="n_mortar_start"]
+script = ExtResource("node_script")
+id = &"mortar_start"
+display_name = "박격포"
+description = "멀리 포탄을 떨어뜨리는 박격포의 시작 스킬"
+kind = 0
+region = 0
+position = Vector2(0.0, -260.0)
+links = Array[StringName]([])
+start_main = &"mortar"
+cost = 1
+tree_main = &"mortar"
+tier = 0
+max_rank = 1
+effect = 0
+
+[sub_resource type="Resource" id="n_mortar_shell"]
+script = ExtResource("node_script")
+id = &"mortar_shell"
+display_name = "포격"
+description = "주무기 피해 +6% (랭크당)"
+kind = 1
+region = 4
+position = Vector2(-125.0, 0.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"mortar"
+tier = 0
+max_rank = 5
+effect = 1
+amount = 0.06
+
+[sub_resource type="Resource" id="n_mortar_shell_enh"]
+script = ExtResource("node_script")
+id = &"mortar_shell_enh"
+display_name = "확산 폭발"
+description = "맞으면 주변 70px에 피해 40% 폭발"
+kind = 2
+region = 4
+position = Vector2(-125.0, 120.0)
+links = Array[StringName]([&"mortar_shell"])
+cost = 1
+tree_main = &"mortar"
+tier = 0
+max_rank = 1
+requires = &"mortar_shell"
+effect = 20
 amount = 0.4
-duration = 2.0
+reach = 70.0
 
-[sub_resource type="Resource" id="n_link_mark"]
+[sub_resource type="Resource" id="n_mortar_shell_a"]
 script = ExtResource("node_script")
-id = &"link_mark"
-display_name = "표적 지정"
-description = "발리스타에 맞은 적 표시 (3초). 표시된 적에게 주무기 피해 x2"
+id = &"mortar_shell_a"
+display_name = "소이탄"
+description = "처치한 자리에 3초 동안 불길"
 kind = 2
-region = 0
-position = Vector2(500.0, -0.0)
-links = Array[StringName]([&"ballista_e", &"physical_d"])
+region = 4
+position = Vector2(-187.0, 250.0)
+links = Array[StringName]([&"mortar_shell_enh"])
 cost = 1
-effect = 37
-amount = 2.0
+tree_main = &"mortar"
+tier = 0
+max_rank = 1
+requires = &"mortar_shell_enh"
+group = &"mortar_shell_var"
+effect = 21
+amount = 3.0
 duration = 3.0
+reach = 70.0
 
-[sub_resource type="Resource" id="n_link_command"]
+[sub_resource type="Resource" id="n_mortar_shell_b"]
 script = ExtResource("node_script")
-id = &"link_command"
-display_name = "지휘 사격"
-description = "영웅이 내 탄이 마지막으로 맞힌 적을 공격, 그 적에게 영웅 피해 +25%"
+id = &"mortar_shell_b"
+display_name = "냉기탄"
+description = "주무기가 냉기 속성이 되고 맞은 적을 40% 둔화 (2초)"
 kind = 2
-region = 0
-position = Vector2(154.5, 475.5)
-links = Array[StringName]([&"heroes_e", &"wall_d"])
+region = 4
+position = Vector2(-63.0, 250.0)
+links = Array[StringName]([&"mortar_shell_enh"])
 cost = 1
-effect = 40
+tree_main = &"mortar"
+tier = 0
+max_rank = 1
+requires = &"mortar_shell_enh"
+group = &"mortar_shell_var"
+effect = 18
+element = 1
+duration = 2.0
+threshold = 0.4
+
+[sub_resource type="Resource" id="n_mortar_battery"]
+script = ExtResource("node_script")
+id = &"mortar_battery"
+display_name = "장전"
+description = "주무기 재장전 -6% (랭크당)"
+kind = 1
+region = 6
+position = Vector2(125.0, 0.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"mortar"
+tier = 0
+max_rank = 5
+effect = 2
+amount = 0.06
+
+[sub_resource type="Resource" id="n_mortar_battery_enh"]
+script = ExtResource("node_script")
+id = &"mortar_battery_enh"
+display_name = "쌍포"
+description = "한 번에 포탄 +1"
+kind = 2
+region = 6
+position = Vector2(125.0, 120.0)
+links = Array[StringName]([&"mortar_battery"])
+cost = 1
+tree_main = &"mortar"
+tier = 0
+max_rank = 1
+requires = &"mortar_battery"
+effect = 5
+count = 1
+
+[sub_resource type="Resource" id="n_mortar_battery_a"]
+script = ExtResource("node_script")
+id = &"mortar_battery_a"
+display_name = "충격파"
+description = "맞은 적을 50px 밀어냄"
+kind = 2
+region = 6
+position = Vector2(63.0, 250.0)
+links = Array[StringName]([&"mortar_battery_enh"])
+cost = 1
+tree_main = &"mortar"
+tier = 0
+max_rank = 1
+requires = &"mortar_battery_enh"
+group = &"mortar_battery_var"
+effect = 29
+reach = 50.0
+
+[sub_resource type="Resource" id="n_mortar_battery_b"]
+script = ExtResource("node_script")
+id = &"mortar_battery_b"
+display_name = "기절탄"
+description = "맞은 적을 20% 확률로 0.8초 기절"
+kind = 2
+region = 6
+position = Vector2(187.0, 250.0)
+links = Array[StringName]([&"mortar_battery_enh"])
+cost = 1
+tree_main = &"mortar"
+tier = 0
+max_rank = 1
+requires = &"mortar_battery_enh"
+group = &"mortar_battery_var"
+effect = 26
+chance = 0.2
+duration = 0.8
+
+[sub_resource type="Resource" id="n_mortar_barrage"]
+script = ExtResource("node_script")
+id = &"mortar_barrage"
+display_name = "충전"
+description = "충전 시간 -10% (랭크당)"
+kind = 1
+region = 8
+position = Vector2(-125.0, 420.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"mortar"
+tier = 1
+max_rank = 3
+effect = 14
+amount = 0.1
+
+[sub_resource type="Resource" id="n_mortar_barrage_enh"]
+script = ExtResource("node_script")
+id = &"mortar_barrage_enh"
+display_name = "융단 폭격"
+description = "충전 사격 피해 +40%"
+kind = 2
+region = 8
+position = Vector2(-125.0, 540.0)
+links = Array[StringName]([&"mortar_barrage"])
+cost = 1
+tree_main = &"mortar"
+tier = 1
+max_rank = 1
+requires = &"mortar_barrage"
+effect = 15
+amount = 0.4
+
+[sub_resource type="Resource" id="n_mortar_barrage_a"]
+script = ExtResource("node_script")
+id = &"mortar_barrage_a"
+display_name = "공성"
+description = "체력 50% 넘는 적에게 피해 x1.4"
+kind = 2
+region = 8
+position = Vector2(-187.0, 670.0)
+links = Array[StringName]([&"mortar_barrage_enh"])
+cost = 1
+tree_main = &"mortar"
+tier = 1
+max_rank = 1
+requires = &"mortar_barrage_enh"
+group = &"mortar_barrage_var"
+effect = 30
+amount = 1.4
+threshold = 0.5
+
+[sub_resource type="Resource" id="n_mortar_barrage_b"]
+script = ExtResource("node_script")
+id = &"mortar_barrage_b"
+display_name = "정밀 포격"
+description = "치명타 확률 +12%"
+kind = 2
+region = 8
+position = Vector2(-63.0, 670.0)
+links = Array[StringName]([&"mortar_barrage_enh"])
+cost = 1
+tree_main = &"mortar"
+tier = 1
+max_rank = 1
+requires = &"mortar_barrage_enh"
+group = &"mortar_barrage_var"
+effect = 12
+chance = 0.12
+
+[sub_resource type="Resource" id="n_mortar_napalm"]
+script = ExtResource("node_script")
+id = &"mortar_napalm"
+display_name = "원소 강화"
+description = "화상·둔화·폭발·연쇄 위력 +12% (랭크당)"
+kind = 1
+region = 9
+position = Vector2(125.0, 420.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"mortar"
+tier = 1
+max_rank = 5
+effect = 16
+amount = 0.12
+
+[sub_resource type="Resource" id="n_mortar_napalm_enh"]
+script = ExtResource("node_script")
+id = &"mortar_napalm_enh"
+display_name = "화염탄"
+description = "주무기가 화염 속성이 되고 맞은 적이 3초 동안 불탐"
+kind = 2
+region = 9
+position = Vector2(125.0, 540.0)
+links = Array[StringName]([&"mortar_napalm"])
+cost = 1
+tree_main = &"mortar"
+tier = 1
+max_rank = 1
+requires = &"mortar_napalm"
+effect = 18
+element = 0
+duration = 3.0
+threshold = 2.0
+
+[sub_resource type="Resource" id="n_mortar_napalm_a"]
+script = ExtResource("node_script")
+id = &"mortar_napalm_a"
+display_name = "잿불"
+description = "불타는 적에게 주무기 피해 +30%"
+kind = 2
+region = 9
+position = Vector2(63.0, 670.0)
+links = Array[StringName]([&"mortar_napalm_enh"])
+cost = 1
+tree_main = &"mortar"
+tier = 1
+max_rank = 1
+requires = &"mortar_napalm_enh"
+group = &"mortar_napalm_var"
+effect = 33
+amount = 0.3
+
+[sub_resource type="Resource" id="n_mortar_napalm_b"]
+script = ExtResource("node_script")
+id = &"mortar_napalm_b"
+display_name = "전격탄"
+description = "주무기가 전격 속성이 되고 가까운 적 2명에게 50% 연쇄"
+kind = 2
+region = 9
+position = Vector2(187.0, 670.0)
+links = Array[StringName]([&"mortar_napalm_enh"])
+cost = 1
+tree_main = &"mortar"
+tier = 1
+max_rank = 1
+requires = &"mortar_napalm_enh"
+group = &"mortar_napalm_var"
+effect = 18
+element = 2
+count = 2
+reach = 140.0
+threshold = 0.5
+
+[sub_resource type="Resource" id="n_mortar_regen"]
+script = ExtResource("node_script")
+id = &"mortar_regen"
+display_name = "영웅 재생"
+description = "영웅 체력이 초당 1%씩 회복 (랭크당)"
+kind = 1
+region = 5
+position = Vector2(-375.0, 840.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"mortar"
+tier = 2
+max_rank = 5
+effect = 49
+amount = 0.01
+
+[sub_resource type="Resource" id="n_mortar_regen_enh"]
+script = ExtResource("node_script")
+id = &"mortar_regen_enh"
+display_name = "응급 처치"
+description = "영웅이 받는 피해 -20%"
+kind = 2
+region = 5
+position = Vector2(-375.0, 960.0)
+links = Array[StringName]([&"mortar_regen"])
+cost = 1
+tree_main = &"mortar"
+tier = 2
+max_rank = 1
+requires = &"mortar_regen"
+effect = 11
+amount = 0.2
+
+[sub_resource type="Resource" id="n_mortar_regen_a"]
+script = ExtResource("node_script")
+id = &"mortar_regen_a"
+display_name = "철벽 수비"
+description = "근접 영웅이 적을 1마리 더 붙잡음"
+kind = 2
+region = 5
+position = Vector2(-437.0, 1090.0)
+links = Array[StringName]([&"mortar_regen_enh"])
+cost = 1
+tree_main = &"mortar"
+tier = 2
+max_rank = 1
+requires = &"mortar_regen_enh"
+group = &"mortar_regen_var"
+effect = 52
+count = 1
+
+[sub_resource type="Resource" id="n_mortar_regen_b"]
+script = ExtResource("node_script")
+id = &"mortar_regen_b"
+display_name = "전투 함성"
+description = "영웅 피해 +25%"
+kind = 2
+region = 5
+position = Vector2(-313.0, 1090.0)
+links = Array[StringName]([&"mortar_regen_enh"])
+cost = 1
+tree_main = &"mortar"
+tier = 2
+max_rank = 1
+requires = &"mortar_regen_enh"
+group = &"mortar_regen_var"
+effect = 10
 amount = 0.25
 
-[sub_resource type="Resource" id="n_link_lightning_rod"]
+[sub_resource type="Resource" id="n_mortar_joint"]
 script = ExtResource("node_script")
-id = &"link_lightning_rod"
-display_name = "피뢰침"
-description = "충전 사격에 맞은 적에게 테슬라가 3초 동안 매초 번개"
-kind = 2
-region = 0
-position = Vector2(-404.5, 293.9)
-links = Array[StringName]([&"shock_e", &"tesla_d"])
+id = &"mortar_joint"
+display_name = "협공 포격"
+description = "영웅이 붙잡은 적에게 주무기 피해 +12% (랭크당)"
+kind = 1
+region = 5
+position = Vector2(-125.0, 840.0)
+links = Array[StringName]([])
 cost = 1
-effect = 36
+tree_main = &"mortar"
+tier = 2
+max_rank = 5
+effect = 50
+amount = 0.12
+
+[sub_resource type="Resource" id="n_mortar_joint_enh"]
+script = ExtResource("node_script")
+id = &"mortar_joint_enh"
+display_name = "의무 포탄"
+description = "폭발 범위 안의 영웅이 체력 8% 회복"
+kind = 2
+region = 5
+position = Vector2(-125.0, 960.0)
+links = Array[StringName]([&"mortar_joint"])
+cost = 1
+tree_main = &"mortar"
+tier = 2
+max_rank = 1
+requires = &"mortar_joint"
+effect = 54
+amount = 0.08
+
+[sub_resource type="Resource" id="n_mortar_joint_a"]
+script = ExtResource("node_script")
+id = &"mortar_joint_a"
+display_name = "철벽 진지"
+description = "근접 영웅이 적을 1마리 더 붙잡음"
+kind = 2
+region = 5
+position = Vector2(-187.0, 1090.0)
+links = Array[StringName]([&"mortar_joint_enh"])
+cost = 1
+tree_main = &"mortar"
+tier = 2
+max_rank = 1
+requires = &"mortar_joint_enh"
+group = &"mortar_joint_var"
+effect = 52
+count = 1
+
+[sub_resource type="Resource" id="n_mortar_joint_b"]
+script = ExtResource("node_script")
+id = &"mortar_joint_b"
+display_name = "엄호 사격"
+description = "영웅이 내가 마지막에 맞힌 적을 노리고 그 적에게 피해 +30%"
+kind = 2
+region = 5
+position = Vector2(-63.0, 1090.0)
+links = Array[StringName]([&"mortar_joint_enh"])
+cost = 1
+tree_main = &"mortar"
+tier = 2
+max_rank = 1
+requires = &"mortar_joint_enh"
+group = &"mortar_joint_var"
+effect = 40
+amount = 0.3
+
+[sub_resource type="Resource" id="n_mortar_hero_arms"]
+script = ExtResource("node_script")
+id = &"mortar_hero_arms"
+display_name = "영웅 무장"
+description = "영웅 피해 +8% (랭크당)"
+kind = 1
+region = 5
+position = Vector2(125.0, 840.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"mortar"
+tier = 2
+max_rank = 5
+effect = 10
+amount = 0.08
+
+[sub_resource type="Resource" id="n_mortar_hero_armor"]
+script = ExtResource("node_script")
+id = &"mortar_hero_armor"
+display_name = "영웅 갑옷"
+description = "영웅이 받는 피해 -10% (랭크당)"
+kind = 1
+region = 5
+position = Vector2(375.0, 840.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"mortar"
+tier = 2
+max_rank = 3
+effect = 11
+amount = 0.1
+
+[sub_resource type="Resource" id="n_mortar_turret"]
+script = ExtResource("node_script")
+id = &"mortar_turret"
+display_name = "포탑 연계"
+description = "보조 무기 피해 +8% (랭크당)"
+kind = 1
+region = 3
+position = Vector2(-125.0, 1260.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"mortar"
+tier = 3
+max_rank = 5
+effect = 6
+amount = 0.08
+
+[sub_resource type="Resource" id="n_mortar_turret_enh"]
+script = ExtResource("node_script")
+id = &"mortar_turret_enh"
+display_name = "포탑 속사"
+description = "보조 무기 공격 속도 +15%"
+kind = 2
+region = 3
+position = Vector2(-125.0, 1380.0)
+links = Array[StringName]([&"mortar_turret"])
+cost = 1
+tree_main = &"mortar"
+tier = 3
+max_rank = 1
+requires = &"mortar_turret"
+effect = 7
+amount = 0.15
+
+[sub_resource type="Resource" id="n_mortar_turret_a"]
+script = ExtResource("node_script")
+id = &"mortar_turret_a"
+display_name = "관통 화살"
+description = "보조 무기 화살이 적 1명을 더 꿰뚫음"
+kind = 2
+region = 3
+position = Vector2(-187.0, 1510.0)
+links = Array[StringName]([&"mortar_turret_enh"])
+cost = 1
+tree_main = &"mortar"
+tier = 3
+max_rank = 1
+requires = &"mortar_turret_enh"
+group = &"mortar_turret_var"
+effect = 32
+count = 1
+
+[sub_resource type="Resource" id="n_mortar_turret_b"]
+script = ExtResource("node_script")
+id = &"mortar_turret_b"
+display_name = "서리 화살촉"
+description = "보조 무기에 맞은 적이 30% 둔화 (1.5초)"
+kind = 2
+region = 3
+position = Vector2(-63.0, 1510.0)
+links = Array[StringName]([&"mortar_turret_enh"])
+cost = 1
+tree_main = &"mortar"
+tier = 3
+max_rank = 1
+requires = &"mortar_turret_enh"
+group = &"mortar_turret_var"
+effect = 31
+amount = 0.3
+duration = 1.5
+
+[sub_resource type="Resource" id="n_mortar_focus"]
+script = ExtResource("node_script")
+id = &"mortar_focus"
+display_name = "화력 집중"
+description = "치명타 확률 +4% (랭크당)"
+kind = 1
+region = 1
+position = Vector2(125.0, 1260.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"mortar"
+tier = 3
+max_rank = 5
+effect = 12
+chance = 0.04
+
+[sub_resource type="Resource" id="n_mortar_focus_enh"]
+script = ExtResource("node_script")
+id = &"mortar_focus_enh"
+display_name = "파쇄"
+description = "둔화·빙결된 적에게 피해 x1.3"
+kind = 2
+region = 1
+position = Vector2(125.0, 1380.0)
+links = Array[StringName]([&"mortar_focus"])
+cost = 1
+tree_main = &"mortar"
+tier = 3
+max_rank = 1
+requires = &"mortar_focus"
+effect = 24
+amount = 1.3
+
+[sub_resource type="Resource" id="n_mortar_focus_a"]
+script = ExtResource("node_script")
+id = &"mortar_focus_a"
+display_name = "급소 사냥"
+description = "약점 배율 +0.4"
+kind = 2
+region = 1
+position = Vector2(63.0, 1510.0)
+links = Array[StringName]([&"mortar_focus_enh"])
+cost = 1
+tree_main = &"mortar"
+tier = 3
+max_rank = 1
+requires = &"mortar_focus_enh"
+group = &"mortar_focus_var"
+effect = 17
+amount = 0.4
+
+[sub_resource type="Resource" id="n_mortar_focus_b"]
+script = ExtResource("node_script")
+id = &"mortar_focus_b"
+display_name = "영구 동토"
+description = "둔화·빙결된 적을 처치하면 주변에 그 적 최대 체력 30% 냉기 피해"
+kind = 2
+region = 1
+position = Vector2(187.0, 1510.0)
+links = Array[StringName]([&"mortar_focus_enh"])
+cost = 1
+tree_main = &"mortar"
+tier = 3
+max_rank = 1
+requires = &"mortar_focus_enh"
+group = &"mortar_focus_var"
+effect = 34
+amount = 0.3
+reach = 90.0
+
+[sub_resource type="Resource" id="n_mortar_ult_0"]
+script = ExtResource("node_script")
+id = &"mortar_ult_0"
+display_name = "유리 대포"
+description = "주무기 피해 +60%. 대신 성벽 최대 체력 -40%"
+kind = 3
+region = 0
+position = Vector2(-250.0, 1740.0)
+links = Array[StringName]([])
+cost = 2
+tree_main = &"mortar"
+tier = 4
+max_rank = 1
+group = &"mortar_ult"
+effect = 41
+amount = 0.6
+threshold = 0.4
+
+[sub_resource type="Resource" id="n_mortar_ult_1"]
+script = ExtResource("node_script")
+id = &"mortar_ult_1"
+display_name = "장인"
+description = "충전 시간 절반, 충전 사격 피해 x5. 대신 꾹 눌러 연사 불가"
+kind = 3
+region = 0
+position = Vector2(0.0, 1740.0)
+links = Array[StringName]([])
+cost = 2
+tree_main = &"mortar"
+tier = 4
+max_rank = 1
+group = &"mortar_ult"
+effect = 45
+amount = 5.0
+threshold = 0.5
+
+[sub_resource type="Resource" id="n_mortar_ult_2"]
+script = ExtResource("node_script")
+id = &"mortar_ult_2"
+display_name = "철벽"
+description = "성벽이 초당 2% 회복, 맞으면 가까운 적에게 반격. 대신 처치 골드 -50%"
+kind = 3
+region = 0
+position = Vector2(250.0, 1740.0)
+links = Array[StringName]([])
+cost = 2
+tree_main = &"mortar"
+tier = 4
+max_rank = 1
+group = &"mortar_ult"
+effect = 48
+amount = 0.02
+threshold = 0.5
+
+[sub_resource type="Resource" id="n_crystal_start"]
+script = ExtResource("node_script")
+id = &"crystal_start"
+display_name = "마력 수정"
+description = "광선을 쏘는 마력 수정의 시작 스킬"
+kind = 0
+region = 0
+position = Vector2(0.0, -260.0)
+links = Array[StringName]([])
+start_main = &"crystal"
+cost = 1
+tree_main = &"crystal"
+tier = 0
+max_rank = 1
+effect = 0
+
+[sub_resource type="Resource" id="n_crystal_beam"]
+script = ExtResource("node_script")
+id = &"crystal_beam"
+display_name = "광선 강화"
+description = "주무기 피해 +6% (랭크당)"
+kind = 1
+region = 7
+position = Vector2(-125.0, 0.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"crystal"
+tier = 0
+max_rank = 5
+effect = 1
+amount = 0.06
+
+[sub_resource type="Resource" id="n_crystal_beam_enh"]
+script = ExtResource("node_script")
+id = &"crystal_beam_enh"
+display_name = "집중"
+description = "치명타 확률 +10%"
+kind = 2
+region = 7
+position = Vector2(-125.0, 120.0)
+links = Array[StringName]([&"crystal_beam"])
+cost = 1
+tree_main = &"crystal"
+tier = 0
+max_rank = 1
+requires = &"crystal_beam"
+effect = 12
+chance = 0.1
+
+[sub_resource type="Resource" id="n_crystal_beam_a"]
+script = ExtResource("node_script")
+id = &"crystal_beam_a"
+display_name = "화염탄"
+description = "주무기가 화염 속성이 되고 맞은 적이 3초 동안 불탐"
+kind = 2
+region = 7
+position = Vector2(-187.0, 250.0)
+links = Array[StringName]([&"crystal_beam_enh"])
+cost = 1
+tree_main = &"crystal"
+tier = 0
+max_rank = 1
+requires = &"crystal_beam_enh"
+group = &"crystal_beam_var"
+effect = 18
+element = 0
+duration = 3.0
+threshold = 2.0
+
+[sub_resource type="Resource" id="n_crystal_beam_b"]
+script = ExtResource("node_script")
+id = &"crystal_beam_b"
+display_name = "냉기탄"
+description = "주무기가 냉기 속성이 되고 맞은 적을 40% 둔화 (2초)"
+kind = 2
+region = 7
+position = Vector2(-63.0, 250.0)
+links = Array[StringName]([&"crystal_beam_enh"])
+cost = 1
+tree_main = &"crystal"
+tier = 0
+max_rank = 1
+requires = &"crystal_beam_enh"
+group = &"crystal_beam_var"
+effect = 18
+element = 1
+duration = 2.0
+threshold = 0.4
+
+[sub_resource type="Resource" id="n_crystal_lance"]
+script = ExtResource("node_script")
+id = &"crystal_lance"
+display_name = "충전"
+description = "충전 시간 -10% (랭크당)"
+kind = 1
+region = 8
+position = Vector2(125.0, 0.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"crystal"
+tier = 0
+max_rank = 3
+effect = 14
+amount = 0.1
+
+[sub_resource type="Resource" id="n_crystal_lance_enh"]
+script = ExtResource("node_script")
+id = &"crystal_lance_enh"
+display_name = "창 강화"
+description = "충전 사격 피해 +40%"
+kind = 2
+region = 8
+position = Vector2(125.0, 120.0)
+links = Array[StringName]([&"crystal_lance"])
+cost = 1
+tree_main = &"crystal"
+tier = 0
+max_rank = 1
+requires = &"crystal_lance"
+effect = 15
+amount = 0.4
+
+[sub_resource type="Resource" id="n_crystal_lance_a"]
+script = ExtResource("node_script")
+id = &"crystal_lance_a"
+display_name = "전격탄"
+description = "주무기가 전격 속성이 되고 가까운 적 2명에게 50% 연쇄"
+kind = 2
+region = 8
+position = Vector2(63.0, 250.0)
+links = Array[StringName]([&"crystal_lance_enh"])
+cost = 1
+tree_main = &"crystal"
+tier = 0
+max_rank = 1
+requires = &"crystal_lance_enh"
+group = &"crystal_lance_var"
+effect = 18
+element = 2
+count = 2
+reach = 140.0
+threshold = 0.5
+
+[sub_resource type="Resource" id="n_crystal_lance_b"]
+script = ExtResource("node_script")
+id = &"crystal_lance_b"
+display_name = "공성"
+description = "체력 50% 넘는 적에게 피해 x1.4"
+kind = 2
+region = 8
+position = Vector2(187.0, 250.0)
+links = Array[StringName]([&"crystal_lance_enh"])
+cost = 1
+tree_main = &"crystal"
+tier = 0
+max_rank = 1
+requires = &"crystal_lance_enh"
+group = &"crystal_lance_var"
+effect = 30
+amount = 1.4
+threshold = 0.5
+
+[sub_resource type="Resource" id="n_crystal_arcane"]
+script = ExtResource("node_script")
+id = &"crystal_arcane"
+display_name = "원소 강화"
+description = "화상·둔화·폭발·연쇄 위력 +12% (랭크당)"
+kind = 1
+region = 9
+position = Vector2(-125.0, 420.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"crystal"
+tier = 1
+max_rank = 5
+effect = 16
+amount = 0.12
+
+[sub_resource type="Resource" id="n_crystal_arcane_enh"]
+script = ExtResource("node_script")
+id = &"crystal_arcane_enh"
+display_name = "파쇄"
+description = "둔화·빙결된 적에게 피해 x1.3"
+kind = 2
+region = 9
+position = Vector2(-125.0, 540.0)
+links = Array[StringName]([&"crystal_arcane"])
+cost = 1
+tree_main = &"crystal"
+tier = 1
+max_rank = 1
+requires = &"crystal_arcane"
+effect = 24
+amount = 1.3
+
+[sub_resource type="Resource" id="n_crystal_arcane_a"]
+script = ExtResource("node_script")
+id = &"crystal_arcane_a"
+display_name = "잿불"
+description = "불타는 적에게 주무기 피해 +30%"
+kind = 2
+region = 9
+position = Vector2(-187.0, 670.0)
+links = Array[StringName]([&"crystal_arcane_enh"])
+cost = 1
+tree_main = &"crystal"
+tier = 1
+max_rank = 1
+requires = &"crystal_arcane_enh"
+group = &"crystal_arcane_var"
+effect = 33
+amount = 0.3
+
+[sub_resource type="Resource" id="n_crystal_arcane_b"]
+script = ExtResource("node_script")
+id = &"crystal_arcane_b"
+display_name = "연쇄 광선"
+description = "맞으면 가까운 적 2명에게 50% 번개"
+kind = 2
+region = 9
+position = Vector2(-63.0, 670.0)
+links = Array[StringName]([&"crystal_arcane_enh"])
+cost = 1
+tree_main = &"crystal"
+tier = 1
+max_rank = 1
+requires = &"crystal_arcane_enh"
+group = &"crystal_arcane_var"
+effect = 25
+amount = 0.5
+count = 2
+reach = 160.0
+
+[sub_resource type="Resource" id="n_crystal_precision"]
+script = ExtResource("node_script")
+id = &"crystal_precision"
+display_name = "정조준"
+description = "치명타 확률 +4% (랭크당)"
+kind = 1
+region = 1
+position = Vector2(125.0, 420.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"crystal"
+tier = 1
+max_rank = 5
+effect = 12
+chance = 0.04
+
+[sub_resource type="Resource" id="n_crystal_precision_enh"]
+script = ExtResource("node_script")
+id = &"crystal_precision_enh"
+display_name = "급소 사냥"
+description = "약점 배율 +0.4"
+kind = 2
+region = 1
+position = Vector2(125.0, 540.0)
+links = Array[StringName]([&"crystal_precision"])
+cost = 1
+tree_main = &"crystal"
+tier = 1
+max_rank = 1
+requires = &"crystal_precision"
+effect = 17
+amount = 0.4
+
+[sub_resource type="Resource" id="n_crystal_precision_a"]
+script = ExtResource("node_script")
+id = &"crystal_precision_a"
+display_name = "마비 광선"
+description = "맞은 적을 10% 확률로 0.6초 기절"
+kind = 2
+region = 1
+position = Vector2(63.0, 670.0)
+links = Array[StringName]([&"crystal_precision_enh"])
+cost = 1
+tree_main = &"crystal"
+tier = 1
+max_rank = 1
+requires = &"crystal_precision_enh"
+group = &"crystal_precision_var"
+effect = 26
+chance = 0.1
+duration = 0.6
+
+[sub_resource type="Resource" id="n_crystal_precision_b"]
+script = ExtResource("node_script")
+id = &"crystal_precision_b"
+display_name = "빙결"
+description = "맞은 적을 12% 확률로 1초 얼림"
+kind = 2
+region = 1
+position = Vector2(187.0, 670.0)
+links = Array[StringName]([&"crystal_precision_enh"])
+cost = 1
+tree_main = &"crystal"
+tier = 1
+max_rank = 1
+requires = &"crystal_precision_enh"
+group = &"crystal_precision_var"
+effect = 23
+chance = 0.12
+duration = 1.0
+
+[sub_resource type="Resource" id="n_crystal_regen"]
+script = ExtResource("node_script")
+id = &"crystal_regen"
+display_name = "영웅 재생"
+description = "영웅 체력이 초당 1%씩 회복 (랭크당)"
+kind = 1
+region = 5
+position = Vector2(-375.0, 840.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"crystal"
+tier = 2
+max_rank = 5
+effect = 49
+amount = 0.01
+
+[sub_resource type="Resource" id="n_crystal_regen_enh"]
+script = ExtResource("node_script")
+id = &"crystal_regen_enh"
+display_name = "응급 처치"
+description = "영웅이 받는 피해 -20%"
+kind = 2
+region = 5
+position = Vector2(-375.0, 960.0)
+links = Array[StringName]([&"crystal_regen"])
+cost = 1
+tree_main = &"crystal"
+tier = 2
+max_rank = 1
+requires = &"crystal_regen"
+effect = 11
+amount = 0.2
+
+[sub_resource type="Resource" id="n_crystal_regen_a"]
+script = ExtResource("node_script")
+id = &"crystal_regen_a"
+display_name = "철벽 수비"
+description = "근접 영웅이 적을 1마리 더 붙잡음"
+kind = 2
+region = 5
+position = Vector2(-437.0, 1090.0)
+links = Array[StringName]([&"crystal_regen_enh"])
+cost = 1
+tree_main = &"crystal"
+tier = 2
+max_rank = 1
+requires = &"crystal_regen_enh"
+group = &"crystal_regen_var"
+effect = 52
+count = 1
+
+[sub_resource type="Resource" id="n_crystal_regen_b"]
+script = ExtResource("node_script")
+id = &"crystal_regen_b"
+display_name = "전투 함성"
+description = "영웅 피해 +25%"
+kind = 2
+region = 5
+position = Vector2(-313.0, 1090.0)
+links = Array[StringName]([&"crystal_regen_enh"])
+cost = 1
+tree_main = &"crystal"
+tier = 2
+max_rank = 1
+requires = &"crystal_regen_enh"
+group = &"crystal_regen_var"
+effect = 10
+amount = 0.25
+
+[sub_resource type="Resource" id="n_crystal_resonance"]
+script = ExtResource("node_script")
+id = &"crystal_resonance"
+display_name = "공명"
+description = "영웅이 붙잡은 적에게 주무기 피해 +10% (랭크당)"
+kind = 1
+region = 5
+position = Vector2(-125.0, 840.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"crystal"
+tier = 2
+max_rank = 5
+effect = 50
+amount = 0.1
+
+[sub_resource type="Resource" id="n_crystal_resonance_enh"]
+script = ExtResource("node_script")
+id = &"crystal_resonance_enh"
+display_name = "공명 충전"
+description = "영웅이 스킬을 쓰면 수정이 바로 식고 3초간 광선 피해 x1.5"
+kind = 2
+region = 5
+position = Vector2(-125.0, 960.0)
+links = Array[StringName]([&"crystal_resonance"])
+cost = 1
+tree_main = &"crystal"
+tier = 2
+max_rank = 1
+requires = &"crystal_resonance"
+effect = 55
+amount = 3.0
+
+[sub_resource type="Resource" id="n_crystal_resonance_a"]
+script = ExtResource("node_script")
+id = &"crystal_resonance_a"
+display_name = "영웅 숙련"
+description = "영웅 스킬 대기 시간 -30%"
+kind = 2
+region = 5
+position = Vector2(-187.0, 1090.0)
+links = Array[StringName]([&"crystal_resonance_enh"])
+cost = 1
+tree_main = &"crystal"
+tier = 2
+max_rank = 1
+requires = &"crystal_resonance_enh"
+group = &"crystal_resonance_var"
+effect = 51
+amount = 0.3
+
+[sub_resource type="Resource" id="n_crystal_resonance_b"]
+script = ExtResource("node_script")
+id = &"crystal_resonance_b"
+display_name = "영웅 표식"
+description = "영웅이 때린 적을 3초 표시, 주무기 피해 x1.3"
+kind = 2
+region = 5
+position = Vector2(-63.0, 1090.0)
+links = Array[StringName]([&"crystal_resonance_enh"])
+cost = 1
+tree_main = &"crystal"
+tier = 2
+max_rank = 1
+requires = &"crystal_resonance_enh"
+group = &"crystal_resonance_var"
+effect = 53
+amount = 1.3
 duration = 3.0
 
-[sub_resource type="Resource" id="n_link_flame_pass"]
+[sub_resource type="Resource" id="n_crystal_hero_arms"]
 script = ExtResource("node_script")
-id = &"link_flame_pass"
-display_name = "불꽃 통과"
-description = "화염방사기 불길을 지난 탄이 화염탄이 되어 불태움"
-kind = 2
-region = 0
-position = Vector2(-404.5, -293.9)
-links = Array[StringName]([&"fire_e", &"flamethrower_d"])
+id = &"crystal_hero_arms"
+display_name = "영웅 무장"
+description = "영웅 피해 +8% (랭크당)"
+kind = 1
+region = 5
+position = Vector2(125.0, 840.0)
+links = Array[StringName]([])
 cost = 1
-effect = 35
-amount = 2.0
-duration = 3.0
+tree_main = &"crystal"
+tier = 2
+max_rank = 5
+effect = 10
+amount = 0.08
 
-[sub_resource type="Resource" id="n_link_focus_lens"]
+[sub_resource type="Resource" id="n_crystal_hero_armor"]
 script = ExtResource("node_script")
-id = &"link_focus_lens"
+id = &"crystal_hero_armor"
+display_name = "영웅 갑옷"
+description = "영웅이 받는 피해 -10% (랭크당)"
+kind = 1
+region = 5
+position = Vector2(375.0, 840.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"crystal"
+tier = 2
+max_rank = 3
+effect = 11
+amount = 0.1
+
+[sub_resource type="Resource" id="n_crystal_turret"]
+script = ExtResource("node_script")
+id = &"crystal_turret"
+display_name = "포탑 연계"
+description = "보조 무기 피해 +8% (랭크당)"
+kind = 1
+region = 3
+position = Vector2(-125.0, 1260.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"crystal"
+tier = 3
+max_rank = 5
+effect = 6
+amount = 0.08
+
+[sub_resource type="Resource" id="n_crystal_turret_enh"]
+script = ExtResource("node_script")
+id = &"crystal_turret_enh"
+display_name = "포탑 속사"
+description = "보조 무기 공격 속도 +15%"
+kind = 2
+region = 3
+position = Vector2(-125.0, 1380.0)
+links = Array[StringName]([&"crystal_turret"])
+cost = 1
+tree_main = &"crystal"
+tier = 3
+max_rank = 1
+requires = &"crystal_turret"
+effect = 7
+amount = 0.15
+
+[sub_resource type="Resource" id="n_crystal_turret_a"]
+script = ExtResource("node_script")
+id = &"crystal_turret_a"
+display_name = "관통 화살"
+description = "보조 무기 화살이 적 1명을 더 꿰뚫음"
+kind = 2
+region = 3
+position = Vector2(-187.0, 1510.0)
+links = Array[StringName]([&"crystal_turret_enh"])
+cost = 1
+tree_main = &"crystal"
+tier = 3
+max_rank = 1
+requires = &"crystal_turret_enh"
+group = &"crystal_turret_var"
+effect = 32
+count = 1
+
+[sub_resource type="Resource" id="n_crystal_turret_b"]
+script = ExtResource("node_script")
+id = &"crystal_turret_b"
+display_name = "서리 화살촉"
+description = "보조 무기에 맞은 적이 30% 둔화 (1.5초)"
+kind = 2
+region = 3
+position = Vector2(-63.0, 1510.0)
+links = Array[StringName]([&"crystal_turret_enh"])
+cost = 1
+tree_main = &"crystal"
+tier = 3
+max_rank = 1
+requires = &"crystal_turret_enh"
+group = &"crystal_turret_var"
+effect = 31
+amount = 0.3
+duration = 1.5
+
+[sub_resource type="Resource" id="n_crystal_bastion"]
+script = ExtResource("node_script")
+id = &"crystal_bastion"
+display_name = "성벽 결정"
+description = "성벽 최대 체력 +1 (랭크당)"
+kind = 1
+region = 6
+position = Vector2(125.0, 1260.0)
+links = Array[StringName]([])
+cost = 1
+tree_main = &"crystal"
+tier = 3
+max_rank = 3
+effect = 8
+count = 1
+
+[sub_resource type="Resource" id="n_crystal_bastion_enh"]
+script = ExtResource("node_script")
+id = &"crystal_bastion_enh"
+display_name = "재생 결정"
+description = "성벽이 초당 최대 체력 0.4% 회복"
+kind = 2
+region = 6
+position = Vector2(125.0, 1380.0)
+links = Array[StringName]([&"crystal_bastion"])
+cost = 1
+tree_main = &"crystal"
+tier = 3
+max_rank = 1
+requires = &"crystal_bastion"
+effect = 9
+amount = 0.004
+
+[sub_resource type="Resource" id="n_crystal_bastion_a"]
+script = ExtResource("node_script")
+id = &"crystal_bastion_a"
+display_name = "전리품"
+description = "처치 골드 +20%"
+kind = 2
+region = 6
+position = Vector2(63.0, 1510.0)
+links = Array[StringName]([&"crystal_bastion_enh"])
+cost = 1
+tree_main = &"crystal"
+tier = 3
+max_rank = 1
+requires = &"crystal_bastion_enh"
+group = &"crystal_bastion_var"
+effect = 13
+amount = 0.2
+
+[sub_resource type="Resource" id="n_crystal_bastion_b"]
+script = ExtResource("node_script")
+id = &"crystal_bastion_b"
 display_name = "집속 렌즈"
-description = "발리스타가 있으면 수정 빛줄기가 가까운 적 2명에게 갈라짐"
+description = "발리스타가 있으면 광선이 가까운 적 2명에게 갈라짐"
 kind = 2
-region = 0
-position = Vector2(190.1, -138.1)
-links = Array[StringName]([&"frost_crossbow_ring", &"ballista_ring"])
+region = 6
+position = Vector2(187.0, 1510.0)
+links = Array[StringName]([&"crystal_bastion_enh"])
 cost = 1
+tree_main = &"crystal"
+tier = 3
+max_rank = 1
+requires = &"crystal_bastion_enh"
+group = &"crystal_bastion_var"
 effect = 39
 amount = 0.35
 count = 2
 reach = 160.0
 
-[sub_resource type="Resource" id="n_start_mortar"]
+[sub_resource type="Resource" id="n_crystal_ult_0"]
 script = ExtResource("node_script")
-id = &"start_mortar"
-display_name = "박격포"
-description = "박격포의 시작점"
-kind = 0
+id = &"crystal_ult_0"
+display_name = "원소 융합"
+description = "가진 원소 중 적의 약점을 골라 맞힘. 대신 약점 배율 -0.5"
+kind = 3
 region = 0
-position = Vector2(228.7, -703.8)
-links = Array[StringName]([&"frost_f", &"frost_crossbow_f"])
-start_main = &"mortar"
-cost = 1
-effect = 0
+position = Vector2(-250.0, 1740.0)
+links = Array[StringName]([])
+cost = 2
+tree_main = &"crystal"
+tier = 4
+max_rank = 1
+group = &"crystal_ult"
+effect = 46
+amount = 0.5
 
-[sub_resource type="Resource" id="n_start_crossbow"]
+[sub_resource type="Resource" id="n_crystal_ult_1"]
 script = ExtResource("node_script")
-id = &"start_crossbow"
-display_name = "쇠뇌"
-description = "쇠뇌의 시작점"
-kind = 0
+id = &"crystal_ult_1"
+display_name = "장인"
+description = "충전 시간 절반, 충전 사격 피해 x5. 대신 꾹 눌러 연사 불가"
+kind = 3
 region = 0
-position = Vector2(740.0, -0.0)
-links = Array[StringName]([&"ballista_f", &"physical_f"])
-start_main = &"crossbow"
-cost = 1
-effect = 0
+position = Vector2(0.0, 1740.0)
+links = Array[StringName]([])
+cost = 2
+tree_main = &"crystal"
+tier = 4
+max_rank = 1
+group = &"crystal_ult"
+effect = 45
+amount = 5.0
+threshold = 0.5
 
-[sub_resource type="Resource" id="n_start_crystal"]
+[sub_resource type="Resource" id="n_crystal_ult_2"]
 script = ExtResource("node_script")
-id = &"start_crystal"
-display_name = "마력 수정"
-description = "마력 수정의 시작점"
-kind = 0
+id = &"crystal_ult_2"
+display_name = "영웅의 깃발"
+description = "영웅 피해·맷집 +50%. 대신 주무기 재장전 +25%"
+kind = 3
 region = 0
-position = Vector2(-598.7, 435.0)
-links = Array[StringName]([&"shock_f", &"tesla_f"])
-start_main = &"crystal"
-cost = 1
-effect = 0
-
-[sub_resource type="Resource" id="n_start_cannon"]
-script = ExtResource("node_script")
-id = &"start_cannon"
-display_name = "대포"
-description = "대포의 시작점"
-kind = 0
-region = 0
-position = Vector2(-598.7, -435.0)
-links = Array[StringName]([&"fire_f", &"flamethrower_f"])
-start_main = &"cannon"
-cost = 1
-effect = 0
+position = Vector2(250.0, 1740.0)
+links = Array[StringName]([])
+cost = 2
+tree_main = &"crystal"
+tier = 4
+max_rank = 1
+group = &"crystal_ult"
+effect = 47
+amount = 0.5
+threshold = 0.25
 
 [resource]
 script = ExtResource("data_script")
-nodes = Array[ExtResource("node_script")]([SubResource("n_frost_ring"), SubResource("n_frost_a"), SubResource("n_frost_b"), SubResource("n_frost_c"), SubResource("n_frost_d"), SubResource("n_frost_e"), SubResource("n_frost_f"), SubResource("n_frost_g"), SubResource("n_frost_key"), SubResource("n_frost_crossbow_ring"), SubResource("n_frost_crossbow_a"), SubResource("n_frost_crossbow_b"), SubResource("n_frost_crossbow_c"), SubResource("n_frost_crossbow_d"), SubResource("n_frost_crossbow_e"), SubResource("n_frost_crossbow_f"), SubResource("n_frost_crossbow_g"), SubResource("n_ballista_ring"), SubResource("n_ballista_a"), SubResource("n_ballista_b"), SubResource("n_ballista_c"), SubResource("n_ballista_d"), SubResource("n_ballista_e"), SubResource("n_ballista_f"), SubResource("n_ballista_g"), SubResource("n_ballista_key"), SubResource("n_physical_ring"), SubResource("n_physical_a"), SubResource("n_physical_b"), SubResource("n_physical_c"), SubResource("n_physical_d"), SubResource("n_physical_e"), SubResource("n_physical_f"), SubResource("n_physical_g"), SubResource("n_physical_key"), SubResource("n_heroes_ring"), SubResource("n_heroes_a"), SubResource("n_heroes_b"), SubResource("n_heroes_c"), SubResource("n_heroes_d"), SubResource("n_heroes_e"), SubResource("n_heroes_f"), SubResource("n_heroes_g"), SubResource("n_heroes_key"), SubResource("n_wall_ring"), SubResource("n_wall_a"), SubResource("n_wall_b"), SubResource("n_wall_c"), SubResource("n_wall_d"), SubResource("n_wall_e"), SubResource("n_wall_f"), SubResource("n_wall_g"), SubResource("n_wall_key"), SubResource("n_shock_ring"), SubResource("n_shock_a"), SubResource("n_shock_b"), SubResource("n_shock_c"), SubResource("n_shock_d"), SubResource("n_shock_e"), SubResource("n_shock_f"), SubResource("n_shock_g"), SubResource("n_shock_key"), SubResource("n_tesla_ring"), SubResource("n_tesla_a"), SubResource("n_tesla_b"), SubResource("n_tesla_c"), SubResource("n_tesla_d"), SubResource("n_tesla_e"), SubResource("n_tesla_f"), SubResource("n_tesla_g"), SubResource("n_tesla_key"), SubResource("n_fire_ring"), SubResource("n_fire_a"), SubResource("n_fire_b"), SubResource("n_fire_c"), SubResource("n_fire_d"), SubResource("n_fire_e"), SubResource("n_fire_f"), SubResource("n_fire_g"), SubResource("n_fire_key"), SubResource("n_flamethrower_ring"), SubResource("n_flamethrower_a"), SubResource("n_flamethrower_b"), SubResource("n_flamethrower_c"), SubResource("n_flamethrower_d"), SubResource("n_flamethrower_e"), SubResource("n_flamethrower_f"), SubResource("n_flamethrower_g"), SubResource("n_link_frost_barrage"), SubResource("n_link_mark"), SubResource("n_link_command"), SubResource("n_link_lightning_rod"), SubResource("n_link_flame_pass"), SubResource("n_link_focus_lens"), SubResource("n_start_mortar"), SubResource("n_start_crossbow"), SubResource("n_start_crystal"), SubResource("n_start_cannon")])
+nodes = Array[ExtResource("node_script")]([SubResource("n_cannon_start"), SubResource("n_cannon_blast"), SubResource("n_cannon_blast_enh"), SubResource("n_cannon_blast_a"), SubResource("n_cannon_blast_b"), SubResource("n_cannon_ricochet"), SubResource("n_cannon_ricochet_enh"), SubResource("n_cannon_ricochet_a"), SubResource("n_cannon_ricochet_b"), SubResource("n_cannon_reload"), SubResource("n_cannon_reload_enh"), SubResource("n_cannon_reload_a"), SubResource("n_cannon_reload_b"), SubResource("n_cannon_charge"), SubResource("n_cannon_charge_enh"), SubResource("n_cannon_charge_a"), SubResource("n_cannon_charge_b"), SubResource("n_cannon_regen"), SubResource("n_cannon_regen_enh"), SubResource("n_cannon_regen_a"), SubResource("n_cannon_regen_b"), SubResource("n_cannon_cover"), SubResource("n_cannon_cover_enh"), SubResource("n_cannon_cover_a"), SubResource("n_cannon_cover_b"), SubResource("n_cannon_hero_arms"), SubResource("n_cannon_hero_armor"), SubResource("n_cannon_focus"), SubResource("n_cannon_focus_enh"), SubResource("n_cannon_focus_a"), SubResource("n_cannon_focus_b"), SubResource("n_cannon_turret"), SubResource("n_cannon_turret_enh"), SubResource("n_cannon_turret_a"), SubResource("n_cannon_turret_b"), SubResource("n_cannon_ult_0"), SubResource("n_cannon_ult_1"), SubResource("n_cannon_ult_2"), SubResource("n_crossbow_start"), SubResource("n_crossbow_rapid"), SubResource("n_crossbow_rapid_enh"), SubResource("n_crossbow_rapid_a"), SubResource("n_crossbow_rapid_b"), SubResource("n_crossbow_tips"), SubResource("n_crossbow_tips_enh"), SubResource("n_crossbow_tips_a"), SubResource("n_crossbow_tips_b"), SubResource("n_crossbow_hunter"), SubResource("n_crossbow_hunter_enh"), SubResource("n_crossbow_hunter_a"), SubResource("n_crossbow_hunter_b"), SubResource("n_crossbow_aimed"), SubResource("n_crossbow_aimed_enh"), SubResource("n_crossbow_aimed_a"), SubResource("n_crossbow_aimed_b"), SubResource("n_crossbow_regen"), SubResource("n_crossbow_regen_enh"), SubResource("n_crossbow_regen_a"), SubResource("n_crossbow_regen_b"), SubResource("n_crossbow_support"), SubResource("n_crossbow_support_enh"), SubResource("n_crossbow_support_a"), SubResource("n_crossbow_support_b"), SubResource("n_crossbow_hero_arms"), SubResource("n_crossbow_hero_armor"), SubResource("n_crossbow_turret"), SubResource("n_crossbow_turret_enh"), SubResource("n_crossbow_turret_a"), SubResource("n_crossbow_turret_b"), SubResource("n_crossbow_elements"), SubResource("n_crossbow_elements_enh"), SubResource("n_crossbow_elements_a"), SubResource("n_crossbow_elements_b"), SubResource("n_crossbow_ult_0"), SubResource("n_crossbow_ult_1"), SubResource("n_crossbow_ult_2"), SubResource("n_mortar_start"), SubResource("n_mortar_shell"), SubResource("n_mortar_shell_enh"), SubResource("n_mortar_shell_a"), SubResource("n_mortar_shell_b"), SubResource("n_mortar_battery"), SubResource("n_mortar_battery_enh"), SubResource("n_mortar_battery_a"), SubResource("n_mortar_battery_b"), SubResource("n_mortar_barrage"), SubResource("n_mortar_barrage_enh"), SubResource("n_mortar_barrage_a"), SubResource("n_mortar_barrage_b"), SubResource("n_mortar_napalm"), SubResource("n_mortar_napalm_enh"), SubResource("n_mortar_napalm_a"), SubResource("n_mortar_napalm_b"), SubResource("n_mortar_regen"), SubResource("n_mortar_regen_enh"), SubResource("n_mortar_regen_a"), SubResource("n_mortar_regen_b"), SubResource("n_mortar_joint"), SubResource("n_mortar_joint_enh"), SubResource("n_mortar_joint_a"), SubResource("n_mortar_joint_b"), SubResource("n_mortar_hero_arms"), SubResource("n_mortar_hero_armor"), SubResource("n_mortar_turret"), SubResource("n_mortar_turret_enh"), SubResource("n_mortar_turret_a"), SubResource("n_mortar_turret_b"), SubResource("n_mortar_focus"), SubResource("n_mortar_focus_enh"), SubResource("n_mortar_focus_a"), SubResource("n_mortar_focus_b"), SubResource("n_mortar_ult_0"), SubResource("n_mortar_ult_1"), SubResource("n_mortar_ult_2"), SubResource("n_crystal_start"), SubResource("n_crystal_beam"), SubResource("n_crystal_beam_enh"), SubResource("n_crystal_beam_a"), SubResource("n_crystal_beam_b"), SubResource("n_crystal_lance"), SubResource("n_crystal_lance_enh"), SubResource("n_crystal_lance_a"), SubResource("n_crystal_lance_b"), SubResource("n_crystal_arcane"), SubResource("n_crystal_arcane_enh"), SubResource("n_crystal_arcane_a"), SubResource("n_crystal_arcane_b"), SubResource("n_crystal_precision"), SubResource("n_crystal_precision_enh"), SubResource("n_crystal_precision_a"), SubResource("n_crystal_precision_b"), SubResource("n_crystal_regen"), SubResource("n_crystal_regen_enh"), SubResource("n_crystal_regen_a"), SubResource("n_crystal_regen_b"), SubResource("n_crystal_resonance"), SubResource("n_crystal_resonance_enh"), SubResource("n_crystal_resonance_a"), SubResource("n_crystal_resonance_b"), SubResource("n_crystal_hero_arms"), SubResource("n_crystal_hero_armor"), SubResource("n_crystal_turret"), SubResource("n_crystal_turret_enh"), SubResource("n_crystal_turret_a"), SubResource("n_crystal_turret_b"), SubResource("n_crystal_bastion"), SubResource("n_crystal_bastion_enh"), SubResource("n_crystal_bastion_a"), SubResource("n_crystal_bastion_b"), SubResource("n_crystal_ult_0"), SubResource("n_crystal_ult_1"), SubResource("n_crystal_ult_2")])

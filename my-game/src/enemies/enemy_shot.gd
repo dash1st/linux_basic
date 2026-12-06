@@ -16,7 +16,7 @@ extends Node2D
 
 ## Group heroes join (src/heroes); every member is expected to have take_damage(amount: float).
 const HERO_GROUP := &"heroes"
-const ARROW_TEXTURE: Texture2D = preload("res://assets/sprites/arrow.png")
+const ARROW_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/arrow.svg")
 ## Palette greys ("L", "S") for the ring of a landing rock or bolt.
 const IMPACT_COLORS: Array[Color] = [Color8(160, 172, 190), Color8(104, 116, 140)]
 
@@ -159,7 +159,7 @@ func _draw() -> void:
 		angle = 0.0
 	# Sprites point down (+Y); rotate them onto the flight direction.
 	draw_set_transform(lift, angle, Vector2(pixel, pixel))
-	draw_texture(texture, -(texture.get_size() * 0.5).floor())
+	Art.draw_centered(self, texture)
 
 
 ## True for a hero node still in the tree that can take damage and is not knocked out.

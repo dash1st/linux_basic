@@ -85,6 +85,8 @@ var hit_vfx_cooldown_left: float = 0.0
 var barrier: float = 0.0
 ## Speed of its whole clock (TIME_SLOW shop item sets it below 1; story-029-shop-items).
 var time_scale: float = 1.0
+## The hero holding this enemy in place (null = free; design/combat-v6-skill-trees.md §4).
+var held_by: Hero
 
 var _config: GameConfig
 ## The run's stats (EXPLOIT, EXECUTE); null = no passives.
@@ -357,9 +359,26 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
+## True while a living hero holds this enemy (it does not move).
+func is_held() -> bool:
+	if held_by == null:
+		return false
+	if not is_instance_valid(held_by) or held_by.is_dead():
+		held_by = null
+		return false
+	return true
+
+
+## True when this enemy's type has [param which].
+func has_trait(which: EnemyData.Trait) -> bool:
+	return data.traits.has(which)
+
+
 ## One steering step (see the class description): wander, avoid solids, spread from
 ## other monsters, keep off the side walls, then walk; archers stop at their line.
 func _move(delta: float) -> void:
+	if is_held():
+		return
 	var speed: float = get_speed()
 	if speed > 0.0:
 		_update_wander(delta)
@@ -561,7 +580,7 @@ func _draw() -> void:
 	var texture: Texture2D = data.frames[_frame]
 	var pixel: float = _config.pixel_scale
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(pixel, pixel))
-	var top_left: Vector2 = -(texture.get_size() * 0.5).floor()
+	var top_left: Vector2 = -(Art.size(texture) * 0.5).floor()
 	var tint := Color.WHITE
 	if status.has(StatusEffects.Kind.BURN):
 		tint = tint.lerp(Element.COLORS[Element.Type.FIRE], _config.status_tint_strength)
@@ -576,7 +595,7 @@ func _draw() -> void:
 		tint = Color(bright, bright, bright, 1.0)
 	if is_phased():
 		tint.a = data.phase_alpha
-	draw_texture(texture, top_left, tint)
+	Art.draw_centered(self, texture, Vector2.ZERO, tint)
 	if data.hp_bar_always or health < max_health or barrier > 0.0:
 		_draw_bar(top_left.y)
 

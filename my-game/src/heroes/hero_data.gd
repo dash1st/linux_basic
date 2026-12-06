@@ -57,6 +57,14 @@ enum AttackKind {
 ## Offset (px) from the target's centre to attack_vfx's pivot.
 @export var attack_vfx_offset: Vector2 = Vector2.ZERO
 
+## Enemies a melee hero holds in place at once (0 = none; design/combat-v6-skill-trees.md §4).
+@export var block_count: int = 0
+## Enemy traits this hero deals GameConfig.hero_strong_factor / hero_weak_factor damage to.
+@export var strong_vs: Array[EnemyData.Trait] = []
+@export var weak_vs: Array[EnemyData.Trait] = []
+## One line on the hero card (role in battle).
+@export var role: String = ""
+
 @export_group("Skill")
 ## Korean skill name.
 @export var skill_name: String = ""
@@ -108,3 +116,13 @@ func skill_damage_at(skill_level: int) -> float:
 	if skill_level <= 0:
 		return 0.0
 	return skill_damage + skill_damage_per_level * (skill_level - 1)
+
+
+## "강 비행 · 약 갑옷": the traits it is strong and weak against (empty when none).
+func matchup_text() -> String:
+	var parts := PackedStringArray()
+	if not strong_vs.is_empty():
+		parts.append("강 " + "·".join(strong_vs.map(func(t: int) -> String: return EnemyData.TRAIT_NAMES[t])))
+	if not weak_vs.is_empty():
+		parts.append("약 " + "·".join(weak_vs.map(func(t: int) -> String: return EnemyData.TRAIT_NAMES[t])))
+	return " / ".join(parts)

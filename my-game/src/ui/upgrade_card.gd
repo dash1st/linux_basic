@@ -13,6 +13,10 @@ extends Button
 @onready var _description_label: Label = $DescriptionLabel
 
 
+func _ready() -> void:
+	UiKit.densify_tree(self)
+
+
 ## Fills the card from [param offer]. Call after the card is in the tree.
 func show_offer(offer: CardOffer) -> void:
 	var upgrade: UpgradeData = offer.upgrade

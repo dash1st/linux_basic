@@ -7,8 +7,8 @@ extends Node2D
 
 ## Young (bright) and old (dark) flame particle sprites.
 const FLAME_TEXTURES: Array[Texture2D] = [
-	preload("res://assets/sprites/flame_0.png"),
-	preload("res://assets/sprites/flame_1.png"),
+	preload("res://assets/sprites/cartoon/flame_0.svg"),
+	preload("res://assets/sprites/cartoon/flame_1.svg"),
 ]
 
 var _config: GameConfig
@@ -50,5 +50,4 @@ func _draw() -> void:
 	for i: int in _offsets.size():
 		# Young particles are bright, older ones dark; odd ones darken earlier.
 		var texture: Texture2D = FLAME_TEXTURES[0 if life < 0.5 - 0.2 * (i % 2) else 1]
-		var at: Vector2 = (_offsets[i] / pixel).floor() - (texture.get_size() * 0.5).floor()
-		draw_texture(texture, at, tint)
+		Art.draw_centered(self, texture, (_offsets[i] / pixel).floor(), tint)

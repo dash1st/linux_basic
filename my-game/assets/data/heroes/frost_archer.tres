@@ -1,8 +1,8 @@
 [gd_resource type="Resource" script_class="HeroData" format=3]
 
 [ext_resource type="Script" path="res://src/heroes/hero_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/hero_frost_archer_0.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/hero_frost_archer_1.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/hero_frost_archer_0.svg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/hero_frost_archer_1.svg" id="3"]
 [ext_resource type="SpriteFrames" path="res://assets/vfx/hit_frost/hit_frost.frames.tres" id="4"]
 [ext_resource type="SpriteFrames" path="res://assets/vfx/frost_nova/frost_nova.frames.tres" id="5"]
 
@@ -10,6 +10,10 @@
 script = ExtResource("1")
 id = &"frost_archer"
 display_name = "서리 궁수"
+block_count = 0
+strong_vs = Array[int]([2])
+weak_vs = Array[int]([3])
+role = "서리 궁수 · 거대한 적을 늦춰요"
 frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
 frame_time = 0.3
 attack = 1
@@ -30,9 +34,9 @@ attack_vfx_offset = Vector2(0, 8)
 skill_name = "얼음 화살비"
 skill_description = "넓게 얼려 느리게 한다"
 skill_interval = 9.0
-skill_radius = 150.0
-skill_damage = 18.0
-skill_damage_per_level = 8.0
+skill_radius = 180.0
+skill_damage = 27.0
+skill_damage_per_level = 12.0
 skill_targets = 0
 skill_on_target = true
 skill_element = 1

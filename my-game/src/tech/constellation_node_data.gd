@@ -68,12 +68,22 @@ enum Effect {
 	FUSION, ## Keystone: shots use the owned element the target is weakest to; weakness bonus −= amount.
 	BANNER, ## Keystone: hero damage and toughness += amount; main cooldown × (1 + threshold).
 	BULWARK, ## Keystone: wall heals amount × max HP per s; wall hits strike back; kill gold × (1 − threshold).
+	HERO_REGEN, ## Heroes heal amount × max HP per second (design/combat-v6-skill-trees.md §2).
+	HELD_BONUS, ## Main hits on an enemy a hero holds deal amount more damage.
+	HERO_SKILL_CDR, ## Hero skill cooldown −= amount (fraction, floored at 30 %).
+	HERO_BLOCK, ## Melee heroes hold count more enemies.
+	HERO_MARK, ## Hero hits mark for duration s; main hits on a marked target × amount.
+	BLAST_HEAL, ## Main blasts heal heroes within the blast by amount × their max HP.
+	RESONANCE, ## A hero skill cast cools the crystal fully and its next amount s of beam deal × 1.5.
 }
 
 ## Region (map sector) a node belongs to, for colours and the result map.
 enum Region {
 	CENTER, FROST, FROST_CROSSBOW, BALLISTA, PHYSICAL, HEROES, WALL, SHOCK, TESLA, FIRE, FLAMETHROWER,
 }
+
+## Skill-tree tier of a node (design/combat-v6-skill-trees.md §2).
+enum Tier { BASIC, CORE, HEROES, MASTERY, ULTIMATE }
 
 ## Save and build-code id.
 @export var id: StringName = &""
@@ -87,8 +97,18 @@ enum Region {
 @export var links: Array[StringName] = []
 ## START: id of the main weapon that starts here.
 @export var start_main: StringName = &""
-## TP to buy it.
+## TP to buy it (per rank).
 @export var cost: int = 1
+## Main weapon whose skill tree holds this node (v6; empty = the old constellation).
+@export var tree_main: StringName = &""
+## Tier: open once the TP spent in the tree reach GameConfig.tree_tier_points[tier].
+@export var tier: Tier = Tier.BASIC
+## Ranks it can take; every rank adds its effect again.
+@export var max_rank: int = 1
+## Id of the node that must be owned first (empty = none, only the tier gate).
+@export var requires: StringName = &""
+## Only one node of the same non-empty group can be owned (variants, ultimates).
+@export var group: StringName = &""
 
 @export_group("Effect")
 @export var effect: Effect = Effect.NONE

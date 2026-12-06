@@ -9,6 +9,18 @@ extends Resource
 ## story-030-siege-zombies (hero targeting, lobbed area shots, poison, piercing bolts,
 ## explosions, last-stretch charge, ally shield aura; design/combat-v4.md §4).
 
+## Matchup traits (design/combat-v6-skill-trees.md §4): heroes are strong or weak against
+## them, melee heroes cannot hit FLYING enemies, GIANT and FLYING enemies cannot be held.
+enum Trait {
+	ARMORED, ## 갑옷
+	FLYING, ## 비행
+	GIANT, ## 거대
+	CASTER, ## 주술
+}
+
+## Korean names of the traits (cards and the bestiary).
+const TRAIT_NAMES: Array[String] = ["갑옷", "비행", "거대", "주술"]
+
 @export_group("Look")
 ## Short name used in logs and debug output.
 @export var id: StringName = &""
@@ -22,6 +34,9 @@ extends Resource
 @export var hp_bar_width: float = 14.0
 ## Colours of the pixel squares in this type's death puff (picked at random per square).
 @export var puff_colors: PackedColorArray = PackedColorArray([Color8(244, 244, 244), Color8(160, 172, 190)])
+
+## Matchup traits of this type.
+@export var traits: Array[Trait] = []
 
 @export_group("Waves")
 ## First wave in which this type can appear in the random mix.

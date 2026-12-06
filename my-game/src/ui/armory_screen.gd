@@ -25,10 +25,10 @@ signal main_selected(main: MainWeaponData)
 ## A shop item's buy button was tapped (the App buys it when allowed; story-029-shop-items).
 signal item_buy_requested(item: ItemData)
 
-const PANEL_TEXTURE: Texture2D = preload("res://assets/sprites/panel.png")
-const COIN_TEXTURE: Texture2D = preload("res://assets/sprites/coin.png")
-const LOCK_TEXTURE: Texture2D = preload("res://assets/sprites/badge_lock.png")
-const CHECK_TEXTURE: Texture2D = preload("res://assets/sprites/badge_check.png")
+const PANEL_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/panel.svg")
+const COIN_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/coin.svg")
+const LOCK_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/badge_lock.svg")
+const CHECK_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/badge_check.svg")
 ## Screen pixels per art pixel of the wooden panels.
 const PIXEL_SCALE := 4.0
 ## Shop tab toggle (right of the gold) and the area of the shop rows.
@@ -93,6 +93,7 @@ var _viewer_info: Label
 
 
 func _ready() -> void:
+	UiKit.densify_tree(self)
 	_start_button.pressed.connect(_on_start_pressed)
 	_shop.position = SHOP_RECT.position
 	_shop.size = SHOP_RECT.size
@@ -235,8 +236,6 @@ func _build_viewer() -> void:
 func _show_viewer(shown: bool) -> void:
 	_viewer.visible = shown
 	if shown and _meta != null and _meta.get_constellation() != null:
-		_viewer_map.set_nodes(_meta.get_constellation().nodes)
-		_viewer_map.fit()
 		_on_viewer_code_changed(_viewer_input.text)
 
 
@@ -245,28 +244,37 @@ func _on_viewer_paste_pressed() -> void:
 	_on_viewer_code_changed(_viewer_input.text)
 
 
-## Decodes the typed code and lights its stars (a wrong code shows nothing lit).
+## Decodes the typed code and shows that main's skill tree with its ranks (a wrong code
+## shows the first main's tree with nothing lit).
 func _on_viewer_code_changed(code: String) -> void:
-	var owned: Dictionary[StringName, bool] = {}
 	if _meta == null or _meta.get_constellation() == null:
 		return
-	var nodes: Array[ConstellationNodeData] = _meta.get_constellation().nodes
-	var decoded: Dictionary = Constellation.decode(nodes, code)
+	var mains: Array[MainWeaponData] = _meta.get_mains()
+	var index: int = Constellation.decode_main(code)
+	var main_id: StringName = mains[index].id if index >= 0 and index < mains.size() 		else (mains[0].id if not mains.is_empty() else &"")
+	var nodes: Array[ConstellationNodeData] = Constellation.tree_nodes(_meta.get_constellation(), main_id)
+	var decoded: Dictionary = Constellation.decode(nodes, code) if index >= 0 and index < mains.size() else {}
+	var owned: Dictionary[StringName, bool] = {}
+	var node_ranks: Dictionary[StringName, int] = {}
 	if decoded.is_empty():
-		_viewer_info.text = tr("빌드 코드를 붙여 넣으면 그 성좌가 보여요") if code.strip_edges().is_empty() 			else tr("알 수 없는 코드예요")
+		_viewer_info.text = tr("빌드 코드를 붙여 넣으면 그 스킬 트리가 보여요") if code.strip_edges().is_empty() 			else tr("알 수 없는 코드예요")
 	else:
+		node_ranks = decoded["ranks"]
 		var keystones := PackedStringArray()
-		for id: StringName in decoded["owned"]:
-			owned[id] = true
+		var spent: int = 0
 		for node: ConstellationNodeData in nodes:
-			if owned.has(node.id) and node.kind == ConstellationNodeData.Kind.KEYSTONE:
-				keystones.append(node.display_name)
-		var mains: Array[MainWeaponData] = _meta.get_mains()
-		var index: int = decoded["main"]
-		var main_name: String = mains[index].display_name if index < mains.size() else "?"
-		_viewer_info.text = "%s · 별 %d개 · 키스톤: %s" % [main_name, owned.size() - 1,
+			if node_ranks.has(node.id):
+				owned[node.id] = true
+				if node.kind == ConstellationNodeData.Kind.KEYSTONE:
+					keystones.append(node.display_name)
+				if node.kind != ConstellationNodeData.Kind.START:
+					spent += node.cost * node_ranks[node.id]
+		_viewer_info.text = "%s · %d포인트 · 궁극: %s" % [mains[index].display_name, spent,
 			", ".join(keystones) if not keystones.is_empty() else "없음"]
+	_viewer_map.set_nodes(nodes)
+	_viewer_map.fit()
 	_viewer_map.owned_ids = owned
+	_viewer_map.ranks = node_ranks
 	_viewer_map.selected_id = &""
 	_viewer_map.queue_redraw()
 
@@ -398,8 +406,10 @@ func _add_hero_row(item: ArmoryItemData, index: int) -> void:
 	_add_texture(row, item.icon, Rect2(12.0, 10.0, 80.0, 80.0))
 	_add_label(row, tr(item.display_name), Rect2(108.0, 4.0, 216.0, 44.0), 32, YELLOW if hired else WHITE)
 	if hero != null:
+		_add_label(row, "%s  ·  %s" % [tr(hero.role), hero.matchup_text()],
+			Rect2(108.0, 44.0, 420.0, 26.0), 17, YELLOW)
 		_add_label(row, "%s · %s" % [tr(hero.skill_name), tr(hero.skill_description)],
-			Rect2(108.0, 48.0, 420.0, 30.0), 18, GREY)
+			Rect2(108.0, 68.0, 420.0, 26.0), 16, GREY)
 	var share: float = _meta.hero_energy(item.unlock_id)
 	if hired:
 		var bar := Rect2(330.0, 20.0, 200.0, 12.0)
@@ -466,6 +476,7 @@ func _add_tile(container: Control, rect: Rect2) -> Button:
 	panel.size = rect.size / PIXEL_SCALE
 	panel.scale = Vector2(PIXEL_SCALE, PIXEL_SCALE)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiKit.densify_panel(panel)
 	button.add_child(panel)
 	container.add_child(button)
 	return button

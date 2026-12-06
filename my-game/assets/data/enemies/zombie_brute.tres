@@ -1,13 +1,14 @@
 [gd_resource type="Resource" script_class="EnemyData" format=3]
 
 [ext_resource type="Script" path="res://src/enemies/enemy_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/zombie_brute_0.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/zombie_brute_1.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/zombie_brute_0.svg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/zombie_brute_1.svg" id="3"]
 [ext_resource type="Resource" path="res://assets/data/enemies/zombie.tres" id="5"]
 
 [resource]
 script = ExtResource("1")
 id = &"zombie_brute"
+traits = Array[int]([2])
 frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
 frame_time = 0.45
 first_wave = 18

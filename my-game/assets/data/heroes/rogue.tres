@@ -1,8 +1,8 @@
 [gd_resource type="Resource" script_class="HeroData" format=3]
 
 [ext_resource type="Script" path="res://src/heroes/hero_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/hero_rogue_0.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/hero_rogue_1.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/hero_rogue_0.svg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/hero_rogue_1.svg" id="3"]
 [ext_resource type="SpriteFrames" path="res://assets/vfx/hit_shock/hit_shock.frames.tres" id="4"]
 [ext_resource type="SpriteFrames" path="res://assets/vfx/sword_slash/sword_slash.frames.tres" id="5"]
 
@@ -10,14 +10,18 @@
 script = ExtResource("1")
 id = &"rogue"
 display_name = "도적"
+block_count = 2
+strong_vs = Array[int]([3, 2])
+weak_vs = Array[int]([0])
+role = "암살자 · 2마리를 붙잡고 급소를 노려요"
 frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
 frame_time = 0.3
 attack = 0
 element = 2
 radius = 24.0
 speed = 170.0
-max_hp = 60.0
-hp_per_level = 13.0
+max_hp = 84.0
+hp_per_level = 18.2
 damage = 8.0
 damage_per_level = 3.0
 attack_interval = 0.5
@@ -30,9 +34,9 @@ attack_vfx_offset = Vector2(0, 8)
 skill_name = "그림자 일격"
 skill_description = "가장 가까운 적 하나에게 큰 피해"
 skill_interval = 6.0
-skill_radius = 120.0
-skill_damage = 70.0
-skill_damage_per_level = 25.0
+skill_radius = 144.0
+skill_damage = 105.0
+skill_damage_per_level = 37.5
 skill_targets = 1
 skill_on_target = true
 skill_element = 3

@@ -1,7 +1,7 @@
 class_name ConstellationScreen
 extends CanvasLayer
-## Between-wave tree screen (design/combat-v5-constellation.md §5), replacing the old
-## TECH screen: the constellation map (drag to pan, wheel or pinch or the +/− buttons
+## Between-wave skill-tree screen (design/combat-v6-skill-trees.md §2; v5 showed the
+## constellation): the picked main's tree map (drag to pan, wheel or pinch or the +/− buttons
 ## to zoom), the TP counter, a TP → gold button, an info panel for the tapped star
 ## with "찍기" (buy) and 완료 / 건너뛰기. Display only: it reads the injected
 ## Constellation and asks Main to buy through buy_requested; Main buys, rebuilds the
@@ -19,10 +19,10 @@ const OUTLINE := Color(0.1, 0.11, 0.17)
 const LOCKED_MODULATE := Color(0.55, 0.55, 0.55)
 ## Kind line in the info panel.
 const KIND_NAMES: Dictionary[ConstellationNodeData.Kind, String] = {
-	ConstellationNodeData.Kind.START: "시작점",
-	ConstellationNodeData.Kind.SMALL: "작은 별",
-	ConstellationNodeData.Kind.NOTABLE: "핵심 별",
-	ConstellationNodeData.Kind.KEYSTONE: "키스톤",
+	ConstellationNodeData.Kind.START: "시작 스킬",
+	ConstellationNodeData.Kind.SMALL: "스킬",
+	ConstellationNodeData.Kind.NOTABLE: "강화·변형",
+	ConstellationNodeData.Kind.KEYSTONE: "궁극 (하나만)",
 }
 
 var _tree: Constellation
@@ -39,6 +39,9 @@ var _info_description := Label.new()
 var _buy_button := Button.new()
 var _done_button := Button.new()
 var _zoom_buttons: Array[Button] = []
+var _title := Label.new()
+## Opened from the service screen: the close button says 닫기.
+var _from_service: bool = false
 
 
 func _ready() -> void:
@@ -49,7 +52,7 @@ func _ready() -> void:
 	dim.color = Color(0.1, 0.11, 0.17, 1.0)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
-	_label(Label.new(), "성좌", Rect2(20, 14, 680, 64), 48, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(_title, "스킬 트리", Rect2(20, 14, 680, 64), 44, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	_label(_tp_label, "", Rect2(20, 86, 400, 54), 30, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
 	_button(_exchange_button, Rect2(440, 86, 260, 54), 22)
 	_exchange_button.pressed.connect(_on_exchange_pressed)
@@ -81,6 +84,9 @@ func setup(config: GameConfig, tree: Constellation) -> void:
 	_tree = tree
 	_gold_rate = config.tp_gold_rate
 	_map.set_nodes(tree.get_nodes())
+	_map.tier_points = tree.tier_points
+	var start: ConstellationNodeData = tree.start_node()
+	_title.text = "%s 스킬 트리" % start.display_name if start != null else "스킬 트리"
 
 
 ## The map control (capture checks).
@@ -90,7 +96,8 @@ func get_map() -> ConstellationMap:
 
 ## Opens the screen on the owned path with nothing selected; taps count after
 ## [param input_delay] s.
-func open(input_delay: float) -> void:
+func open(input_delay: float, from_service: bool = false) -> void:
+	_from_service = from_service
 	_selected = null
 	_bought_this_visit = false
 	_lock_left = input_delay
@@ -105,8 +112,11 @@ func open(input_delay: float) -> void:
 func refresh() -> void:
 	_tp_label.text = "TP %d" % _tree.points
 	var owned: Dictionary[StringName, bool] = {}
-	for node: ConstellationNodeData in _tree.owned():
-		owned[node.id] = true
+	var ranks: Dictionary[StringName, int] = _tree.ranks()
+	for id: StringName in ranks:
+		owned[id] = true
+	_map.ranks = ranks
+	_map.spent = _tree.spent()
 	var buyable: Dictionary[StringName, bool] = {}
 	for node: ConstellationNodeData in _tree.get_nodes():
 		if _tree.can_buy(node):
@@ -117,29 +127,28 @@ func refresh() -> void:
 	_map.queue_redraw()
 	_exchange_button.text = "1 TP → %d 골드" % _gold_rate
 	_exchange_button.disabled = _lock_left > 0.0 or _tree.points <= 0
-	_done_button.text = "완료" if _bought_this_visit else "건너뛰기"
+	if _from_service:
+		_done_button.text = "닫기"
+	else:
+		_done_button.text = "완료" if _bought_this_visit else "건너뛰기"
 	if _selected == null:
-		_info_name.text = "별을 탭하세요"
-		_info_kind.text = "밝게 깜빡이는 별을 찍을 수 있어요"
-		_info_description.text = "끌어서 이동, 휠·두 손가락·+/− 로 확대. 남은 TP는 다음 웨이브로 넘어갑니다."
+		_info_name.text = "스킬을 탭하세요"
+		_info_kind.text = "트리에 찍은 포인트 %d  ·  밝게 깜빡이는 스킬을 찍을 수 있어요" % _tree.spent()
+		_info_description.text = "포인트를 더 찍을수록 아래 단이 열려요. 변형과 궁극은 하나만 고를 수 있어요. 남은 TP는 다음 웨이브로 넘어갑니다."
 		_buy_button.visible = false
 		return
 	_info_name.text = _selected.display_name
-	var state: String
-	if _tree.is_owned(_selected):
-		state = "보유"
-	elif not _tree.is_reachable(_selected):
-		state = "연결된 별이 없음"
-	elif _tree.points < _selected.cost:
-		state = "TP 부족"
-	else:
-		state = "찍을 수 있음"
+	var rank: int = _tree.rank_of(_selected)
+	var reason: String = _tree.lock_reason(_selected)
+	var state: String = "찍을 수 있음" if reason == "" else reason
 	var cost_text: String = "" if _selected.kind == ConstellationNodeData.Kind.START \
 		else "  ·  %d TP" % _selected.cost
-	_info_kind.text = "%s%s  ·  %s" % [KIND_NAMES[_selected.kind], cost_text, state]
+	var rank_text: String = "  ·  랭크 %d/%d" % [rank, _selected.max_rank] if _selected.max_rank > 1 else ""
+	_info_kind.text = "%s%s%s  ·  %s" % [KIND_NAMES[_selected.kind], cost_text, rank_text, state]
 	_info_description.text = _selected.description
-	var can_buy: bool = _tree.can_buy(_selected)
-	_buy_button.visible = not _tree.is_owned(_selected)
+	var can_buy: bool = reason == ""
+	_buy_button.text = "찍기" if rank == 0 else "랭크 올리기"
+	_buy_button.visible = rank < _selected.max_rank and _selected.kind != ConstellationNodeData.Kind.START
 	_buy_button.disabled = _lock_left > 0.0 or not can_buy
 	_buy_button.modulate = Color.WHITE if can_buy else LOCKED_MODULATE
 
@@ -159,14 +168,14 @@ func _set_locked(locked: bool) -> void:
 	_buy_button.disabled = locked
 
 
-## Centres the view on the middle of the owned stars, zoomed in enough to read names.
+## Centres the view on the deepest open tier, zoomed in enough to read names.
 func _center_on_owned() -> void:
-	var sum := Vector2.ZERO
-	var owned: Array[ConstellationNodeData] = _tree.owned()
-	for node: ConstellationNodeData in owned:
-		sum += node.position
-	var middle: Vector2 = sum / owned.size() if not owned.is_empty() else Vector2.ZERO
-	_map.look_at_point(middle.lerp(Vector2.ZERO, 0.25), 0.62)
+	var deepest: float = -INF
+	for node: ConstellationNodeData in _tree.get_nodes():
+		if node.kind != ConstellationNodeData.Kind.START and _tree.is_tier_open(node.tier):
+			deepest = maxf(deepest, node.position.y)
+	var y: float = deepest - 200.0 if deepest > -INF else 0.0
+	_map.look_at_point(Vector2(0.0, maxf(y, 60.0)), 0.72)
 
 
 func _on_node_tapped(node: ConstellationNodeData) -> void:

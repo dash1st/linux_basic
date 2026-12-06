@@ -8,7 +8,7 @@ extends Node2D
 ## Emitted once when the arrow reaches the wall line, just before it frees itself.
 signal arrived(arrow: Arrow)
 
-const TEXTURE: Texture2D = preload("res://assets/sprites/arrow.png")
+const TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/arrow.svg")
 
 ## Wall HP this arrow removes on arrival.
 var damage: int = 0
@@ -41,4 +41,4 @@ func _draw() -> void:
 		return
 	var pixel: float = _config.pixel_scale
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(pixel, pixel))
-	draw_texture(TEXTURE, -(TEXTURE.get_size() * 0.5).floor())
+	Art.draw_centered(self, TEXTURE)

@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="SubWeaponData" format=3]
 
 [ext_resource type="Script" path="res://src/weapons/sub_weapon_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/turret_crossbow.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/turret_crossbow_fire.png" id="3"]
-[ext_resource type="Texture2D" path="res://assets/sprites/frost_bolt.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/turret_crossbow.svg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/turret_crossbow_fire.svg" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/frost_bolt.svg" id="4"]
 
 [resource]
 script = ExtResource("1")

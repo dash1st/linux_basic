@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="ActiveSkillData" format=3]
 
 [ext_resource type="Script" path="res://src/skills/active_skill_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/active_thunder.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/active_thunder.svg" id="2"]
 [ext_resource type="SpriteFrames" path="res://assets/vfx/lightning_strike/lightning_strike.frames.tres" id="3"]
 
 [resource]

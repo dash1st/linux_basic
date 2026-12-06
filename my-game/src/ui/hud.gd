@@ -26,11 +26,11 @@ signal hero_pressed(hero: Hero)
 ## An item bar button was tapped (story-029-shop-items; Main uses the item).
 signal item_pressed(item: ItemData)
 
-const HEART_FULL_TEXTURE: Texture2D = preload("res://assets/sprites/heart_full.png")
-const HEART_EMPTY_TEXTURE: Texture2D = preload("res://assets/sprites/heart_empty.png")
-const SPEAKER_ON_TEXTURE: Texture2D = preload("res://assets/sprites/speaker_on.png")
-const SPEAKER_OFF_TEXTURE: Texture2D = preload("res://assets/sprites/speaker_off.png")
-const COIN_TEXTURE: Texture2D = preload("res://assets/sprites/coin.png")
+const HEART_FULL_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/heart_full.svg")
+const HEART_EMPTY_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/heart_empty.svg")
+const SPEAKER_ON_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/speaker_on.svg")
+const SPEAKER_OFF_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/speaker_off.svg")
+const COIN_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/coin.svg")
 ## Screen pixels per art pixel of a flying coin.
 const COIN_SCALE := 4.0
 ## Screen pixels per art pixel for the hearts (matches the bar's 4x scale in hud.tscn).
@@ -57,7 +57,7 @@ const PROGRESS_FRAME_COLOR := Color(0.1, 0.11, 0.17, 1.0)
 const PROGRESS_TRACK_COLOR := Color8(58, 64, 88)
 const PROGRESS_FILL_COLOR := Color8(255, 214, 110)
 ## Pause button: icon and its top-left (px); drawn at 4x like the mute button.
-const PAUSE_TEXTURE: Texture2D = preload("res://assets/sprites/pause.png")
+const PAUSE_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/pause.svg")
 const PAUSE_POSITION := Vector2(20.0, 128.0)
 ## Hero buttons: size, gap, top edge (under the cannon, between the skill buttons) and
 ## the screen centre they are spread around.
@@ -77,7 +77,7 @@ const ITEM_ART_SCALE := 3.0
 const ITEM_COUNT_COLOR := Color(0.96, 0.96, 0.96)
 var _item_buttons: Array[Button] = []
 var _item_bar := Control.new()
-const PANEL_TEXTURE: Texture2D = preload("res://assets/sprites/panel.png")
+const PANEL_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/panel.svg")
 ## Screen pixels per art pixel of the panel and the portrait.
 const HERO_ART_SCALE := 4.0
 ## Energy bar inside a hero button (palette colours of the field bar).
@@ -139,6 +139,7 @@ var _arm_hint: Label
 
 
 func _ready() -> void:
+	UiKit.densify_tree(self)
 	_hearts.draw.connect(_on_hearts_draw)
 	_passive_row.draw.connect(_on_passive_row_draw)
 	_progress_bar.position = PROGRESS_RECT.position
@@ -149,7 +150,7 @@ func _ready() -> void:
 	_mute_button.pressed.connect(_on_mute_button_pressed)
 	_pause_button.texture_normal = PAUSE_TEXTURE
 	_pause_button.position = PAUSE_POSITION
-	_pause_button.scale = Vector2(4.0, 4.0)
+	_pause_button.scale = Vector2(4.0, 4.0) / Art.density(PAUSE_TEXTURE)
 	_pause_button.focus_mode = Control.FOCUS_NONE
 	_pause_button.pressed.connect(pause_requested.emit)
 	add_child(_pause_button)
@@ -205,7 +206,7 @@ func bind_gold(score: Score) -> void:
 func fly_coin(from: Vector2, duration: float) -> void:
 	var coin := Sprite2D.new()
 	coin.texture = COIN_TEXTURE
-	coin.scale = Vector2(COIN_SCALE, COIN_SCALE)
+	coin.scale = Vector2(COIN_SCALE, COIN_SCALE) / Art.density(COIN_TEXTURE)
 	coin.position = from
 	add_child(coin)
 	var target: Vector2 = _gold_icon.position + _gold_icon.size * 0.5
@@ -263,8 +264,10 @@ func bind_heroes(heroes: Array[Hero]) -> void:
 
 
 ## Marks [param hero] as armed (null = none): field tint, hint and a pulsing rim.
-func set_hero_armed(hero: Hero) -> void:
+## [param skill] true: the next field tap casts its skill; false: it moves its post there.
+func set_hero_armed(hero: Hero, skill: bool = false) -> void:
 	_armed_hero = hero
+	_arm_hint.text = tr("스킬 쓸 곳을 탭  (버튼: 취소)") if skill else tr("영웅이 지킬 곳을 탭  (버튼: 스킬)")
 	_arm_tint.size = Vector2(_config.field_size.x, _config.wall_line_y) if _config != null else Vector2.ZERO
 	_arm_tint.visible = hero != null
 	_arm_hint.visible = hero != null
@@ -296,7 +299,7 @@ func set_items(items: Array[ItemData], counts: Dictionary[StringName, int]) -> v
 			var icon := TextureRect.new()
 			icon.texture = item.icon
 			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			icon.size = item.icon.get_size() * ITEM_ART_SCALE
+			icon.size = Art.size(item.icon) * ITEM_ART_SCALE
 			icon.position = ((ITEM_BUTTON_SIZE - icon.size) * 0.5).floor()
 			icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			button.add_child(icon)
@@ -358,7 +361,7 @@ func _on_hero_button_draw(index: int) -> void:
 		return
 	if not hero.data.frames.is_empty():
 		var portrait: Texture2D = hero.data.frames[0]
-		var size: Vector2 = portrait.get_size() * HERO_ART_SCALE
+		var size: Vector2 = Art.size(portrait) * HERO_ART_SCALE
 		button.draw_texture_rect(portrait, Rect2((HERO_PORTRAIT_CENTER - size * 0.5).floor(), size), false)
 	var fraction: float = 0.0 if hero.is_dead() or hero.skill_level <= 0 else hero.skill_cooldown_share()
 	if fraction > 0.0:
@@ -461,7 +464,7 @@ func _on_passive_row_draw() -> void:
 		_passive_row.draw_rect(Rect2(origin, PASSIVE_SLOT_SIZE), PASSIVE_BACK_COLOR)
 		_passive_row.draw_rect(Rect2(origin, PASSIVE_SLOT_SIZE), PASSIVE_RIM_COLOR, false, 1.0)
 		if passive.icon != null:
-			_passive_row.draw_texture(passive.icon, origin + Vector2.ONE)
+			Art.draw_at(_passive_row, passive.icon, origin + Vector2.ONE)
 		# Pips fill bottom-up, one per level, to the right of the icon.
 		var pip_x: float = origin.x + PASSIVE_SLOT_SIZE.x - PASSIVE_PIP_GAP - PASSIVE_PIP_SIZE
 		var bottom: float = origin.y + PASSIVE_SLOT_SIZE.y - PASSIVE_PIP_GAP - PASSIVE_PIP_SIZE
@@ -474,16 +477,16 @@ func _on_passive_row_draw() -> void:
 func _on_hearts_draw() -> void:
 	var heart_scale: float = _heart_scale(_max_health)
 	_hearts.draw_set_transform(Vector2.ZERO, 0.0, Vector2(heart_scale, heart_scale))
-	var step: float = HEART_FULL_TEXTURE.get_width() + HEART_GAP
+	var step: float = Art.size(HEART_FULL_TEXTURE).x + HEART_GAP
 	for i: int in _max_health:
 		var texture: Texture2D = HEART_FULL_TEXTURE if i < _health else HEART_EMPTY_TEXTURE
-		_hearts.draw_texture(texture, Vector2(i * step, 0.0))
+		Art.draw_at(_hearts, texture, Vector2(i * step, 0.0))
 
 
 ## Largest whole-number scale (at most HEART_SCALE) at which [param count] hearts
 ## fit the Hearts area, so MAX WALL upgrades never push hearts off screen.
 func _heart_scale(count: int) -> float:
-	var row_width: float = count * (HEART_FULL_TEXTURE.get_width() + HEART_GAP)
+	var row_width: float = count * (Art.size(HEART_FULL_TEXTURE).x + HEART_GAP)
 	if row_width <= 0.0:
 		return HEART_SCALE
 	return clampf(floorf(_hearts.size.x / row_width), 1.0, HEART_SCALE)

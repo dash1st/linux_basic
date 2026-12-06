@@ -136,6 +136,18 @@ var focus_ratio: float = 0.0
 var focus_reach: float = 0.0
 ## Command: heroes attack your last target and deal this much more damage to it.
 var command_bonus: float = 0.0
+## Hero synergy skills (design/combat-v6-skill-trees.md §2): hero regen (max HP share per s),
+## main damage bonus on held enemies, hero skill cooldown cut, extra held enemies,
+## hero marks (main × hero_mark_multiplier for hero_mark_duration s), blast heal share
+## and crystal resonance seconds.
+var hero_regen: float = 0.0
+var held_bonus: float = 0.0
+var hero_skill_cdr: float = 0.0
+var hero_block_bonus: int = 0
+var hero_mark_multiplier: float = 1.0
+var hero_mark_duration: float = 0.0
+var blast_heal: float = 0.0
+var resonance_time: float = 0.0
 ## One shot: only one of your volleys may be on the field.
 var one_shot: bool = false
 ## Echo: unlimited bounces and pierce; damage × (1 − echo_decay) each time (0 = off).
@@ -389,6 +401,21 @@ func _recompute() -> void:
 				wall_regen_fraction += node.amount
 				thorns = true
 				tree_gold_scale -= node.threshold
+			ConstellationNodeData.Effect.HERO_REGEN:
+				hero_regen += node.amount
+			ConstellationNodeData.Effect.HELD_BONUS:
+				held_bonus += node.amount
+			ConstellationNodeData.Effect.HERO_SKILL_CDR:
+				hero_skill_cdr = minf(hero_skill_cdr + node.amount, 0.7)
+			ConstellationNodeData.Effect.HERO_BLOCK:
+				hero_block_bonus += node.count
+			ConstellationNodeData.Effect.HERO_MARK:
+				hero_mark_multiplier = maxf(hero_mark_multiplier, node.amount)
+				hero_mark_duration = maxf(hero_mark_duration, node.duration)
+			ConstellationNodeData.Effect.BLAST_HEAL:
+				blast_heal += node.amount
+			ConstellationNodeData.Effect.RESONANCE:
+				resonance_time = maxf(resonance_time, node.amount)
 	var potency: float = 1.0 + status_power
 	burn_potency *= potency
 	fire_patch_burn *= potency
@@ -480,6 +507,14 @@ func _reset_riders() -> void:
 	focus_ratio = 0.0
 	focus_reach = 0.0
 	command_bonus = 0.0
+	hero_regen = 0.0
+	held_bonus = 0.0
+	hero_skill_cdr = 0.0
+	hero_block_bonus = 0
+	hero_mark_multiplier = 1.0
+	hero_mark_duration = 0.0
+	blast_heal = 0.0
+	resonance_time = 0.0
 	one_shot = false
 	echo_decay = 0.0
 	extra_sub_slots = 0

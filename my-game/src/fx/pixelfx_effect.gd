@@ -9,6 +9,7 @@ extends AnimatedSprite2D
 ## Starts the effect. `art_scale` is screen pixels per effect pixel (keep it a whole number).
 func setup(effect_frames: SpriteFrames, art_scale: float) -> void:
 	sprite_frames = effect_frames
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	centered = false
 	scale = Vector2(art_scale, art_scale)
 	var pivot: Vector2 = effect_frames.get_meta(&"pixelfx_pivot", Vector2.ZERO)

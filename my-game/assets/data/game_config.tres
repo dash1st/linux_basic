@@ -88,9 +88,6 @@
 [ext_resource type="Resource" path="res://assets/data/armory/gold_gain.tres" id="arm_gold_gain"]
 [ext_resource type="Resource" path="res://assets/data/armory/unlock_tesla_coil.tres" id="arm_unlock_tesla_coil"]
 [ext_resource type="Resource" path="res://assets/data/armory/unlock_ballista.tres" id="arm_unlock_ballista"]
-[ext_resource type="Resource" path="res://assets/data/armory/unlock_crossbow.tres" id="arm_unlock_crossbow"]
-[ext_resource type="Resource" path="res://assets/data/armory/unlock_mortar.tres" id="arm_unlock_mortar"]
-[ext_resource type="Resource" path="res://assets/data/armory/unlock_crystal.tres" id="arm_unlock_crystal"]
 [ext_resource type="Script" path="res://src/cannon/main_weapon_data.gd" id="main_script"]
 [ext_resource type="Resource" path="res://assets/data/mains/cannon.tres" id="main_cannon"]
 [ext_resource type="Resource" path="res://assets/data/mains/crossbow.tres" id="main_crossbow"]
@@ -287,7 +284,7 @@ explosion_vfx = ExtResource("55")
 active_skills = Array[ExtResource("a_script")]([ExtResource("a_meteor"), ExtResource("a_bulwark"), ExtResource("a_blizzard"), ExtResource("a_thunder")])
 active_loadout = Array[ExtResource("a_script")]([ExtResource("a_meteor"), ExtResource("a_bulwark")])
 loadout_size = 2
-armory_items = Array[ExtResource("arm_script")]([ExtResource("arm_wall_hp"), ExtResource("arm_start_tp"), ExtResource("arm_base_power"), ExtResource("arm_gold_gain"), ExtResource("arm_unlock_tesla_coil"), ExtResource("arm_unlock_ballista"), ExtResource("arm_unlock_blizzard"), ExtResource("arm_unlock_thunder"), ExtResource("arm_unlock_execute"), ExtResource("arm_unlock_midas"), ExtResource("arm_hire_knight"), ExtResource("arm_hire_ranger"), ExtResource("arm_hire_mage"), ExtResource("arm_hire_rogue"), ExtResource("arm_hire_frost_archer"), ExtResource("arm_hire_storm_shaman"), ExtResource("arm_hire_cleric"), ExtResource("arm_unlock_crossbow"), ExtResource("arm_unlock_mortar"), ExtResource("arm_unlock_crystal")])
+armory_items = Array[ExtResource("arm_script")]([ExtResource("arm_wall_hp"), ExtResource("arm_start_tp"), ExtResource("arm_base_power"), ExtResource("arm_gold_gain"), ExtResource("arm_unlock_tesla_coil"), ExtResource("arm_unlock_ballista"), ExtResource("arm_unlock_blizzard"), ExtResource("arm_unlock_thunder"), ExtResource("arm_unlock_execute"), ExtResource("arm_unlock_midas"), ExtResource("arm_hire_knight"), ExtResource("arm_hire_ranger"), ExtResource("arm_hire_mage"), ExtResource("arm_hire_rogue"), ExtResource("arm_hire_frost_archer"), ExtResource("arm_hire_storm_shaman"), ExtResource("arm_hire_cleric")])
 main_weapons = Array[ExtResource("main_script")]([ExtResource("main_cannon"), ExtResource("main_crossbow"), ExtResource("main_mortar"), ExtResource("main_crystal")])
 coin_fly_time = 0.5
 heroes = Array[ExtResource("hero_script")]([ExtResource("hero_knight"), ExtResource("hero_ranger"), ExtResource("hero_mage"), ExtResource("hero_rogue"), ExtResource("hero_frost_archer"), ExtResource("hero_storm_shaman"), ExtResource("hero_cleric")])

@@ -111,6 +111,14 @@ extends Resource
 @export var cannon_freeze_tint_strength: float = 0.6
 ## Seconds a shaman's heal pulse ring takes to grow to the heal radius and fade.
 @export var heal_pulse_duration: float = 0.6
+## Cartoon impact ring (Shockwave, design/combat-v6-skill-trees.md §5): seconds it lasts.
+@export var shockwave_duration: float = 0.38
+## Ring line width (px) at its start; it thins as it fades.
+@export var shockwave_width: float = 12.0
+## Dust puffs thrown out with the ring.
+@export var shockwave_puffs: int = 6
+## Ring radius (px) of a barrel or splash explosion at vfx scale 1.
+@export var shockwave_explosion_radius: float = 70.0
 ## Pixel squares in a heal pulse ring.
 @export var heal_pulse_dot_count: int = 20
 ## Side (art pixels) of one heal pulse square.
@@ -239,8 +247,15 @@ extends Resource
 @export var flame_particle_start_spread: float = 0.5
 
 @export_group("Tech")
-## The in-run constellation tree (design/combat-v5-constellation.md §2).
+## The four main-weapon skill trees (design/combat-v6-skill-trees.md §2; the field
+## keeps its v5 name). Written by tools/data/make_skill_trees.py.
 @export var constellation: ConstellationData
+## TP that must be spent in the tree before each tier opens (BASIC..ULTIMATE).
+@export var tree_tier_points: Array[int] = [0, 4, 9, 15, 22]
+## Resonance: crystal beam damage factor for the seconds after a hero skill cast.
+@export var resonance_damage_factor: float = 1.5
+## Gold to reset the tree at the service screen (all spent TP come back; v6 §3).
+@export var tree_reset_cost: int = 100
 ## Frost Barrage: frost crossbow damage factor on slowed enemies.
 @export var frost_barrage_shatter: float = 1.5
 ## Lightning Rod: seconds between a marked enemy's tesla arcs.
@@ -517,11 +532,27 @@ extends Resource
 ## whose unlock_id is the hero id (design/combat-v3.md §7, story-024-heroes).
 @export var heroes: Array[HeroData] = []
 ## Deploy slots in stage 1.
-@export var hero_slots_start: int = 1
+@export var hero_slots_start: int = 2
 ## One more deploy slot every this many stages.
-@export var hero_slots_every: int = 3
+@export var hero_slots_every: int = 2
 ## Most deploy slots.
-@export var hero_slots_max: int = 3
+@export var hero_slots_max: int = 4
+## Hero post behaviour (design/combat-v6-skill-trees.md §4): a hero fights enemies within
+## hero_engage_radius px of its post and walks back past hero_leash px.
+@export var hero_engage_radius: float = 230.0
+@export var hero_leash: float = 320.0
+## Below this HP share a hero falls back to heal; it fights again at hero_return_share.
+@export var hero_retreat_share: float = 0.3
+@export var hero_return_share: float = 0.6
+## Px behind its post (down, towards the wall) a retreating hero stands.
+@export var hero_retreat_offset: float = 110.0
+## Max HP share healed per second while not fighting.
+@export var hero_idle_regen: float = 0.03
+## A held enemy hits its hero for this × its wall damage per second.
+@export var hero_block_damage: float = 2.5
+## Hero damage factors against a strong and a weak enemy trait.
+@export var hero_strong_factor: float = 1.5
+@export var hero_weak_factor: float = 0.6
 ## Highest hero level bought with TP in a run.
 @export var hero_max_level: int = 10
 ## TP price of level 2; +1 every hero_level_cost_step levels, at most hero_level_cost_max.
@@ -547,14 +578,8 @@ extends Resource
 ## Speed (px/s) of a hero's dash to the tapped point of its manual skill
 ## (design/combat-v4.md §2, story-028-hero-skill-control).
 @export var hero_dash_speed: float = 900.0
-## Height (px) of the heroes' posts (spread evenly across the field) where they appear.
+## Height (px) of the heroes' first posts (spread evenly across the field; the player moves them).
 @export var hero_post_y: float = 880.0
-## Roaming area: top and bottom (px) and the margin from the side walls.
-@export var hero_roam_top: float = 260.0
-@export var hero_roam_bottom: float = 940.0
-@export var hero_roam_margin: float = 70.0
-## Seconds between roam point changes while no monster is in sight.
-@export var hero_roam_change_time: float = 2.5
 ## Seconds between target searches (the nearest monster in sight).
 @export var hero_retarget_interval: float = 0.25
 ## HP a hero loses per second per point of a touching monster's wall damage.

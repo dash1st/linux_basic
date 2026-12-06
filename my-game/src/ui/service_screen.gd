@@ -28,16 +28,21 @@ signal hero_hire_requested(hero: HeroData)
 signal item_buy_requested(item: ItemData)
 ## NEXT STAGE was tapped.
 signal continue_requested
+## The player asked to open the skill tree (design/combat-v6-skill-trees.md §3).
+signal tree_requested
+## The player asked to reset the skill tree for GameConfig.tree_reset_cost gold.
+signal tree_reset_requested
 
 ## Tabs of the screen.
 enum Tab {
 	ARMORY, ## Sub-weapons on the wall slots.
 	HEROES, ## Hire, deploy and level heroes.
 	SHOP, ## Battle items for gold.
+	SKILLS, ## Open the skill tree or reset it for gold (v6 §3).
 }
 
-const PANEL_TEXTURE: Texture2D = preload("res://assets/sprites/panel.png")
-const COIN_TEXTURE: Texture2D = preload("res://assets/sprites/coin.png")
+const PANEL_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/panel.svg")
+const COIN_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/coin.svg")
 ## Screen pixels per art pixel of the wooden panels.
 const PIXEL_SCALE := 4.0
 ## Content rows: top-left of the first row, size and gap (px).
@@ -100,10 +105,10 @@ func _ready() -> void:
 	_exchange_button.add_theme_font_size_override(&"font_size", 22)
 	_exchange_button.pressed.connect(_on_exchange_pressed)
 	_root.add_child(_exchange_button)
-	var titles: Array[String] = [tr("무기고"), tr("영웅"), tr("상점")]
+	var titles: Array[String] = [tr("무기고"), tr("영웅"), tr("상점"), tr("스킬")]
 	for i: int in titles.size():
-		var tab: Button = _add_tile(_root, Rect2(20.0 + i * 229.0, 200.0, 222.0, 96.0))
-		_add_label(tab, titles[i], Rect2(Vector2.ZERO, tab.size), 40, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+		var tab: Button = _add_tile(_root, Rect2(20.0 + i * 171.0, 200.0, 166.0, 96.0))
+		_add_label(tab, titles[i], Rect2(Vector2.ZERO, tab.size), 36, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 		tab.pressed.connect(_on_tab_pressed.bind(i))
 		_tab_buttons.append(tab)
 	_root.add_child(_content)
@@ -174,6 +179,8 @@ func refresh() -> void:
 			_build_heroes()
 		Tab.SHOP:
 			_build_shop()
+		Tab.SKILLS:
+			_build_skills()
 
 
 func _process(delta: float) -> void:
@@ -255,8 +262,8 @@ func _build_heroes() -> void:
 			energy = "  %s %d%%" % [tr("에너지"), roundi(_meta.hero_energy(hero.id) * 100.0)]
 		_add_label(row, "%s %d  %s %d%s" % [tr("Lv"), level, tr("공격"), roundi(hero.damage_at(level)), energy],
 			Rect2(100.0, 38.0, 340.0, 30.0), 20, WHITE if hired else GREY)
-		_add_label(row, "%s %s %d" % [tr("스킬"), tr(hero.skill_name), _roster.skill_level_of(hero)],
-			Rect2(100.0, 68.0, 340.0, 30.0), 20, YELLOW if hired else GREY)
+		_add_label(row, "%s %d  ·  %s" % [tr(hero.skill_name), _roster.skill_level_of(hero), hero.matchup_text()],
+			Rect2(100.0, 68.0, 344.0, 30.0), 18, YELLOW if hired else GREY)
 		if hired:
 			_add_hero_button(row, Rect2(446.0, 6.0, 226.0, 46.0), tr("레벨"), _roster.level_cost(hero),
 				_roster.can_level(hero, _tree.points), level >= _config.hero_max_level, locked,
@@ -290,6 +297,30 @@ func _hire_price(hero: HeroData) -> int:
 
 ## Shop tab: one row per battle item: icon, name, effect, owned x/max, price and a buy
 ## button (dimmed at the stack limit or without enough gold).
+## Skills tab: the TP spent in the tree, a button that opens it and the gold reset.
+func _build_skills() -> void:
+	var locked: bool = _lock_left > 0.0
+	_add_label(_content, "%s %d TP" % [tr("트리에 찍은 포인트"), _tree.spent()],
+		Rect2(CONTENT_ORIGIN, Vector2(ROW_SIZE.x, 56.0)), 32, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	var open_button: Button = _add_tile(_content, Rect2(CONTENT_ORIGIN + Vector2(90.0, 90.0), Vector2(500.0, 110.0)))
+	_add_label(open_button, tr("스킬 트리 열기"), Rect2(Vector2.ZERO, open_button.size), 38, YELLOW,
+		HORIZONTAL_ALIGNMENT_CENTER)
+	open_button.disabled = locked
+	open_button.pressed.connect(func() -> void: tree_requested.emit())
+	var cost: int = _config.tree_reset_cost
+	var can_reset: bool = not locked and _tree.spent() > 0 and gold >= cost
+	var reset_button: Button = _add_tile(_content, Rect2(CONTENT_ORIGIN + Vector2(90.0, 230.0), Vector2(500.0, 110.0)))
+	_add_label(reset_button, "%s  (%d %s)" % [tr("초기화"), cost, tr("골드")], Rect2(Vector2.ZERO, reset_button.size),
+		36, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	reset_button.disabled = not can_reset
+	reset_button.modulate = Color.WHITE if can_reset else Color(1.0, 1.0, 1.0, DIM_ALPHA)
+	reset_button.pressed.connect(func() -> void: tree_reset_requested.emit())
+	var hint: Label = _add_label(_content, tr("찍은 포인트를 모두 돌려받고 다시 찍을 수 있어요. 다음 스테이지에 맞춰 빌드를 바꿔 보세요."),
+		Rect2(CONTENT_ORIGIN + Vector2(40.0, 370.0), Vector2(600.0, 120.0)), 26, GREY, HORIZONTAL_ALIGNMENT_CENTER)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.size = Vector2(600.0, 120.0)
+
+
 func _build_shop() -> void:
 	if _meta == null:
 		return
@@ -348,6 +379,7 @@ func _add_tile(parent: Control, rect: Rect2) -> Button:
 	panel.size = rect.size / PIXEL_SCALE
 	panel.scale = Vector2(PIXEL_SCALE, PIXEL_SCALE)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiKit.densify_panel(panel)
 	button.add_child(panel)
 	parent.add_child(button)
 	return button

@@ -10,7 +10,7 @@ signal resume_requested
 ## 그만하기 was tapped.
 signal quit_requested
 
-const PANEL_TEXTURE: Texture2D = preload("res://assets/sprites/panel.png")
+const PANEL_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/panel.svg")
 ## Screen pixels per art pixel of the wooden panels.
 const PIXEL_SCALE := 4.0
 ## Palette colours (tools/sprites/make_sprites.py).

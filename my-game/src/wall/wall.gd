@@ -21,9 +21,9 @@ signal struck
 ## (story-030-siege-zombies).
 const GROUP := &"wall"
 
-const BATTLEMENT_TEXTURE: Texture2D = preload("res://assets/sprites/battlement.png")
-const FLOOR_TEXTURE: Texture2D = preload("res://assets/sprites/courtyard_floor.png")
-const PEDESTAL_TEXTURE: Texture2D = preload("res://assets/sprites/pedestal.png")
+const BATTLEMENT_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/battlement.svg")
+const FLOOR_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/courtyard_floor.svg")
+const PEDESTAL_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/pedestal.svg")
 ## Shield shimmer (palette frost and white): band opacity range, pulse rate per second,
 ## spacing (art px) and speed (art px/s) of the light stripes sliding along it.
 const SHIELD_COLOR := Color8(160, 230, 255)
@@ -137,16 +137,16 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(scale_factor, scale_factor))
 	var art_size: Vector2 = _config.field_size / scale_factor
 	var top: float = roundf(_config.wall_line_y / scale_factor)
-	var tile_width: float = BATTLEMENT_TEXTURE.get_width()
-	var tile_height: float = BATTLEMENT_TEXTURE.get_height()
+	var tile_width: float = Art.size(BATTLEMENT_TEXTURE).x
+	var tile_height: float = Art.size(BATTLEMENT_TEXTURE).y
 	# Centre the tile row so the cut-off merlons are the same on both sides.
 	var row_width: float = ceilf(art_size.x / tile_width) * tile_width
 	var left: float = floorf((art_size.x - row_width) * 0.5)
-	draw_texture_rect(FLOOR_TEXTURE,
-		Rect2(left, top + tile_height, row_width, art_size.y - top - tile_height), true)
-	draw_texture_rect(BATTLEMENT_TEXTURE, Rect2(left, top, row_width, tile_height), true)
+	Art.draw_tiled(self, FLOOR_TEXTURE,
+		Rect2(left, top + tile_height, row_width, art_size.y - top - tile_height))
+	Art.draw_tiled(self, BATTLEMENT_TEXTURE, Rect2(left, top, row_width, tile_height))
 	for slot: Vector2 in slot_positions:
-		draw_texture(PEDESTAL_TEXTURE, (slot / scale_factor).round() - (PEDESTAL_TEXTURE.get_size() * 0.5).floor())
+		Art.draw_centered(self, PEDESTAL_TEXTURE, (slot / scale_factor).round())
 	if is_shielded():
 		_draw_shield(Rect2(0.0, top, art_size.x, tile_height))
 

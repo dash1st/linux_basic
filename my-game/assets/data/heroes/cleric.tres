@@ -1,8 +1,8 @@
 [gd_resource type="Resource" script_class="HeroData" format=3]
 
 [ext_resource type="Script" path="res://src/heroes/hero_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/hero_cleric_0.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/hero_cleric_1.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/hero_cleric_0.svg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/hero_cleric_1.svg" id="3"]
 [ext_resource type="SpriteFrames" path="res://assets/vfx/hit_physical/hit_physical.frames.tres" id="4"]
 [ext_resource type="SpriteFrames" path="res://assets/vfx/poof/poof.frames.tres" id="5"]
 
@@ -10,6 +10,10 @@
 script = ExtResource("1")
 id = &"cleric"
 display_name = "성직자"
+block_count = 0
+strong_vs = Array[int]([3])
+weak_vs = Array[int]([2])
+role = "치유사 · 영웅과 성벽을 회복"
 frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
 frame_time = 0.3
 attack = 1
@@ -30,9 +34,9 @@ attack_vfx_offset = Vector2(0, 8)
 skill_name = "치유의 빛"
 skill_description = "주변 영웅과 성벽을 치료한다"
 skill_interval = 10.0
-skill_radius = 200.0
-skill_damage = 10.0
-skill_damage_per_level = 5.0
+skill_radius = 240.0
+skill_damage = 15.0
+skill_damage_per_level = 7.5
 skill_targets = 0
 skill_on_target = true
 skill_element = 3

@@ -26,9 +26,9 @@ signal lance_fired(origin: Vector2, direction: Vector2)
 ## Crystal: the beam overheated (locked for MainWeaponData.overheat_lock s).
 signal overheated
 
-const BASE_TEXTURE: Texture2D = preload("res://assets/sprites/cannon_base.png")
-const BARREL_TEXTURE: Texture2D = preload("res://assets/sprites/cannon_barrel.png")
-const HUB_TEXTURE: Texture2D = preload("res://assets/sprites/cannon_hub.png")
+const BASE_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/cannon_base.svg")
+const BARREL_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/cannon_barrel.svg")
+const HUB_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/cannon_hub.svg")
 ## Pivot inside cannon_barrel.png (art pixels); the sprite points up from it.
 const BARREL_PIVOT := Vector2(4.0, 18.0)
 ## Group the cannon joins so enemy shots can poison it without a reference from Main.
@@ -153,6 +153,13 @@ func _tick_heat(delta: float) -> void:
 	elif _heat > 0.0:
 		_heat = maxf(_heat - delta / maxf(_main.cool_time, 0.01), 0.0)
 		queue_redraw()
+
+
+## Crystal: clears the heat and any overheat lock at once (Resonance).
+func cool_down() -> void:
+	_heat = 0.0
+	_overheat_left = 0.0
+	queue_redraw()
 
 
 ## Fill of the charge ring (0..1); 1 means the next release fires a charged ball.
@@ -313,13 +320,13 @@ func _draw() -> void:
 		tint = tint.lerp(Element.COLORS[Element.Type.FROST], _config.cannon_freeze_tint_strength)
 	elif is_poisoned():
 		tint = tint.lerp(POISON_COLOR, _config.status_tint_strength)
-	draw_texture(BASE_TEXTURE, -(BASE_TEXTURE.get_size() * 0.5).floor(), tint)
+	Art.draw_centered(self, BASE_TEXTURE, Vector2.ZERO, tint)
 	# The barrel sprite points up (-Y); the aim angle is measured from +X.
 	var kick: Vector2 = -_aim_direction * (_recoil * _config.cannon_recoil_pixels * pixel)
 	draw_set_transform(kick.snapped(art_scale), _aim_direction.angle() + PI * 0.5, art_scale)
-	draw_texture(_main.barrel if _main != null and _main.barrel != null else BARREL_TEXTURE, -BARREL_PIVOT, tint)
+	Art.draw_at(self, _main.barrel if _main != null and _main.barrel != null else BARREL_TEXTURE, -BARREL_PIVOT, tint)
 	draw_set_transform(Vector2.ZERO, 0.0, art_scale)
-	draw_texture(HUB_TEXTURE, -(HUB_TEXTURE.get_size() * 0.5).floor(), tint)
+	Art.draw_centered(self, HUB_TEXTURE, Vector2.ZERO, tint)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_charge_ring(pixel)
 	if _is_beam():

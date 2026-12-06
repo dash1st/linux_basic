@@ -1,11 +1,11 @@
 [gd_resource type="Resource" script_class="TerrainData" format=3]
 
 [ext_resource type="Script" path="res://src/stage/terrain_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/boulder.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/boulder_sand.png" id="3"]
-[ext_resource type="Texture2D" path="res://assets/sprites/boulder_snow.png" id="4"]
-[ext_resource type="Texture2D" path="res://assets/sprites/boulder_basalt.png" id="5"]
-[ext_resource type="Texture2D" path="res://assets/sprites/boulder_moss.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/boulder.svg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/boulder_sand.svg" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/boulder_snow.svg" id="4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/boulder_basalt.svg" id="5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/boulder_moss.svg" id="6"]
 
 [resource]
 script = ExtResource("1")

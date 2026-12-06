@@ -1,8 +1,8 @@
 [gd_resource type="Resource" script_class="HeroData" format=3]
 
 [ext_resource type="Script" path="res://src/heroes/hero_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/hero_ranger_0.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/hero_ranger_1.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/hero_ranger_0.svg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/hero_ranger_1.svg" id="3"]
 [ext_resource type="SpriteFrames" path="res://assets/vfx/hit_physical/hit_physical.frames.tres" id="4"]
 [ext_resource type="SpriteFrames" path="res://assets/vfx/arrow_rain/arrow_rain.frames.tres" id="5"]
 
@@ -10,6 +10,10 @@
 script = ExtResource("1")
 id = &"ranger"
 display_name = "레인저"
+block_count = 0
+strong_vs = Array[int]([1])
+weak_vs = Array[int]([0])
+role = "궁수 · 날아다니는 적 사냥"
 frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
 frame_time = 0.3
 attack = 1
@@ -30,9 +34,9 @@ attack_vfx_offset = Vector2(0, 8)
 skill_name = "화살 비"
 skill_description = "목표 주변에 화살을 쏟는다"
 skill_interval = 7.0
-skill_radius = 110.0
-skill_damage = 24.0
-skill_damage_per_level = 10.0
+skill_radius = 132.0
+skill_damage = 36.0
+skill_damage_per_level = 15.0
 skill_targets = 0
 skill_on_target = true
 skill_element = 3

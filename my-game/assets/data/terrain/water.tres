@@ -1,8 +1,8 @@
 [gd_resource type="Resource" script_class="TerrainData" format=3]
 
 [ext_resource type="Script" path="res://src/stage/terrain_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/water_0.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/water_1.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/water_0.svg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/water_1.svg" id="3"]
 
 [resource]
 script = ExtResource("1")

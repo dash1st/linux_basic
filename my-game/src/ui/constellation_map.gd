@@ -1,8 +1,10 @@
 class_name ConstellationMap
 extends Control
-## Draws the constellation (design/combat-v5-constellation.md §5): links between
-## stars, stars sized by kind and coloured by region, owned stars lit, buyable ones
-## pulsing, the selected one ringed. Interactive maps pan (drag), zoom (mouse wheel,
+## Draws a main weapon's skill tree (design/combat-v6-skill-trees.md §2; v5 drew the
+## constellation): a trunk from the start node through the tier bands (name and TP gate,
+## shaded while locked), links from each node to the one it requires, nodes sized by
+## kind and coloured by region with their rank, owned nodes lit, buyable ones pulsing,
+## the selected one ringed. Interactive maps pan (drag), zoom (mouse wheel,
 ## two-finger pinch, zoom_by) and report taps on a star through node_tapped. Display
 ## only: the owner sets the owned, buyable and selected ids and calls queue_redraw.
 ## Used by the tree screen, the result screen and the armory's build view.
@@ -26,9 +28,9 @@ const REGION_COLORS: Dictionary[ConstellationNodeData.Region, Color] = {
 }
 ## Star radius (map units) per kind.
 const KIND_RADIUS: Dictionary[ConstellationNodeData.Kind, float] = {
-	ConstellationNodeData.Kind.START: 26.0,
-	ConstellationNodeData.Kind.SMALL: 13.0,
-	ConstellationNodeData.Kind.NOTABLE: 21.0,
+	ConstellationNodeData.Kind.START: 28.0,
+	ConstellationNodeData.Kind.SMALL: 22.0,
+	ConstellationNodeData.Kind.NOTABLE: 17.0,
 	ConstellationNodeData.Kind.KEYSTONE: 28.0,
 }
 const LINK_OWNED_WIDTH := 5.0
@@ -38,8 +40,14 @@ const LINK_DIM := Color(0.3, 0.32, 0.4, 0.8)
 const LINK_OPEN := Color(0.85, 0.86, 0.9, 0.7)
 const OUTLINE := Color(0.1, 0.11, 0.17)
 const SELECT_COLOR := Color.WHITE
-## Map units from the centre to the rim plus a margin (fit()).
-const MAP_RADIUS := 830.0
+## Map units of margin around the nodes (fit() and panning).
+const MAP_MARGIN := 120.0
+## Tier band names (ConstellationNodeData.Tier order).
+const TIER_NAMES: Array[String] = ["1단 기본", "2단 핵심", "3단 영웅 협공", "4단 숙련", "5단 궁극"]
+## Map units above a tier's first row where its band starts.
+const TIER_BAND_TOP := 90.0
+const TRUNK_COLOR := Color(0.55, 0.45, 0.3)
+const LOCKED_SHADE := Color(0.0, 0.0, 0.0, 0.35)
 const ZOOM_MIN := 0.3
 const ZOOM_MAX := 2.0
 ## A release within this many px of the press is a tap.
@@ -52,6 +60,11 @@ var nodes: Array[ConstellationNodeData] = []
 var owned_ids: Dictionary[StringName, bool] = {}
 var buyable_ids: Dictionary[StringName, bool] = {}
 var selected_id: StringName = &""
+## Rank per owned node id (ranks over 1 are drawn as "rank/max").
+var ranks: Dictionary[StringName, int] = {}
+## TP gate per tier and the TP spent in the tree (tier bands; empty = no bands).
+var tier_points: Array[int] = []
+var spent: int = 0
 ## Whether drags, wheel, pinch and taps are handled.
 var interactive: bool = true
 ## Whether notable and keystone names are drawn (when zoomed in enough).
@@ -68,6 +81,7 @@ var _dragging: bool = false
 var _drag_moved: bool = false
 var _touches: Dictionary[int, Vector2] = {}
 var _pinch_distance: float = 0.0
+var _bounds := Rect2()
 
 
 func _ready() -> void:
@@ -79,15 +93,19 @@ func _ready() -> void:
 func set_nodes(list: Array[ConstellationNodeData]) -> void:
 	nodes = list
 	_by_id.clear()
-	for node: ConstellationNodeData in nodes:
-		_by_id[node.id] = node
+	_bounds = Rect2()
+	for i: int in nodes.size():
+		_by_id[nodes[i].id] = nodes[i]
+		_bounds = Rect2(nodes[i].position, Vector2.ZERO) if i == 0 else _bounds.expand(nodes[i].position)
+	_bounds = _bounds.grow(MAP_MARGIN)
 	queue_redraw()
 
 
 ## Zooms so the whole map fits and centres it.
 func fit() -> void:
-	focus = Vector2.ZERO
-	zoom = clampf(minf(size.x, size.y) / (MAP_RADIUS * 2.0), ZOOM_MIN, ZOOM_MAX)
+	focus = _bounds.get_center()
+	zoom = clampf(minf(size.x / maxf(_bounds.size.x, 1.0), size.y / maxf(_bounds.size.y, 1.0)),
+		ZOOM_MIN, ZOOM_MAX)
 	queue_redraw()
 
 
@@ -212,7 +230,7 @@ func _zoom_at(factor: float, at: Vector2) -> void:
 
 
 func _clamp_focus() -> void:
-	focus = focus.limit_length(MAP_RADIUS)
+	focus = focus.clamp(_bounds.position, _bounds.end)
 
 
 func _radius(node: ConstellationNodeData) -> float:
@@ -221,6 +239,8 @@ func _radius(node: ConstellationNodeData) -> float:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.06, 0.07, 0.11, 0.6))
+	var font: Font = get_theme_default_font()
+	_draw_bands(font)
 	var drawn: Dictionary[String, bool] = {}
 	for node: ConstellationNodeData in nodes:
 		for link_id: StringName in node.links:
@@ -233,9 +253,46 @@ func _draw() -> void:
 				continue
 			drawn[key] = true
 			_draw_link(node, other)
-	var font: Font = get_theme_default_font()
 	for node: ConstellationNodeData in nodes:
 		_draw_star(node, font)
+
+
+## Trunk and tier bands: a line from the start down the middle, and per tier a header
+## with its TP gate, shaded while the tree's spent TP are below it.
+func _draw_bands(font: Font) -> void:
+	if tier_points.is_empty() or nodes.is_empty():
+		return
+	var tops: Dictionary[int, float] = {}
+	var start: Vector2 = Vector2.ZERO
+	for node: ConstellationNodeData in nodes:
+		if node.kind == ConstellationNodeData.Kind.START:
+			start = node.position
+			continue
+		tops[node.tier] = minf(tops.get(node.tier, INF), node.position.y)
+	var bottom: float = _bounds.end.y - MAP_MARGIN
+	draw_line(to_screen(start), to_screen(Vector2(start.x, bottom)), TRUNK_COLOR, maxf(8.0 * zoom, 2.0), true)
+	for node: ConstellationNodeData in nodes:
+		if node.requires == &"" and node.kind != ConstellationNodeData.Kind.START:
+			draw_line(to_screen(Vector2(start.x, node.position.y)), to_screen(node.position), TRUNK_COLOR,
+				maxf(4.0 * zoom, 1.5), true)
+	var font_size: int = clampi(roundi(22.0 * zoom), 11, 26)
+	for tier: int in tops:
+		var top: float = tops[tier] - TIER_BAND_TOP
+		var next_top: float = tops.get(tier + 1, bottom + MAP_MARGIN) - TIER_BAND_TOP
+		var gate: int = tier_points[tier] if tier < tier_points.size() else 0
+		var band := Rect2(to_screen(Vector2(_bounds.position.x, top)),
+			Vector2(_bounds.size.x * zoom, (next_top - top) * zoom))
+		if spent < gate:
+			draw_rect(band, LOCKED_SHADE)
+		draw_line(band.position, band.position + Vector2(band.size.x, 0.0), TRUNK_COLOR, 2.0)
+		var title: String = TIER_NAMES[tier] if tier < TIER_NAMES.size() else ""
+		if gate > 0:
+			title += "  ·  %d포인트%s" % [gate, "" if spent >= gate else " 필요"]
+		# Keep the header on screen when the map is panned or zoomed past its left edge.
+		var at := Vector2(maxf(band.position.x, 0.0) + 12.0, band.position.y + font_size + 6.0)
+		draw_string_outline(font, at, title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 5, OUTLINE)
+		draw_string(font, at, title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size,
+			Color(1.0, 0.84, 0.43) if spent >= gate else Color(0.6, 0.6, 0.66))
 
 
 func _draw_link(a: ConstellationNodeData, b: ConstellationNodeData) -> void:
@@ -277,10 +334,18 @@ func _draw_star(node: ConstellationNodeData, font: Font) -> void:
 		draw_arc(at, radius - 3.0, 0.0, TAU, 24, OUTLINE, 2.0, true)
 	if node.id == selected_id:
 		draw_arc(at, radius + 6.0, 0.0, TAU, 32, SELECT_COLOR, 3.0, true)
-	if show_names and node.kind != ConstellationNodeData.Kind.SMALL and zoom >= 0.45:
-		var font_size: int = clampi(roundi(17.0 * zoom), 11, 22)
+	if node.max_rank > 1 and zoom >= 0.35:
+		var rank_size: int = clampi(roundi(15.0 * zoom), 9, 20)
+		var rank_text: String = "%d/%d" % [ranks.get(node.id, 0), node.max_rank]
+		var rank_at: Vector2 = at + Vector2(-radius * 1.4, rank_size * 0.35)
+		draw_string_outline(font, rank_at, rank_text, HORIZONTAL_ALIGNMENT_CENTER, radius * 2.8,
+			rank_size, 4, OUTLINE)
+		draw_string(font, rank_at, rank_text, HORIZONTAL_ALIGNMENT_CENTER, radius * 2.8, rank_size,
+			Color.WHITE)
+	if show_names and zoom >= 0.45:
+		var font_size: int = clampi(roundi(16.0 * zoom), 10, 20)
 		var text_color: Color = region_color if owned or buyable else Color(0.7, 0.72, 0.78)
-		var width: float = 180.0
+		var width: float = 130.0 * maxf(zoom, 1.0)
 		draw_string_outline(font, at + Vector2(-width * 0.5, radius + font_size + 2.0), node.display_name,
 			HORIZONTAL_ALIGNMENT_CENTER, width, font_size, 5, OUTLINE)
 		draw_string(font, at + Vector2(-width * 0.5, radius + font_size + 2.0), node.display_name,

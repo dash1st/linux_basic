@@ -64,4 +64,4 @@ func _draw() -> void:
 		return
 	var pixel: float = _config.pixel_scale
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(pixel, pixel))
-	draw_texture(texture, -(texture.get_size() * 0.5).floor())
+	Art.draw_centered(self, texture)

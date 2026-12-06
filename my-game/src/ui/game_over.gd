@@ -39,6 +39,7 @@ var _code: String = ""
 
 
 func _ready() -> void:
+	UiKit.densify_tree(self)
 	visible = false
 	_retry_button.pressed.connect(retry_pressed.emit)
 	_armory_button.pressed.connect(armory_pressed.emit)
@@ -56,15 +57,24 @@ func _ready() -> void:
 	add_child(_copy_button)
 
 
-## Shows this run's constellation: [param nodes] with [param owned_ids] lit, a line with
-## [param main_name] and the owned keystone names, and the build [param code].
-func show_build(nodes: Array[ConstellationNodeData], owned_ids: Dictionary[StringName, bool],
+## Shows this run's skill tree: [param nodes] with [param node_ranks] lit (rank per
+## owned id), a line with [param main_name], the TP spent and the ultimate, and the
+## build [param code].
+func show_build(nodes: Array[ConstellationNodeData], node_ranks: Dictionary[StringName, int],
 		main_name: String, keystone_names: PackedStringArray, code: String) -> void:
+	var owned: Dictionary[StringName, bool] = {}
+	var spent: int = 0
+	for node: ConstellationNodeData in nodes:
+		if node_ranks.has(node.id):
+			owned[node.id] = true
+			if node.kind != ConstellationNodeData.Kind.START:
+				spent += node.cost * node_ranks[node.id]
 	_map.set_nodes(nodes)
-	_map.owned_ids = owned_ids
+	_map.owned_ids = owned
+	_map.ranks = node_ranks
 	_map.fit()
 	var keys: String = ", ".join(keystone_names) if not keystone_names.is_empty() else "없음"
-	_build_label.text = "%s · 별 %d개 · 키스톤: %s" % [main_name, owned_ids.size() - 1, keys]
+	_build_label.text = "%s · %d포인트 · 궁극: %s" % [main_name, spent, keys]
 	_code = code
 	_code_label.text = "빌드 코드  " + "%s" % code
 	_copy_button.text = "복사"

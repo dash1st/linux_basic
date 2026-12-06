@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/ui/hud.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/panel.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/speaker_on.png" id="3"]
-[ext_resource type="Texture2D" path="res://assets/sprites/coin.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/panel.svg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/speaker_on.svg" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/coin.svg" id="4"]
 
 [node name="Hud" type="CanvasLayer"]
 layer = 5
@@ -117,9 +117,8 @@ vertical_alignment = 1
 [node name="MuteButton" type="TextureButton" parent="."]
 offset_left = 624.0
 offset_top = 54.0
-offset_right = 644.0
-offset_bottom = 70.0
-scale = Vector2(4, 4)
+offset_right = 704.0
+offset_bottom = 118.0
 focus_mode = 0
 texture_normal = ExtResource("3")
 stretch_mode = 3

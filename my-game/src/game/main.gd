@@ -53,8 +53,8 @@ const CONFIG: GameConfig = preload("res://assets/data/game_config.tres")
 const CANNONBALL_SCENE: PackedScene = preload("res://src/projectile/cannonball.tscn")
 const HIT_EFFECT_SCENE: PackedScene = preload("res://src/fx/hit_effect.tscn")
 const COMBO_LABEL_SCENE: PackedScene = preload("res://src/fx/combo_label.tscn")
-const WALL_LEFT_TEXTURE: Texture2D = preload("res://assets/sprites/wall_side_left.png")
-const WALL_RIGHT_TEXTURE: Texture2D = preload("res://assets/sprites/wall_side_right.png")
+const WALL_LEFT_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/wall_side_left.svg")
+const WALL_RIGHT_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/wall_side_right.svg")
 ## Entry scene, opened by ARMORY when Main runs on its own (no App listening).
 const APP_SCENE_PATH := "res://src/game/app.tscn"
 
@@ -89,6 +89,8 @@ var _run_stats: RunStats = RunStats.new(CONFIG)
 var _tech_tree: Constellation
 ## Run clock (s) for mark expiry.
 var _clock: float = 0.0
+## Resonance: seconds the crystal beam still deals GameConfig.resonance_damage_factor damage.
+var _resonance_left: float = 0.0
 ## Lightning Rod: enemy -> (seconds left, seconds to the next arc).
 var _rods: Dictionary[Enemy, Vector2] = {}
 ## Command: the enemy the last main hit struck.
@@ -127,6 +129,8 @@ var _skills := ActiveSkills.new()
 var _targeting_slot: int = NO_SLOT
 ## Hero whose skill is armed and waits for its field tap (null = none; story-028).
 var _armed_hero: Hero
+## The armed hero's next field tap casts its skill (false: it moves its post).
+var _armed_skill: bool = false
 ## Between-stage service screen (created in _ready).
 var _service_screen := ServiceScreen.new()
 ## Terrain that appears and expires during waves (story-022).
@@ -156,6 +160,8 @@ var _item_effects := ItemEffects.new()
 @onready var _game_over_screen: GameOverScreen = $GameOver
 @onready var _upgrade_picker: UpgradePicker = $UpgradePicker
 var _tech_screen := ConstellationScreen.new()
+## The tree screen is open over the service screen (closing it returns there).
+var _tree_from_service: bool = false
 @onready var _effects: Node2D = $Effects
 @onready var _shake: ScreenShake = $ScreenShake
 @onready var _sfx: Sfx = $Sfx
@@ -183,6 +189,7 @@ func _ready() -> void:
 	if _main_weapon == null and not CONFIG.main_weapons.is_empty():
 		_main_weapon = CONFIG.main_weapons[0]
 	_tech_tree = Constellation.new(CONFIG.constellation, _main_weapon.id if _main_weapon != null else &"")
+	_tech_tree.tier_points = CONFIG.tree_tier_points
 	_run_stats.set_armory_bonuses(_meta.wall_hp_bonus(), _meta.damage_bonus())
 	_tech_tree.add_points(_meta.start_tech_points())
 	_card_context.locked_ids = _meta.locked_ids()
@@ -292,6 +299,8 @@ func _ready() -> void:
 	_wall.slot_positions = SubWeaponLoadout.slot_positions(_loadout.slots.size(), CONFIG)
 	_service_screen.exchange_requested.connect(_on_tp_exchange_requested)
 	_service_screen.continue_requested.connect(_on_service_closed)
+	_service_screen.tree_requested.connect(_on_service_tree_requested)
+	_service_screen.tree_reset_requested.connect(_on_service_tree_reset_requested)
 	_service_screen.setup_heroes(_roster)
 	_service_screen.hero_deploy_requested.connect(_on_service_hero_deploy_requested)
 	_service_screen.hero_level_requested.connect(_on_service_hero_level_requested)
@@ -429,6 +438,7 @@ func _process(delta: float) -> void:
 	if _is_game_over:
 		return
 	_clock += delta
+	_resonance_left = maxf(_resonance_left - delta, 0.0)
 	_update_enemy_ground()
 	_tick_rods(delta)
 	_resolve_terrain_hits()
@@ -486,6 +496,12 @@ func _hit_enemy(ball: Cannonball, enemy: Enemy, quiet: bool = false) -> void:
 		amount *= 1.0 + stats.ember_bonus
 	if stats.mark_multiplier > 1.0 and enemy.get_meta(&"mark_until", -1.0) > _clock:
 		amount *= stats.mark_multiplier
+	if stats.held_bonus > 0.0 and enemy.is_held():
+		amount *= 1.0 + stats.held_bonus
+	if stats.hero_mark_multiplier > 1.0 and enemy.get_meta(&"hero_mark_until", -1.0) > _clock:
+		amount *= stats.hero_mark_multiplier
+	if _resonance_left > 0.0 and _main_weapon != null and _main_weapon.is_beam():
+		amount *= CONFIG.resonance_damage_factor
 	var ignore_resist: bool = stats.ignore_physical_resist and element == Element.Type.PHYSICAL
 	var critical: bool = _roll_critical()
 	if critical:
@@ -714,6 +730,8 @@ func _spawn_explosion(at: Vector2, vfx_scale: float) -> void:
 		blast.setup(CONFIG.explosion_vfx, vfx_scale)
 		blast.frame = mini(CONFIG.explosion_vfx_start_frame,
 			CONFIG.explosion_vfx.get_frame_count(&"default") - 1)
+	_spawn_shockwave(at, CONFIG.shockwave_explosion_radius * vfx_scale / maxf(CONFIG.explosion_vfx_scale, 0.01),
+		Color8(255, 170, 70))
 	_shake.add_shake(CONFIG.shake_explosion_strength, CONFIG.shake_explosion_duration)
 	_sfx.play(Sfx.DEATH)
 
@@ -860,9 +878,7 @@ func _end_run() -> void:
 
 ## Hands this run's constellation and build code to the result screen.
 func _show_build() -> void:
-	var owned: Dictionary[StringName, bool] = {}
-	for node: ConstellationNodeData in _tech_tree.owned():
-		owned[node.id] = true
+	var owned: Dictionary[StringName, int] = _tech_tree.ranks()
 	var keystones := PackedStringArray()
 	for node: ConstellationNodeData in _tech_tree.keystones():
 		keystones.append(node.display_name)
@@ -1350,8 +1366,16 @@ func _apply_tree_stats() -> void:
 		turret.rate_scale = _run_stats.sub_rate_scale
 	for hero_node: Node in _heroes.get_children():
 		var hero: Hero = hero_node
-		hero.toughness = _run_stats.hero_toughness
+		_apply_tree_to_hero(hero)
 	_wall.heal(0)
+
+
+## The tree's hero values on [param hero]: toughness, regen, extra holds, skill cooldown cut.
+func _apply_tree_to_hero(hero: Hero) -> void:
+	hero.toughness = _run_stats.hero_toughness
+	hero.regen = _run_stats.hero_regen
+	hero.block_bonus = _run_stats.hero_block_bonus
+	hero.skill_cooldown_cut = _run_stats.hero_skill_cdr
 
 
 ## The TECH screen asked to turn one TP into GameConfig.tp_gold_rate gold (run
@@ -1365,9 +1389,30 @@ func _on_tp_exchange_requested() -> void:
 	_service_screen.refresh()
 
 
-## The TECH screen was closed (DONE or SKIP; unspent TP stays in the tree).
+## The TECH screen was closed (DONE or SKIP; unspent TP stays in the tree). Opened
+## from the service screen it only hands back to that screen.
 func _on_tech_closed() -> void:
+	if _tree_from_service:
+		_tree_from_service = false
+		_service_screen.refresh()
+		return
 	_end_break()
+
+
+## Skills tab: open the skill tree over the service screen (design/combat-v6-skill-trees.md §3).
+func _on_service_tree_requested() -> void:
+	_tree_from_service = true
+	_tech_screen.open(0.15, true)
+
+
+## Skills tab: pay GameConfig.tree_reset_cost gold and refund every TP spent in the tree.
+func _on_service_tree_reset_requested() -> void:
+	if _tech_tree.spent() <= 0 or not _pay_gold(CONFIG.tree_reset_cost):
+		return
+	_tech_tree.reset()
+	_run_stats.rebuild(_tech_tree)
+	_apply_tree_stats()
+	_save_shop()
 
 
 ## Ends the between-wave break: after a boss wave the service screen opens first
@@ -1451,6 +1496,11 @@ func _on_shell_landed(shell: Cannonball) -> void:
 		if _run_stats.frost_barrage_slow > 0.0 and not enemy.is_dead():
 			enemy.apply_status(StatusEffects.Kind.SLOW, _run_stats.frost_barrage_slow,
 				_run_stats.frost_barrage_duration)
+	if _run_stats.blast_heal > 0.0:
+		for hero_node: Node in _heroes.get_children():
+			var hero: Hero = hero_node
+			if not hero.is_dead() and hero.position.distance_to(shell.position) <= reach + hero.data.radius:
+				hero.heal(_run_stats.blast_heal)
 	shell.queue_free()
 
 
@@ -1776,7 +1826,7 @@ func _sync_heroes(reset: bool) -> void:
 			hero.name = StringName("Hero_%s" % data.id)
 			hero.setup(CONFIG, data, _roster.level_of(data), _roster.skill_level_of(data), _enemies,
 				_stages.terrain, post, hash([_stages.run_seed, data.id]), _meta.hero_energy(data.id))
-			hero.toughness = _run_stats.hero_toughness
+			_apply_tree_to_hero(hero)
 			hero.attacked.connect(_on_hero_attacked)
 			hero.skill_cast.connect(_on_hero_skill_cast)
 			hero.died.connect(_on_hero_died)
@@ -1835,16 +1885,19 @@ func _on_hero_died(hero: Hero) -> void:
 		_save_hero_energy()
 
 
-## A HUD hero button was tapped: arms that hero's ready skill (cancelling a waiting
-## active skill and any cannon aim), or disarms it when it was the armed one
-## (design/combat-v4.md §2, story-028-hero-skill-control).
+## A HUD hero button was tapped (design/combat-v6-skill-trees.md §4): the first tap arms
+## a move (the next field tap is its new post), a second tap switches to its ready skill,
+## another tap disarms. Arming cancels a waiting active skill and any cannon aim.
 func _on_hero_button_pressed(hero: Hero) -> void:
 	if _is_game_over or _is_picking:
 		return
-	if hero == _armed_hero:
-		_arm_hero(null)
+	if not is_instance_valid(hero) or hero.is_dead():
 		return
-	if not is_instance_valid(hero) or not hero.can_cast():
+	if hero == _armed_hero:
+		if not _armed_skill and hero.can_cast():
+			_arm_hero(hero, true)
+		else:
+			_arm_hero(null)
 		return
 	_set_targeting(NO_SLOT)
 	_touch_index = NO_TOUCH
@@ -1853,19 +1906,27 @@ func _on_hero_button_pressed(hero: Hero) -> void:
 
 
 ## The field tap of an armed hero: inside the field (above the wall, between the side
-## walls) the hero dashes there and casts; anywhere else it disarms without a cooldown.
+## walls) the hero moves its post there, or dashes there and casts; anywhere else it disarms.
 func _on_hero_target_tapped(at: Vector2) -> void:
 	var hero: Hero = _armed_hero
+	var skill: bool = _armed_skill
 	_arm_hero(null)
 	var inside: bool = at.y < CONFIG.wall_line_y and at.x > CONFIG.side_wall_width 			and at.x < CONFIG.field_size.x - CONFIG.side_wall_width
-	if inside and is_instance_valid(hero):
+	if not inside or not is_instance_valid(hero):
+		return
+	if skill:
 		hero.cast_at(at)
+	else:
+		hero.move_to(at)
+		_sfx.play(Sfx.HIT)
 
 
-## Arms [param hero]'s skill (null disarms); the HUD tints the field and shows the hint.
-func _arm_hero(hero: Hero) -> void:
+## Arms [param hero] (null disarms) for a move, or its skill when [param skill]; the HUD
+## tints the field and shows the hint.
+func _arm_hero(hero: Hero, skill: bool = false) -> void:
 	_armed_hero = hero
-	_hud.set_hero_armed(hero)
+	_armed_skill = skill and hero != null
+	_hud.set_hero_armed(hero, _armed_skill)
 
 
 ## The Hero node of [param data] on the field (null when not deployed).
@@ -1892,9 +1953,9 @@ func _on_hero_attacked(hero: Hero, target: Enemy) -> void:
 		streak.setup(CONFIG, at, color, head)
 		_effects.add_child(streak)
 	if data.attack == HeroData.AttackKind.AREA:
-		_hero_blast(at, data.area_radius, hero.attack_damage(), data.element, 0, 0.0, 0.0)
+		_hero_blast(at, data.area_radius, hero.attack_damage(), data.element, 0, 0.0, 0.0, hero)
 	else:
-		_hero_damage(target, hero.attack_damage(), data.element)
+		_hero_damage(target, hero.attack_damage(), data.element, hero)
 	_play_vfx(data.attack_vfx, data.attack_vfx_scale, at + data.attack_vfx_offset)
 	_sfx.play(Sfx.HIT)
 
@@ -1905,7 +1966,11 @@ func _on_hero_skill_cast(hero: Hero, center: Vector2) -> void:
 		return
 	var data: HeroData = hero.data
 	_hero_blast(center, data.skill_radius, hero.skill_damage(), data.skill_element, data.skill_targets,
-		data.skill_slow, data.skill_slow_duration)
+		data.skill_slow, data.skill_slow_duration, hero)
+	_shake.add_shake(CONFIG.shake_explosion_strength, CONFIG.shake_explosion_duration)
+	if _run_stats.resonance_time > 0.0 and _main_weapon != null and _main_weapon.is_beam():
+		_cannon.cool_down()
+		_resonance_left = _run_stats.resonance_time
 	if data.skill_heal > 0.0:
 		for node: Node in _heroes.get_children():
 			var ally: Hero = node
@@ -1913,14 +1978,23 @@ func _on_hero_skill_cast(hero: Hero, center: Vector2) -> void:
 				ally.heal(data.skill_heal)
 	if data.skill_wall_heal > 0.0:
 		_wall.heal(roundi(_run_stats.wall_max_health * data.skill_wall_heal))
+	_spawn_shockwave(center, data.skill_radius, Element.COLORS[data.skill_element])
 	_play_vfx(data.skill_vfx, data.skill_vfx_scale, center + data.skill_vfx_offset)
 	_sfx.play(Sfx.HEAL if data.skill_heal > 0.0 or data.skill_wall_heal > 0.0 else Sfx.SPELL)
+
+
+## Plays the cartoon impact ring (Shockwave) of [param radius] px in [param color] at [param at].
+func _spawn_shockwave(at: Vector2, radius: float, color: Color) -> void:
+	var wave := Shockwave.new()
+	wave.position = at
+	wave.setup(CONFIG, radius, color)
+	_effects.add_child(wave)
 
 
 ## Damages the monsters within [param reach] of [param center] (nearest first, at most
 ## [param max_targets]; 0 = all) and applies the slow when [param slow] > 0.
 func _hero_blast(center: Vector2, reach: float, amount: float, element: Element.Type, max_targets: int,
-		slow: float, slow_duration: float) -> void:
+		slow: float, slow_duration: float, hero: Hero = null) -> void:
 	var hits: Array[Enemy] = []
 	for node: Node in _enemies.get_children():
 		var enemy: Enemy = node
@@ -1935,14 +2009,19 @@ func _hero_blast(center: Vector2, reach: float, amount: float, element: Element.
 	for enemy: Enemy in hits:
 		if slow > 0.0:
 			enemy.apply_status(StatusEffects.Kind.SLOW, slow, slow_duration)
-		_hero_damage(enemy, amount, element)
+		_hero_damage(enemy, amount, element, hero)
 
 
-## One hero hit on [param enemy]; a kill scores like any other (no ball).
-func _hero_damage(enemy: Enemy, amount: float, element: Element.Type) -> void:
+## One hero hit on [param enemy] by [param hero] (its trait matchup applies; null = none);
+## a kill scores like any other (no ball). Hero Mark tags the enemy for the main weapon.
+func _hero_damage(enemy: Enemy, amount: float, element: Element.Type, hero: Hero = null) -> void:
 	if enemy.is_queued_for_deletion() or enemy.is_dead():
 		return
 	amount *= _run_stats.hero_damage_scale
+	if hero != null:
+		amount *= hero.matchup_factor(enemy)
+	if _run_stats.hero_mark_duration > 0.0:
+		enemy.set_meta(&"hero_mark_until", _clock + _run_stats.hero_mark_duration)
 	if _run_stats.command_bonus > 0.0 and enemy == _last_target:
 		amount *= 1.0 + _run_stats.command_bonus
 	enemy.apply_damage(amount, element)
@@ -2067,9 +2146,9 @@ func _draw() -> void:
 	if layout != null and theme != null:
 		_draw_map(layout, theme, pixel)
 	var wall_width: float = roundf(CONFIG.side_wall_width / pixel)
-	draw_texture_rect(WALL_LEFT_TEXTURE, Rect2(0.0, 0.0, wall_width, field_bottom), true)
-	draw_texture_rect(WALL_RIGHT_TEXTURE,
-		Rect2(art_size.x - wall_width, 0.0, wall_width, field_bottom), true)
+	Art.draw_tiled(self, WALL_LEFT_TEXTURE, Rect2(0.0, 0.0, wall_width, field_bottom))
+	Art.draw_tiled(self, WALL_RIGHT_TEXTURE,
+		Rect2(art_size.x - wall_width, 0.0, wall_width, field_bottom))
 
 
 ## Draws the stage map in art pixels: ground tiles, the trail tile chains of the
@@ -2079,7 +2158,7 @@ func _draw_map(layout: MapLayout, theme: StageTheme, pixel: float) -> void:
 		var ground_step: float = layout.ground_cell_size / pixel
 		for i: int in layout.ground_variants.size():
 			var cell := Vector2(i % layout.ground_columns, floorf(float(i) / layout.ground_columns))
-			draw_texture(theme.ground_textures[layout.ground_variants[i]], cell * ground_step)
+			Art.draw_at(self, theme.ground_textures[layout.ground_variants[i]], cell * ground_step)
 	if CONFIG.map_draw_trails and not theme.path_textures.is_empty():
 		var path_step: float = layout.path_cell_size / pixel
 		for i: int in layout.path_cells.size():
@@ -2087,7 +2166,7 @@ func _draw_map(layout: MapLayout, theme: StageTheme, pixel: float) -> void:
 			if value == 0:
 				continue
 			var cell := Vector2(i % layout.path_columns, floorf(float(i) / layout.path_columns))
-			draw_texture(theme.path_textures[(value - 1) % theme.path_textures.size()], cell * path_step)
+			Art.draw_at(self, theme.path_textures[(value - 1) % theme.path_textures.size()], cell * path_step)
 	for i: int in layout.decoration_positions.size():
 		var texture: Texture2D = theme.decoration_textures[layout.decoration_kinds[i]]
-		draw_texture(texture, (layout.decoration_positions[i] / pixel).floor() - (texture.get_size() * 0.5).floor())
+		Art.draw_centered(self, texture, (layout.decoration_positions[i] / pixel).floor())

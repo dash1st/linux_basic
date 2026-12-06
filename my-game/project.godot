@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/version="4.0.0"
+config/version="5.0.0"
 
 config/name="my-game"
 run/main_scene="res://src/game/app.tscn"
@@ -33,7 +33,7 @@ pointing/emulate_touch_from_mouse=true
 
 renderer/rendering_method="gl_compatibility"
 2d/snap/snap_2d_transforms_to_pixel=true
-textures/canvas_textures/default_texture_filter=0
+textures/canvas_textures/default_texture_filter=1
 
 [editor_plugins]
 

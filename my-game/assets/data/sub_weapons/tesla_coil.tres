@@ -1,8 +1,8 @@
 [gd_resource type="Resource" script_class="SubWeaponData" format=3]
 
 [ext_resource type="Script" path="res://src/weapons/sub_weapon_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/turret_tesla.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/turret_tesla_fire.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/turret_tesla.svg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/turret_tesla_fire.svg" id="3"]
 
 [resource]
 script = ExtResource("1")

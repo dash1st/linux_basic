@@ -14,7 +14,7 @@ extends CanvasLayer
 ## Emitted when the player taps the button of [param slot] (0 = left).
 signal skill_pressed(slot: int)
 
-const BUTTON_TEXTURE: Texture2D = preload("res://assets/sprites/skill_button.png")
+const BUTTON_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/skill_button.svg")
 ## Screen pixels per art pixel (button face and icon).
 const ART_SCALE := 4.0
 ## Cooldown sweep: dark wedge over the remaining fraction, starting at 12 o'clock.
@@ -120,7 +120,7 @@ func _on_button_draw(slot: int) -> void:
 	button.draw_texture_rect(BUTTON_TEXTURE, Rect2(Vector2.ZERO, side), false)
 	var icon: Texture2D = skill.data.icon
 	if icon != null:
-		var icon_size: Vector2 = icon.get_size() * ART_SCALE
+		var icon_size: Vector2 = Art.size(icon) * ART_SCALE
 		button.draw_texture_rect(icon, Rect2(((side - icon_size) * 0.5).floor(), icon_size), false)
 	var fraction: float = skill.cooldown_fraction()
 	if fraction > 0.0:

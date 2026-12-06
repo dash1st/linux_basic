@@ -1,8 +1,12 @@
 class_name Hero
 extends Node2D
-## A deployed hero on the field (design/combat-v3.md §7, story-024-heroes). It roams
-## the lower field on its own, picks the nearest living monster in sight, walks into
-## reach and attacks every attack_interval. Its skill is manual (design/combat-v4.md §2,
+## A deployed hero on the field (design/combat-v3.md §7, story-024-heroes; reworked in
+## design/combat-v6-skill-trees.md §4). It holds a post: it fights monsters within
+## GameConfig.hero_engage_radius of the post, walks back past hero_leash, and falls back
+## behind the post to heal below hero_retreat_share. Melee heroes hold up to block_count
+## monsters in place (not GIANT or FLYING ones, and they cannot hit FLYING ones); held
+## monsters hit back. move_to() sends it to a new post (it walks there without fighting).
+## It heals hero_idle_regen per s while not fighting, plus regen (the tree's). Its skill is manual (design/combat-v4.md §2,
 ## story-028-hero-skill-control): once learned and off cooldown, cast_at() makes it
 ## dash to a point at GameConfig.hero_dash_speed and cast there; the cooldown is
 ## skill_interval. Its HP is its saved energy (design/combat-v4.md §1,
@@ -21,8 +25,11 @@ signal died(hero: Hero)
 
 ## Group of the living heroes on the field (monsters look heroes up through it).
 const GROUP := &"heroes"
-## Command link: a focus target counts within this × sight_range.
-const FOCUS_SIGHT_SCALE := 1.5
+## Command link: a focus target counts within this × hero_leash of the post.
+const FOCUS_SIGHT_SCALE := 1.2
+## Px beyond touching within which a melee hero grabs a monster, and lets go of it.
+const HOLD_REACH := 6.0
+const HOLD_SLACK := 24.0
 
 ## Palette colours (tools/sprites/make_sprites.py) of the HP bar.
 const BAR_BACK := Color8(26, 28, 44)
@@ -43,8 +50,14 @@ var max_health: float = 0.0
 var toughness: float = 1.0
 ## Command link: the enemy this hero should attack first when it can see it (Main sets it).
 var focus: Enemy
-## Where it appears and revives.
+## Where it stands guard (its rally point).
 var post: Vector2 = Vector2.ZERO
+## Tree bonuses Main sets: max HP share healed per s, extra held monsters, skill cooldown cut.
+var regen: float = 0.0
+var block_bonus: int = 0
+var skill_cooldown_cut: float = 0.0
+## Monsters it holds in place now.
+var held: Array[Enemy] = []
 ## Monster it is fighting (null while roaming).
 var target: Enemy
 
@@ -53,13 +66,13 @@ var _enemies: Node
 var _field: TerrainField
 var _rng := RandomNumberGenerator.new()
 var _dead: bool = false
+var _retreating: bool = false
+var _relocating: bool = false
 var _dashing: bool = false
 var _dash_to: Vector2 = Vector2.ZERO
 var _attack_left: float = 0.0
 var _skill_left: float = 0.0
 var _retarget_left: float = 0.0
-var _roam_left: float = 0.0
-var _roam_point: Vector2 = Vector2.ZERO
 var _frame: int = 0
 var _frame_left: float = 0.0
 var _facing_left: bool = false
@@ -77,7 +90,6 @@ func setup(config: GameConfig, hero_data: HeroData, hero_level: int, hero_skill_
 	_rng.seed = seed_value
 	post = at
 	position = at
-	_roam_point = at
 	set_levels(hero_level, hero_skill_level)
 	health = max_health * clampf(energy, 0.0, 1.0)
 	_attack_left = data.attack_interval
@@ -106,8 +118,10 @@ func reset_at(at: Vector2, field: TerrainField) -> void:
 	_field = field
 	post = at
 	position = at
-	_roam_point = at
 	_dashing = false
+	_relocating = false
+	_retreating = false
+	_release_all()
 	target = null
 	queue_redraw()
 
@@ -137,9 +151,49 @@ func can_cast() -> bool:
 	return not _dead and not _dashing and skill_level > 0 and _skill_left <= 0.0
 
 
-## Cooldown still to run as a fraction of skill_interval (0 = ready).
+## Cooldown still to run as a fraction of the skill cooldown (0 = ready).
 func skill_cooldown_share() -> float:
-	return clampf(_skill_left / maxf(data.skill_interval, 0.01), 0.0, 1.0)
+	return clampf(_skill_left / maxf(skill_cooldown(), 0.01), 0.0, 1.0)
+
+
+## Skill cooldown after the tree's cut (at least 30 % of skill_interval).
+func skill_cooldown() -> float:
+	return data.skill_interval * maxf(1.0 - skill_cooldown_cut, 0.3)
+
+
+## Sends the hero to a new post at [param point] (kept above the wall): it lets go of
+## what it holds and walks there without fighting.
+func move_to(point: Vector2) -> void:
+	if _dead:
+		return
+	post = Vector2(clampf(point.x, data.radius, _config.field_size.x - data.radius),
+		clampf(point.y, data.radius, _config.wall_line_y - data.radius))
+	_release_all()
+	target = null
+	_relocating = true
+	_retreating = false
+
+
+## True while it walks to a new post or falls back to heal.
+func is_retreating() -> bool:
+	return _retreating
+
+
+## Damage factor against [param enemy] from its traits (strong ×hero_strong_factor,
+## weak ×hero_weak_factor; both apply when both match).
+func matchup_factor(enemy: Enemy) -> float:
+	var factor: float = 1.0
+	for which: EnemyData.Trait in enemy.data.traits:
+		if data.strong_vs.has(which):
+			factor *= _config.hero_strong_factor
+		if data.weak_vs.has(which):
+			factor *= _config.hero_weak_factor
+	return factor
+
+
+## Monsters it can hold at once.
+func block_capacity() -> int:
+	return data.block_count + block_bonus if data.attack == HeroData.AttackKind.MELEE else 0
 
 
 ## Dashes to [param point] (kept inside the field above the wall) and casts the skill
@@ -173,6 +227,7 @@ func take_damage(amount: float) -> void:
 		health = 0.0
 		_dead = true
 		_dashing = false
+		_release_all()
 		target = null
 		visible = false
 		if is_in_group(GROUP):
@@ -195,34 +250,125 @@ func _process(delta: float) -> void:
 		_dash(delta)
 		_animate(delta)
 		return
-	_retarget_left -= delta
-	if _retarget_left <= 0.0 or not _is_valid(target):
-		_retarget_left = _config.hero_retarget_interval
-		target = _nearest_monster()
 	_attack_left = maxf(_attack_left - delta, 0.0)
-	var goal: Vector2 = _roam_point
-	var moving: bool = true
+	var share: float = health / maxf(max_health, 1.0)
+	if _retreating and share >= _config.hero_return_share:
+		_retreating = false
+	elif not _retreating and not _relocating and share < _config.hero_retreat_share:
+		_retreating = true
+		_release_all()
+		target = null
+	var fighting: bool = target != null and not _retreating and not _relocating
+	var heal_rate: float = regen + (0.0 if fighting else _config.hero_idle_regen)
+	if heal_rate > 0.0 and health < max_health:
+		health = minf(health + max_health * heal_rate * delta, max_health)
+	if _relocating or _retreating:
+		var spot: Vector2 = post if _relocating else post + Vector2(0.0, _config.hero_retreat_offset)
+		spot.y = minf(spot.y, _config.wall_line_y - data.radius)
+		if position.distance_to(spot) <= data.radius * 0.5:
+			_relocating = false
+		else:
+			_walk_toward(spot, delta)
+		_animate(delta)
+		return
+	_update_holds()
+	_retarget_left -= delta
+	if _retarget_left <= 0.0 or not _is_valid(target) or not _in_post_area(target):
+		_retarget_left = _config.hero_retarget_interval
+		target = _pick_target()
+	var goal: Vector2 = post
+	var moving: bool = position.distance_to(post) > data.radius * 0.5
 	if target != null:
 		var reach: float = data.attack_range + data.radius + target.radius
 		var distance: float = position.distance_to(target.position)
 		if distance > reach:
 			goal = target.position
+			moving = true
 		else:
 			moving = false
 			_facing_left = target.position.x < position.x
 			if _attack_left <= 0.0:
 				_attack_left = data.attack_interval
 				attacked.emit(self, target)
-	else:
-		_roam_left -= delta
-		if _roam_left <= 0.0 or position.distance_to(_roam_point) < data.radius:
-			_roam_left = _config.hero_roam_change_time
-			_roam_point = Vector2(
-				_rng.randf_range(_config.hero_roam_margin, _config.field_size.x - _config.hero_roam_margin),
-				_rng.randf_range(_config.hero_roam_top, _config.hero_roam_bottom))
 	if moving:
 		_walk_toward(goal, delta)
 	_animate(delta)
+
+
+## Holds touching monsters up to block_capacity() and lets go of those out of reach.
+func _update_holds() -> void:
+	for i: int in range(held.size() - 1, -1, -1):
+		var enemy: Enemy = held[i] if is_instance_valid(held[i]) else null
+		if enemy == null or not _is_valid(enemy) \
+				or enemy.position.distance_to(position) > enemy.radius + data.radius + HOLD_SLACK:
+			if enemy != null and enemy.held_by == self:
+				enemy.held_by = null
+			held.remove_at(i)
+	var capacity: int = block_capacity()
+	if capacity <= 0 or held.size() >= capacity or _enemies == null:
+		return
+	for node: Node in _enemies.get_children():
+		var enemy: Enemy = node as Enemy
+		if held.size() >= capacity:
+			break
+		if not _is_valid(enemy) or enemy.is_held() or enemy.has_trait(EnemyData.Trait.GIANT) \
+				or enemy.has_trait(EnemyData.Trait.FLYING):
+			continue
+		if enemy.position.distance_to(position) <= enemy.radius + data.radius + HOLD_REACH:
+			enemy.held_by = self
+			held.append(enemy)
+
+
+func _release_all() -> void:
+	for enemy: Enemy in held:
+		if is_instance_valid(enemy) and enemy.held_by == self:
+			enemy.held_by = null
+	held.clear()
+
+
+## True when [param target] is a monster this hero may fight from its post.
+## Untyped on purpose: focus or a held monster may already be freed, and a freed object
+## passed to an Enemy parameter is a script error.
+func _can_fight(target: Variant) -> bool:
+	if not is_instance_valid(target):
+		return false
+	var enemy: Enemy = target as Enemy
+	if not _is_valid(enemy) or enemy.position.y < 0.0:
+		return false
+	if data.attack == HeroData.AttackKind.MELEE and enemy.has_trait(EnemyData.Trait.FLYING):
+		return false
+	return true
+
+
+## True when [param enemy] is inside the area the hero guards (ranged heroes: in range from the post).
+func _in_post_area(enemy: Enemy) -> bool:
+	var area: float = _config.hero_engage_radius
+	if data.attack != HeroData.AttackKind.MELEE:
+		area = maxf(area, data.attack_range)
+	return enemy.position.distance_to(post) <= area + enemy.radius
+
+
+## Target choice: a monster it holds, then the command focus, then the monster nearest
+## to the post inside its area (null = none).
+func _pick_target() -> Enemy:
+	for enemy: Enemy in held:
+		if _can_fight(enemy):
+			return enemy
+	if _can_fight(focus) and focus.position.distance_to(post) <= _config.hero_leash * FOCUS_SIGHT_SCALE:
+		return focus
+	var best: Enemy = null
+	var best_distance: float = INF
+	if _enemies == null:
+		return null
+	for node: Node in _enemies.get_children():
+		var enemy: Enemy = node as Enemy
+		if not _can_fight(enemy) or not _in_post_area(enemy):
+			continue
+		var distance: float = enemy.position.distance_to(post)
+		if distance < best_distance:
+			best_distance = distance
+			best = enemy
+	return best
 
 
 ## Moves straight to the dash point at hero_dash_speed; on arrival casts the skill there.
@@ -236,9 +382,8 @@ func _dash(delta: float) -> void:
 		return
 	position = _dash_to
 	_dashing = false
-	_roam_point = position
 	_retarget_left = 0.0
-	_skill_left = data.skill_interval
+	_skill_left = skill_cooldown()
 	skill_cast.emit(self, position)
 
 
@@ -260,7 +405,9 @@ func _take_contact_damage(delta: float) -> void:
 		var enemy: Enemy = node as Enemy
 		if not _is_valid(enemy):
 			continue
-		if enemy.position.distance_to(position) < enemy.radius + data.radius:
+		if enemy.held_by == self:
+			loss += enemy.damage * _config.hero_block_damage * delta
+		elif enemy.position.distance_to(position) < enemy.radius + data.radius:
 			loss += enemy.damage * _config.hero_contact_damage_scale * delta
 	take_damage(loss)
 
@@ -271,25 +418,6 @@ func _is_valid(enemy: Variant) -> bool:
 		return false
 	var monster: Enemy = enemy
 	return not monster.is_queued_for_deletion() and not monster.is_dead() and not monster.is_phased()
-
-
-## Nearest living, non-phased monster within sight_range (null = none).
-func _nearest_monster() -> Enemy:
-	if _is_valid(focus) and focus.position.y >= 0.0 			and focus.position.distance_to(position) <= data.sight_range * FOCUS_SIGHT_SCALE:
-		return focus
-	var best: Enemy = null
-	var best_distance: float = data.sight_range
-	if _enemies == null:
-		return null
-	for node: Node in _enemies.get_children():
-		var enemy: Enemy = node as Enemy
-		if not _is_valid(enemy) or enemy.position.y < 0.0:
-			continue
-		var distance: float = enemy.position.distance_to(position)
-		if distance < best_distance:
-			best_distance = distance
-			best = enemy
-	return best
 
 
 ## Steps toward [param goal] around solid terrain, inside the field.
@@ -330,7 +458,7 @@ func _draw() -> void:
 		return
 	var texture: Texture2D = data.frames[_frame % data.frames.size()]
 	var pixel: float = _config.pixel_scale
-	var size: Vector2 = texture.get_size() * pixel
+	var size: Vector2 = Art.size(texture) * pixel
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0 if _facing_left else 1.0, 1.0))
 	draw_texture_rect(texture, Rect2(-size * 0.5, size), false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

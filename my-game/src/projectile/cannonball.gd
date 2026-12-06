@@ -27,7 +27,7 @@ signal bounced
 ## A lobbed shell reached its target (Main explodes it, then frees it).
 signal landed
 
-const BALL_TEXTURE: Texture2D = preload("res://assets/sprites/cannonball.png")
+const BALL_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/cannonball.svg")
 const TRAIL_SECONDS := 0.18
 const TRAIL_ALPHA := 0.8
 ## Largest trail square, in art pixels (shrinks to 1 as it fades).
@@ -336,4 +336,4 @@ func _draw() -> void:
 		draw_set_transform(Vector2(0.0, -lift * 60.0), 0.0, Vector2(sprite_scale, sprite_scale))
 	else:
 		draw_set_transform(Vector2.ZERO, angle, Vector2(sprite_scale, sprite_scale))
-	draw_texture(texture, -texture.get_size() * 0.5, tint)
+	Art.draw_centered(self, texture, Vector2.ZERO, tint)

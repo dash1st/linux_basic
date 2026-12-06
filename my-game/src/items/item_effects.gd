@@ -214,7 +214,7 @@ func _draw() -> void:
 	for i: int in _mines.size():
 		var icon: Texture2D = _mine_items[i].icon
 		if icon != null:
-			var size: Vector2 = icon.get_size() * MINE_ART_SCALE
+			var size: Vector2 = Art.size(icon) * MINE_ART_SCALE
 			draw_texture_rect(icon, Rect2((_mines[i] - size * 0.5).floor(), size), false)
 
 
