@@ -24,12 +24,18 @@ if (-not (Test-One "mobile_test" @("--", "--touch"))) { $failed++ }
 # 2인 협동: 중계 서버(8071) + 손님 둘을 함께 돌린다
 $relay = Start-Process -FilePath $godot -ArgumentList "--headless", "--path", ".", "-s", "res://tools/net/relay.gd", "--", "8071" -PassThru -WindowStyle Hidden
 Start-Sleep -Seconds 3
-$a = Start-Job -ScriptBlock { param($g, $d) Set-Location $d; & $g --headless --path . -s "res://tools/scripts/coop_test.gd" -- a 8071 2>&1 | Out-String } -ArgumentList $godot, (Get-Location).Path
-Start-Sleep -Milliseconds 300
-$outB = & $godot --headless --path . -s "res://tools/scripts/coop_test.gd" -- b 8071 2>&1 | Out-String
-$outA = Receive-Job -Job $a -Wait
+$pairs = @()
+foreach ($ct in @("coop_test", "coop2_test")) {
+    $a = Start-Job -ScriptBlock { param($g, $d, $t) Set-Location $d; & $g --headless --path . -s "res://tools/scripts/$t.gd" -- a 8071 2>&1 | Out-String } -ArgumentList $godot, (Get-Location).Path, $ct
+    Start-Sleep -Milliseconds 300
+    $outB = & $godot --headless --path . -s "res://tools/scripts/$ct.gd" -- b 8071 2>&1 | Out-String
+    $outA = Receive-Job -Job $a -Wait
+    $pairs += ,@("$ct (a)", $outA)
+    $pairs += ,@("$ct (b)", $outB)
+    Start-Sleep -Seconds 1
+}
 Stop-Process -Id $relay.Id -Force -ErrorAction SilentlyContinue
-foreach ($pair in @(@("coop_test (a)", $outA), @("coop_test (b)", $outB))) {
+foreach ($pair in $pairs) {
     $line = ($pair[1] -split "`n" | Where-Object { $_ -match "RESULT" } | Select-Object -Last 1)
     if (-not $line) { $line = "RESULT: 실행 실패" }
     $errs = ([regex]::Matches($pair[1], "SCRIPT ERROR")).Count

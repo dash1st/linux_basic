@@ -181,7 +181,7 @@ func _spawn_phylacteries(n: int) -> void:
 func death_zone() -> DeathZone:
 	var z := DeathZone.new()
 	z.position = player.global_position
-	z.player = player
+	z.player = local_player()
 	z.damage = def.damage * 1.8 * damage_mult
 	for i in 3:
 		z.safe.append(_free_near(player.global_position, 55.0, 115.0) - player.global_position)

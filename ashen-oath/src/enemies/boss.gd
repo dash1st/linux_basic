@@ -75,6 +75,18 @@ func _on_phase2() -> void:
 	pass
 
 
+## 순간 공격이 맞을 수 있는 사람들 (협동이면 둘 다 — 손님 대역은 손님에게 넘긴다)
+func targets() -> Array:
+	if manager != null and manager.targets.size() > 1:
+		return manager.targets.filter(func(t): return is_instance_valid(t) and not t.dead)
+	return [player] if player != null and not player.dead else []
+
+
+## 남는 장판(거미줄·독·충격파 등)이 판정할 사람: 이 화면의 내 캐릭터만 (손님은 자기 화면 복사본이 판정)
+func local_player() -> Player:
+	return manager.player if manager != null else player
+
+
 ## center에서 min_r~max_r 떨어진, 막히지 않은 바닥 점 (새 보스들이 쓴다)
 func free_spot(center: Vector2, min_r: float, max_r: float, clearance: float = 10.0) -> Vector2:
 	var r := dungeon.floor_rect().grow(-20.0)

@@ -79,7 +79,7 @@ func think(delta: float) -> void:
 				for p in _spots:
 					var pool := PoisonPool.new()
 					pool.position = p
-					pool.player = player
+					pool.player = local_player()
 					pool.dps = def.damage * 0.5 * damage_mult
 					floor_layer.add_child(pool)
 					Fx.ring(world, p, 18.0, Color(0.9, 1.8, 0.5), 0.3)
@@ -155,7 +155,7 @@ func _start(pattern: String) -> void:
 func _ring() -> void:
 	var r := ShockRing.new()
 	r.position = global_position
-	r.player = player
+	r.player = local_player()
 	r.max_radius = RING_MAX
 	r.time = RING_TIME
 	r.damage = def.damage * 1.2 * damage_mult

@@ -18,6 +18,7 @@ const KEYS := {
 	"item_3": [KEY_3],
 	"item_4": [KEY_4],
 	"pause": [KEY_ESCAPE],
+	"mute": [KEY_N],
 }
 
 const PAD_BUTTONS := {

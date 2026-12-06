@@ -43,6 +43,10 @@ var elite := false
 var spawn_hp := 1.0
 ## true면 무기·스킬 검색에 안 잡힌다 (보스가 천장에 매달린 동안)
 var untargetable := false
+## 협동: 방장이 붙인 번호, 손님 화면의 보여주기용 적(puppet)인지, 손님 화면에서 따라갈 위치
+var net_id := 0
+var puppet := false
+var net_target := Vector2.ZERO
 ## 생긴 뒤 지난 시간 (알 부화용)
 var life_t := 0.0
 var _base_scale := 1.0
@@ -144,6 +148,13 @@ func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: 
 	if proc and not crit and crit_chance > 0.0 and randf() < crit_chance:
 		crit = true
 		amount *= 2.0
+	if puppet:
+		# 손님 화면: 맞은 모습만 보여 주고 실제 피해는 방장에게 보낸다 (내 원소 효과·치명타 포함)
+		_flash = 0.08
+		Fx.damage_number(get_parent(), body_center(), amount, Color("ffd34d") if crit else Color("fff3c4"), crit)
+		Sfx.play("hit_heavy" if crit else "hit")
+		Net.inst.send_hit(net_id, amount, knock_dir, knock_force, crit, element if proc else "")
+		return
 	if proc and element != "":
 		_apply_element(amount)
 	hp -= amount
@@ -157,8 +168,19 @@ func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: 
 		died.emit(self)
 
 
-func _apply_element(amount: float) -> void:
-	match element:
+## 방장 화면: 손님이 보낸 피해 (치명타·원소는 손님 쪽 것)
+func remote_hit(amount: float, knock_dir: Vector2, knock_force: float, crit: bool, elem: String) -> void:
+	if dead:
+		return
+	if elem != "":
+		_apply_element(amount, elem)
+	take_damage(amount, knock_dir, knock_force, crit, false)
+
+
+func _apply_element(amount: float, elem: String = "") -> void:
+	if elem == "":
+		elem = element
+	match elem:
 		"fire":
 			burn_t = 2.0
 			burn_dps = maxf(burn_dps, amount * 0.25)
@@ -180,6 +202,11 @@ func _apply_element(amount: float) -> void:
 
 ## 기절: 예고 중이던 공격도 취소된다
 func stun(seconds: float) -> void:
+	if puppet:
+		Net.inst.send_stun(net_id, seconds)
+		stun_t = maxf(stun_t, seconds)
+		windup_t = 0.0
+		return
 	stun_t = maxf(stun_t, seconds)
 	windup_t = 0.0
 

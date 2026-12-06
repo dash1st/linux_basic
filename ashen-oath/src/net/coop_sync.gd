@@ -1,0 +1,349 @@
+class_name CoopSync
+extends Node
+## 2인 협동 판 맞추기 (Main의 자식). 방장 = 판을 실제로 계산하는 쪽, 손님 = 받아서 보여 주는 쪽.
+##
+## 방장 → 손님
+##   snap(초당 15번, 순서만 지키고 빠져도 됨): 적 [번호, 종류, x, y, 상태, 체력 비율, 크기]×n, 적 투사체 [번호, x, y, vx, vy, 종류, 아군]×m,
+##        보스 [번호, 이름, 체력 비율, 위상], 층 시간, 층, 진행 단계
+##   hurt [피해, 어디서, 때린 적 번호, 투사체 번호]  — 손님 쪽 Player.hurt로 회피·패링·막기 판정
+##   heal [양], xp [경험치], cutin [글자, 색]
+## 손님 → 방장
+##   hit [적 번호, 피해, 방향, 넉백, 치명타, 원소], stun [적 번호, 초], reflect [투사체 번호, 방향]
+## 둘 다: choosing [카드 고르는 중?] — 누구든 고르는 동안 둘 다 멈춘다
+
+const DEF_IDS := ["goblin", "skeleton", "orc_warrior", "orc_shaman", "imp", "big_zombie", "spiderling", "spider_egg",
+	"phylactery", "rot_zombie", "goblin_chief", "shadow_assassin", "flame_spirit", "spider_queen", "stone_golem", "lich",
+	"fallen_knight", "plague_giant", "ashen_lord"]
+const KINDS := ["", "web", "rock", "fire", "slash"]
+const SNAP_HZ := 15.0
+## 2명일 때 적 체력·생성 배율
+const COOP_SCALE := 1.4
+
+static var _proj_next := 1
+
+var main: Main
+var host := false
+## 상대가 카드를 고르는 중
+var peer_choosing := false
+var _t := 0.0
+var _defs := {}
+var _projs := {}
+var _hold: Label
+
+
+## 투사체 번호 (처음 물을 때 붙인다)
+static func proj_net_id(b: EnemyProjectile) -> int:
+	if b.net_id == 0:
+		b.net_id = _proj_next
+		_proj_next += 1
+	return b.net_id
+
+
+func setup(m: Main) -> void:
+	main = m
+	host = Net.inst.is_host()
+	if host:
+		# 바닥 예고·장판이 생기면 손님 화면에도 만들게 알린다
+		main.floor_layer.child_entered_tree.connect(func(n): _send_fx.call_deferred(n))
+		Telegraph.on_lock = func(id, pos, secs): Net.inst.send(0, "fx_lock", [id, pos, secs])
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	Net.inst.event.connect(_on_event)
+	var layer := CanvasLayer.new()
+	layer.layer = 9
+	add_child(layer)
+	_hold = UiKit.label("", 12, Color("8fe3ff"))
+	_hold.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hold.visible = false
+	layer.add_child(_hold)
+	UiKit.wide(_hold, 120.0, 16.0)
+
+
+func _physics_process(delta: float) -> void:
+	if not host or get_tree().paused:
+		return
+	_t -= delta
+	if _t <= 0.0:
+		_t = 1.0 / SNAP_HZ
+		_send_snap()
+
+
+# ─── 방장: 상태 보내기 ───
+
+func _send_snap() -> void:
+	var e := PackedFloat32Array()
+	for en in main.enemies.enemies:
+		if not is_instance_valid(en) or en.dead:
+			continue
+		var idx := DEF_IDS.find(en.def.id)
+		if idx < 0:
+			continue
+		var flags := 0
+		if en.windup_t > 0.0: flags |= 1
+		if en.stun_t > 0.0: flags |= 2
+		if en.elite: flags |= 4
+		if en.burn_t > 0.0: flags |= 8
+		if en.slow_t > 0.0: flags |= 16
+		if en.untargetable or not en.sprite.visible: flags |= 32
+		if en.buff_t > 0.0: flags |= 64
+		var maxhp := (en as Boss).max_hp_value if en is Boss else en.spawn_hp
+		e.append_array([en.net_id, idx, en.global_position.x, en.global_position.y, flags, en.hp / maxf(maxhp, 1.0), en._base_scale])
+	var pr := PackedFloat32Array()
+	for c in main.fx_layer.get_children():
+		if c is EnemyProjectile and not c.is_queued_for_deletion():
+			var b := c as EnemyProjectile
+			pr.append_array([proj_net_id(b), b.global_position.x, b.global_position.y, b.velocity.x, b.velocity.y,
+				maxi(0, KINDS.find(b.kind)), 1.0 if b.friendly else 0.0])
+	var boss := []
+	var bb: Boss = main.boss if is_instance_valid(main.boss) and not main.boss.dead else (main.miniboss if is_instance_valid(main.miniboss) and not main.miniboss.dead else null)
+	if bb != null:
+		boss = [bb.net_id, bb.boss_name, bb.hp_ratio(), bb.phase]
+	Net.inst.send(0, "snap", [e, pr, boss, main.floor_t, main.floor_num, int(main.phase)], false)
+
+
+var _fx_next := 1
+var _fx := {}
+
+
+## 방장: 바닥 예고·장판 하나를 손님에게 (손님 화면에선 손님 캐릭터만 판정)
+func _send_fx(n: Node) -> void:
+	if not is_instance_valid(n):
+		return
+	var d := {}
+	if n is Telegraph:
+		var t := n as Telegraph
+		t.net_id = _fx_next
+		_fx_next += 1
+		var fp := 0
+		if t.tracking and is_instance_valid(t.follow):
+			fp = (t.follow as ProxyPlayer).peer_id if t.follow is ProxyPlayer else Net.inst.my_id()
+		d = {"t": "tg", "id": t.net_id, "p": t.global_position, "r": t.radius, "dur": t.duration, "c": t.color,
+			"dir": t.dir, "len": t.length, "w": t.width, "fp": fp}
+	elif n is WebPatch:
+		d = {"t": "web", "p": (n as Node2D).global_position}
+	elif n is PlagueGiant.PoisonPool:
+		d = {"t": "pool", "p": n.global_position, "dps": n.dps}
+	elif n is PlagueGiant.ShockRing:
+		d = {"t": "ring", "p": n.global_position, "max": n.max_radius, "time": n.time, "dmg": n.damage}
+	elif n is DeathZone:
+		d = {"t": "dz", "p": n.global_position, "safe": n.safe, "dmg": n.damage}
+	elif n is AshenLord.TideZone:
+		d = {"t": "tide", "p": n.boss.global_position if is_instance_valid(n.boss) else n.src_pos, "dur": n.duration}
+	elif n is AshenLord.ConeMark:
+		d = {"t": "cone", "p": n.global_position, "dir": n.dir, "len": n.length, "half": n.half, "dur": n.duration}
+	if not d.is_empty():
+		Net.inst.send(0, "fx", [d])
+
+
+## 손님: 방장이 보낸 바닥 예고·장판 만들기
+func _build_fx(d: Dictionary) -> void:
+	var fl := main.floor_layer
+	var me := main.player
+	match d["t"]:
+		"tg":
+			var t := Telegraph.new()
+			t.position = d["p"]
+			t.radius = d["r"]
+			t.duration = d["dur"]
+			t.color = d["c"]
+			t.dir = d["dir"]
+			t.length = d["len"]
+			t.width = d["w"]
+			if int(d["fp"]) != 0:
+				t.tracking = true
+				t.follow = me if int(d["fp"]) == Net.inst.my_id() else main.remotes.get(int(d["fp"]))
+			fl.add_child(t)
+			_fx[int(d["id"])] = t
+		"web":
+			var w := WebPatch.new()
+			w.position = d["p"]
+			w.player = me
+			fl.add_child(w)
+		"pool":
+			var pool := PlagueGiant.PoisonPool.new()
+			pool.position = d["p"]
+			pool.player = me
+			pool.dps = d["dps"]
+			fl.add_child(pool)
+		"ring":
+			var r := PlagueGiant.ShockRing.new()
+			r.position = d["p"]
+			r.player = me
+			r.max_radius = d["max"]
+			r.time = d["time"]
+			r.damage = d["dmg"]
+			fl.add_child(r)
+		"dz":
+			var z := DeathZone.new()
+			z.position = d["p"]
+			z.player = me
+			z.damage = d["dmg"]
+			for s in d["safe"]:
+				z.safe.append(s)
+			fl.add_child(z)
+		"tide":
+			var td := AshenLord.TideZone.new()
+			td.src_pos = d["p"]
+			td.duration = d["dur"]
+			td.obstacles = main.dungeon.obstacles
+			td.local_player = me
+			fl.add_child(td)
+			main.screen_fx.cutin("기둥 뒤에 숨어라!", Color("ffb36b"), 0.8)
+		"cone":
+			var cm := AshenLord.ConeMark.new()
+			cm.position = d["p"]
+			cm.dir = d["dir"]
+			cm.length = d["len"]
+			cm.half = d["half"]
+			cm.duration = d["dur"]
+			fl.add_child(cm)
+
+
+# ─── 손님: 받은 상태 그리기 ───
+
+func _def(idx: int) -> EnemyDef:
+	if not _defs.has(idx):
+		_defs[idx] = load("res://assets/data/enemies/%s.tres" % DEF_IDS[idx])
+	return _defs[idx]
+
+
+func _apply_snap(args: Array) -> void:
+	var e: PackedFloat32Array = args[0]
+	var seen := {}
+	var i := 0
+	while i + 6 < e.size():
+		var id := int(e[i])
+		var idx := int(e[i + 1])
+		var pos := Vector2(e[i + 2], e[i + 3])
+		var flags := int(e[i + 4])
+		var hpr: float = e[i + 5]
+		var sc: float = e[i + 6]
+		i += 7
+		seen[id] = true
+		var en: Enemy = main.enemies.by_id.get(id)
+		if en == null or not is_instance_valid(en):
+			en = Enemy.new()
+			en.net_id = id
+			en.puppet = true
+			main.enemies.spawn(_def(idx), pos, en)
+			en.net_target = pos
+			if not is_equal_approx(sc, 1.0):
+				en.resize(sc)
+		en.net_target = pos
+		en.elite = flags & 4 != 0
+		en.windup_t = en.def.windup * 0.5 if flags & 1 else 0.0
+		en.stun_t = 0.5 if flags & 2 else 0.0
+		en.burn_t = 0.3 if flags & 8 else 0.0
+		en.slow_t = 0.3 if flags & 16 else 0.0
+		en.buff_t = 0.3 if flags & 64 else 0.0
+		var hidden := flags & 32 != 0
+		en.untargetable = hidden
+		en.sprite.visible = not hidden
+		en._shadow.visible = not hidden
+		en.hp = hpr * en.spawn_hp
+	for id in main.enemies.by_id.keys():
+		if not seen.has(id):
+			var gone: Enemy = main.enemies.by_id[id]
+			if is_instance_valid(gone):
+				Fx.death_puff(main.actors, gone.body_center())
+			main.enemies.remove(gone)
+	# 투사체
+	var pr: PackedFloat32Array = args[1]
+	var pseen := {}
+	i = 0
+	while i + 6 < pr.size():
+		var pid := int(pr[i])
+		pseen[pid] = true
+		var b: EnemyProjectile = _projs.get(pid)
+		if b == null or not is_instance_valid(b):
+			b = EnemyProjectile.new()
+			b.puppet = true
+			b.net_id = pid
+			b.kind = KINDS[int(pr[i + 5])]
+			main.fx_layer.add_child(b)
+			_projs[pid] = b
+		b.global_position = Vector2(pr[i + 1], pr[i + 2])
+		b.velocity = Vector2(pr[i + 3], pr[i + 4])
+		b.friendly = pr[i + 6] > 0.5
+		i += 7
+	for pid in _projs.keys():
+		if not pseen.has(pid):
+			if is_instance_valid(_projs[pid]):
+				_projs[pid].queue_free()
+			_projs.erase(pid)
+	# 보스 막대·층 시간
+	var boss: Array = args[2]
+	if boss.is_empty():
+		main.hud.show_boss_remote("", -1.0, 1)
+	else:
+		main.hud.show_boss_remote(boss[1], boss[2], boss[3])
+	main.floor_t = args[3]
+	main.phase = args[5]
+	if main.phase == Main.Phase.WAVES:
+		main.hud.set_boss_timer(main.config.floor_time - main.floor_t)
+	else:
+		main.hud.set_boss_timer(-1.0)
+
+
+## 손님: 방장 화면에서 맞은 공격을 내 캐릭터로 판정
+func _apply_hurt(args: Array) -> void:
+	var attacker: Node = null
+	var ref: ProjRef = null
+	if int(args[2]) != 0:
+		attacker = main.enemies.by_id.get(int(args[2]))
+	elif int(args[3]) != 0:
+		ref = ProjRef.new()
+		ref.id = int(args[3])
+		attacker = ref
+	main.player.hurt(args[0], args[1], attacker)
+	if ref != null:
+		ref.free()
+
+
+func _on_event(from_id: int, kind: String, args: Array) -> void:
+	match kind:
+		"snap":
+			if not host:
+				_apply_snap(args)
+		"hurt":
+			_apply_hurt(args)
+		"heal":
+			main.player.heal(args[0])
+		"xp":
+			main.coop_xp(args[0])
+		"cutin":
+			main.screen_fx.cutin(args[0], args[1], 0.7)
+		"fx":
+			if not host:
+				_build_fx(args[0])
+		"fx_lock":
+			var tg: Telegraph = _fx.get(int(args[0]))
+			if tg != null and is_instance_valid(tg):
+				tg.global_position = args[1]
+				tg.lock(args[2])
+		"hit":
+			var en: Enemy = main.enemies.by_id.get(int(args[0]))
+			if en != null and is_instance_valid(en):
+				en.remote_hit(args[1], args[2], args[3], args[4], args[5])
+		"stun":
+			var en2: Enemy = main.enemies.by_id.get(int(args[0]))
+			if en2 != null and is_instance_valid(en2):
+				en2.stun(args[1])
+		"reflect":
+			for c in main.fx_layer.get_children():
+				if c is EnemyProjectile and (c as EnemyProjectile).net_id == int(args[0]) and not c.friendly:
+					var b := c as EnemyProjectile
+					b.reflect(args[1], b.damage * main.config.reflect_damage_mult)
+					break
+		"choosing":
+			peer_choosing = args[0]
+			main.coop_update_hold()
+
+
+func show_hold(on: bool) -> void:
+	_hold.visible = on
+	_hold.text = "%s이(가) 카드를 고르는 중..." % ("P2" if host else "P1")
+
+
+## 손님 쪽에서 투사체를 패링할 때 Player.hurt에 넘기는 표시 (어떤 투사체였는지)
+class ProjRef extends Node:
+	var id := 0

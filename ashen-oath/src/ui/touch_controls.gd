@@ -21,6 +21,8 @@ var skills: SkillSet
 var interactions: Interactions
 var buttons: Array[TouchButton] = []
 var pause_button: TouchButton
+## 소리 켜기·끄기 (일시정지 버튼 왼쪽)
+var sound_button: TouchButton
 ## 조이스틱을 잡은 손가락 번호 (-1이면 없음)
 var stick_index := -1
 var stick_origin := Vector2.ZERO
@@ -53,6 +55,10 @@ func _ready() -> void:
 	add_child(pause_button)
 	UiKit.place(pause_button, Vector2(0.5, 0), Vector2(-88, 2), Vector2(20, 20))  # 층 표시 왼쪽 (시계 오른쪽은 보스 타이머 자리)
 	buttons.append(pause_button)
+	sound_button = TouchButton.new("mute", "♪", 10.0)
+	add_child(sound_button)
+	UiKit.place(sound_button, Vector2(0.5, 0), Vector2(-112, 2), Vector2(20, 20))
+	buttons.append(sound_button)
 
 
 ## 손가락 하나가 닿음/뗌 (pos = 게임 화면 좌표 480x270 기준)

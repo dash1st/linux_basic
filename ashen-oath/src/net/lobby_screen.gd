@@ -9,6 +9,7 @@ var _status: Label
 var _list: Label
 var _start: Button
 var _addr: Label
+var _hero: Label
 
 
 func _ready() -> void:
@@ -34,8 +35,18 @@ func _ready() -> void:
 	_addr = UiKit.label("", 10, UiKit.DIM)
 	_addr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_addr)
-	UiKit.wide(_addr, 160.0, 12.0)
-	var hint := UiKit.label("같은 주소로 들어온 사람과 함께 합니다. 직업은 타이틀에서 고른 것.", 10, UiKit.DIM)
+	UiKit.wide(_addr, 162.0, 12.0)
+	# 내 직업 바꾸기 (◀ ▶, 열린 직업만)
+	var prev := _button("◀", func(): _cycle_hero(-1))
+	UiKit.place(prev, Vector2(0.5, 0), Vector2(-110, 140), Vector2(26, 18))
+	var next := _button("▶", func(): _cycle_hero(1))
+	UiKit.place(next, Vector2(0.5, 0), Vector2(84, 140), Vector2(26, 18))
+	_hero = UiKit.label("", 12, UiKit.TEXT)
+	_hero.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_hero)
+	UiKit.place(_hero, Vector2(0.5, 0), Vector2(-80, 141), Vector2(160, 16))
+
+	var hint := UiKit.label("같은 주소로 들어온 사람과 함께 합니다. ◀ ▶로 내 직업을 바꿉니다.", 10, UiKit.DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(hint)
 	UiKit.wide(hint, 176.0, 12.0)
@@ -80,7 +91,7 @@ func _refresh() -> void:
 	var ids: Array = Net.inst.order()
 	for i in ids.size():
 		var id: int = ids[i]
-		var h := Registry.hero(Net.inst.players[id].get("hero", "knight"))
+		var h := Registry.hero(str(Net.inst.players[id].get("hero", "knight")))
 		var tags := ""
 		if id == Net.inst.host_id:
 			tags += " · 방장"
@@ -88,8 +99,17 @@ func _refresh() -> void:
 			tags += " · 나"
 		lines.append("P%d  %s%s" % [i + 1, h.display_name, tags])
 	_list.text = "\n".join(lines)
+	_hero.text = "내 직업: " + Registry.hero(GameState.hero_id).display_name
 	_start.disabled = not (Net.inst.is_host() and Net.inst.players.size() >= 1)
 	_start.text = "시작" if Net.inst.is_host() else "방장이 시작"
+
+
+func _cycle_hero(step: int) -> void:
+	var order: Array = TitleScreen.HERO_ORDER.filter(func(id): return Meta.hero_unlocked(id))
+	var i := order.find(GameState.hero_id)
+	GameState.hero_id = order[(i + step + order.size()) % order.size()]
+	Net.inst.set_hero(GameState.hero_id)
+	_refresh()
 
 
 func _on_started() -> void:

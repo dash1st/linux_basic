@@ -13,6 +13,10 @@ var net: Node
 func _initialize() -> void:
 	GameState.records_path = "user://test_records_%s.cfg" % (OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else "a")
 	_run.call_deferred()
+	# 오류로 멈춰도 끝나도록 (전체 테스트가 기다리다 멈추지 않게)
+	create_timer(120.0, true, false, true).timeout.connect(func():
+		print("[%s] RESULT: FAIL (시간 초과)" % role)
+		quit(1))
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -54,11 +58,12 @@ func _run() -> void:
 	root.add_child(main)
 	await process_frame
 	await physics_frame
-	_check(main.remotes.size() == 1 and not main.spawner.enabled, "상대 캐릭터 1명, 적 없음 (1단계)")
-	var rp: RemotePlayer = main.remotes.values()[0]
+	_check(main.remotes.size() == 1, "상대 캐릭터 1명")
+	main.spawner.enabled = false  # 이 테스트는 이동만 본다
+	var rp = main.remotes.values()[0]  # 방장 쪽은 ProxyPlayer, 손님 쪽은 RemotePlayer
 	_check(rp.target.distance_to(main.dungeon.center()) < 40.0, "상대 캐릭터가 시작 자리에 (상태 받기 전에도)")
 	_check(rp.hero.id == ("elementalist" if role == "a" else "knight"), "상대 직업: " + rp.hero.display_name)
-	var other_start := rp.target
+	var other_start: Vector2 = rp.target
 	# 내 캐릭터 움직이기
 	var dir := "move_right" if role == "a" else "move_up"
 	Input.action_press(dir)

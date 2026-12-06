@@ -24,6 +24,9 @@ var lifetime := LIFETIME
 var hit_radius := HIT_RADIUS
 ## 쏜 적. 바위는 패링하면 이 적에게 되돌아간다
 var source: Enemy
+## 협동: 방장이 붙인 번호, 손님 화면의 보여주기용(충돌 판정 안 함)
+var net_id := 0
+var puppet := false
 
 var _life := LIFETIME
 var _passed := false
@@ -46,6 +49,10 @@ func reflect(dir: Vector2, dmg: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_t += delta
+	if puppet:
+		global_position += velocity * delta
+		queue_redraw()
+		return
 	_life -= delta
 	global_position += velocity * delta
 	if _life <= 0.0 or (dungeon != null and dungeon.is_blocked(global_position + Vector2(0, 6), 0.0)):
@@ -65,9 +72,17 @@ func _physics_process(delta: float) -> void:
 			if pierce < 0:
 				_pop()
 				return
-	elif not _passed and player != null and not player.dead:
-		if global_position.distance_to(player.body_center()) <= hit_radius:
-			var res := player.hurt(damage, global_position, self)
+	elif not _passed:
+		# 협동이면 둘 중 맞는 사람 (enemies.targets)
+		var hit_p: Player = null
+		var cands: Array = enemies.targets if enemies != null and not enemies.targets.is_empty() else [player]
+		for c in cands:
+			if c != null and not c.dead and global_position.distance_to(c.body_center()) <= hit_radius:
+				hit_p = c
+				break
+		if hit_p != null:
+			var res := hit_p.hurt(damage, global_position, self)
+			player = hit_p
 			match res:
 				Player.Hit.PARRIED:
 					pass  # Main이 반사시킴

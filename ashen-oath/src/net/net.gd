@@ -14,6 +14,8 @@ signal state_received(peer_id: int, data: Dictionary)
 signal peer_left(peer_id: int)
 ## "connecting" / "connected" / "failed" / "closed"
 signal status_changed(status: String)
+## 판 중 사건 (2단계~): 적 상태·피해·패링·경험치·카드 고르기 등. kind별 args는 CoopSync 참고
+signal event(from_id: int, kind: String, args: Array)
 
 ## 자동 로드된 하나뿐인 연결 노드
 static var inst: Net
@@ -195,6 +197,44 @@ func _left(id: int) -> void:
 @rpc("authority", "reliable")
 func _full() -> void:
 	_set_status("full")
+
+
+## 판 중 사건 보내기. to = 0이면 모두에게 (중계 서버가 넘겨줌)
+func send(to: int, kind: String, args: Array = [], reliable: bool = true) -> void:
+	if not (active and connected()) or is_relay:
+		return
+	if reliable:
+		if to == 0:
+			_ev.rpc(kind, args)
+		else:
+			_ev.rpc_id(to, kind, args)
+	else:
+		if to == 0:
+			_evu.rpc(kind, args)
+		else:
+			_evu.rpc_id(to, kind, args)
+
+
+## 손님 → 방장: 내 공격이 이 적을 맞혔다
+func send_hit(id: int, amount: float, dir: Vector2, force: float, crit: bool, elem: String) -> void:
+	send(host_id, "hit", [id, amount, dir, force, crit, elem])
+
+
+## 손님 → 방장: 이 적을 기절시켰다 (패링·함성 등)
+func send_stun(id: int, seconds: float) -> void:
+	send(host_id, "stun", [id, seconds])
+
+
+@rpc("any_peer", "reliable")
+func _ev(kind: String, args: Array) -> void:
+	if not is_relay:
+		event.emit(multiplayer.get_remote_sender_id(), kind, args)
+
+
+@rpc("any_peer", "unreliable_ordered")
+func _evu(kind: String, args: Array) -> void:
+	if not is_relay:
+		event.emit(multiplayer.get_remote_sender_id(), kind, args)
 
 
 ## 내 캐릭터 상태를 모두에게 (중계 서버가 다른 손님에게 넘겨준다)

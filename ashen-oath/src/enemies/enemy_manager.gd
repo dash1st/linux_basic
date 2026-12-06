@@ -14,6 +14,13 @@ const MAX_BODY := 24.0
 
 var config: GameConfig
 var player: Player
+## 적이 노리는 플레이어들 (협동이면 방장 + 손님 대역). 비면 player만
+var targets: Array[Player] = []
+## 손님 화면: 적을 움직이지 않고 받은 자리만 따라감
+var puppet := false
+## 번호 → 적 (협동)
+var by_id := {}
+var _next_id := 1
 var actors: Node2D
 var enemies: Array[Enemy] = []
 ## 투사체를 붙일 곳·벽 판정 (Main이 넣어줌, 없으면 원거리 공격 안 함)
@@ -52,7 +59,25 @@ func spawn(def: EnemyDef, pos: Vector2, e: Enemy = null) -> Enemy:
 	e.died.connect(_on_died)
 	actors.add_child(e)
 	enemies.append(e)
+	if e.net_id == 0:
+		e.net_id = _next_id
+		_next_id += 1
+	by_id[e.net_id] = e
 	return e
+
+
+## 가장 가까운 살아 있는 플레이어 (협동)
+func target_for(pos: Vector2) -> Player:
+	var best: Player = player
+	var best_d := INF
+	for t in targets:
+		if t == null or t.dead or not is_instance_valid(t):
+			continue
+		var d := t.global_position.distance_squared_to(pos)
+		if d < best_d:
+			best_d = d
+			best = t
+	return best
 
 
 func count() -> int:
@@ -62,6 +87,7 @@ func count() -> int:
 ## 경험치·처치 없이 없앤다 (부화한 알, 층 이동)
 func remove(e: Enemy) -> void:
 	enemies.erase(e)
+	by_id.erase(e.net_id)
 	if is_instance_valid(e):
 		e.queue_free()
 
@@ -71,10 +97,12 @@ func clear() -> void:
 		if is_instance_valid(e):
 			e.queue_free()
 	enemies.clear()
+	by_id.clear()
 
 
 func _on_died(e: Enemy) -> void:
 	enemies.erase(e)
+	by_id.erase(e.net_id)
 	Fx.death_puff(actors, e.body_center())
 	Sfx.play("enemy_die")
 	enemy_killed.emit(e)
@@ -84,11 +112,24 @@ func _on_died(e: Enemy) -> void:
 func _physics_process(delta: float) -> void:
 	if player == null:
 		return
+	if puppet:
+		# 손님 화면: 받은 자리로 부드럽게, 그림만 갱신 (범위 검색용 격자는 만든다)
+		_rebuild_grid()
+		for e in enemies:
+			if not is_instance_valid(e):
+				continue
+			if e.global_position.distance_to(e.net_target) > 60.0:
+				e.global_position = e.net_target
+			else:
+				e.global_position = e.global_position.lerp(e.net_target, clampf(delta * 14.0, 0.0, 1.0))
+			if e.burn_t > 0.0:
+				e.burn_t -= delta
+			e._update_visual(delta)
+		return
 	var t0 := Time.get_ticks_usec() if profiling else 0
 	_rebuild_grid()
 	if profiling:
 		prof = [Time.get_ticks_usec() - t0, 0, 0, 0]
-	var ppos := player.global_position
 	var sep_r := config.enemy_separation
 	_frame += 1
 	var idx := 0
@@ -96,15 +137,20 @@ func _physics_process(delta: float) -> void:
 		if e.dead or not is_instance_valid(e):
 			continue
 		e.life_t += delta
+		# 협동: 가장 가까운 플레이어를 노린다 (보스는 2초마다 다시 고름)
+		var tgt: Player = player if targets.size() <= 1 else target_for(e.global_position)
 		if e is Boss:
-			(e as Boss).think(delta)
+			var b := e as Boss
+			if targets.size() > 1 and (b.player == null or b.player.dead or fmod(e.life_t, 2.0) < delta):
+				b.player = tgt
+			b.think(delta)
 			continue
 		if e.def.stationary or e.def.hatch_time > 0.0:
 			e.step(delta, Vector2.ZERO)
 			if e.def.hatch_time > 0.0 and e.life_t >= e.def.hatch_time and not e.dead:
 				_hatch(e)
 			continue
-		var to_player := ppos - e.global_position
+		var to_player := tgt.global_position - e.global_position
 		var dist := to_player.length()
 		var desired := Vector2.ZERO
 		if e.stun_t <= 0.0 and e.windup_t <= 0.0:
@@ -129,7 +175,7 @@ func _physics_process(delta: float) -> void:
 		if not profiling:
 			e.step(delta, desired)
 			if not e.dead:
-				_attack(e, dist, delta)
+				_attack(e, dist, delta, tgt)
 			continue
 		var tm := Time.get_ticks_usec()
 		prof[1] += tm - ts
@@ -137,7 +183,7 @@ func _physics_process(delta: float) -> void:
 		var ta := Time.get_ticks_usec()
 		prof[2] += ta - tm
 		if not e.dead:
-			_attack(e, dist, delta)
+			_attack(e, dist, delta, tgt)
 		prof[3] += Time.get_ticks_usec() - ta
 
 
@@ -170,7 +216,9 @@ func _separation(e: Enemy, sep_r: float) -> Vector2:
 
 
 ## 붙으면 예고(windup) → 그때도 닿을 거리면 공격
-func _attack(e: Enemy, dist: float, delta: float) -> void:
+func _attack(e: Enemy, dist: float, delta: float, tgt: Player = null) -> void:
+	if tgt == null:
+		tgt = player
 	if e.stun_t > 0.0:
 		return
 	var reach := e.radius + config.player_radius + 3.0
@@ -183,12 +231,12 @@ func _attack(e: Enemy, dist: float, delta: float) -> void:
 			e.attack_cd = e.def.attack_cooldown
 			if e.def.ranged:
 				if dist <= reach + 40.0:
-					_shoot(e)
+					_shoot(e, tgt)
 			elif dist <= reach + 6.0:
-				player.hurt(e.def.damage * e.damage_mult * (1.3 if e.buff_t > 0.0 else 1.0), e.global_position, e)
+				tgt.hurt(e.def.damage * e.damage_mult * (1.3 if e.buff_t > 0.0 else 1.0), e.global_position, e)
 		return
 	e.attack_cd -= delta
-	if e.attack_cd <= 0.0 and dist <= reach and not player.dead and not player.stealth:
+	if e.attack_cd <= 0.0 and dist <= reach and not tgt.dead and not tgt.stealth:
 		e.windup_t = e.def.windup
 
 
@@ -205,13 +253,15 @@ func _hatch(egg: Enemy) -> void:
 	remove(egg)
 
 
-func _shoot(e: Enemy) -> void:
+func _shoot(e: Enemy, tgt: Player = null) -> void:
+	if tgt == null:
+		tgt = player
 	var b := EnemyProjectile.new()
 	var from := e.body_center()
 	b.position = from
-	b.velocity = (player.body_center() - from).normalized() * e.def.projectile_speed
+	b.velocity = (tgt.body_center() - from).normalized() * e.def.projectile_speed
 	b.damage = e.def.damage * e.damage_mult
-	b.player = player
+	b.player = tgt
 	b.enemies = self
 	b.dungeon = dungeon
 	world.add_child(b)

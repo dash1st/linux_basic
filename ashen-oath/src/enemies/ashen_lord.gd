@@ -150,8 +150,9 @@ func in_cone(p: Vector2) -> bool:
 func _breathe() -> void:
 	if is_instance_valid(_cone_mark):
 		_cone_mark.fire()
-	if not player.dead and in_cone(player.global_position):
-		player.hurt(def.damage * 1.4 * damage_mult, global_position)
+	for t in targets():
+		if in_cone(t.global_position):
+			t.hurt(def.damage * 1.4 * damage_mult, global_position)
 	for i in 5:
 		Fx.ring(world, global_position + _cone_dir * (25.0 + i * 28.0), 10.0 + i * 3.0, Color(2.2, 0.9, 0.3), 0.3)
 	Sfx.play("explode")
@@ -164,10 +165,10 @@ func _drop_meteor(mark: Telegraph, p: Vector2) -> void:
 	if is_instance_valid(mark):
 		mark.queue_free()
 	Fx.ring(world, p, 16.0, Color(2.2, 0.9, 0.3), 0.3)
-	if not player.dead:
-		var rel := player.global_position - p
+	for t in targets():
+		var rel: Vector2 = t.global_position - p
 		if Vector2(rel.x, rel.y / 0.62).length() <= 16.0:
-			player.hurt(def.damage * 0.9 * damage_mult, p)
+			t.hurt(def.damage * 0.9 * damage_mult, p)
 	Sfx.play("explode")
 
 
@@ -201,8 +202,9 @@ func covered(p: Vector2) -> bool:
 func _tide_hit() -> void:
 	if is_instance_valid(_tide):
 		_tide.fire()
-	if not player.dead and not covered(player.global_position):
-		player.hurt(player.max_hp() * 0.45, global_position)
+	var lp := local_player()  # 해일은 남는 장판처럼 각자 화면에서 판정 (손님은 TideZone 복사본)
+	if lp != null and not lp.dead and not covered(lp.global_position):
+		lp.hurt(lp.max_hp() * 0.45, global_position)
 	untargetable = false
 	shake_requested.emit(6.0)
 	Sfx.play("wall")
@@ -264,6 +266,11 @@ class ConeMark extends Node2D:
 ## 꼭 봐야 하는 패턴이라 캐릭터 위에 그린다 (붉은 층 조명에서도 보이게 진하게)
 class TideZone extends Node2D:
 	var boss: AshenLord
+	## 협동 손님 화면의 복사본: 군주 자리, 시간이 되면 스스로 터지며 내 캐릭터를 판정
+	var src_pos := Vector2.ZERO
+	var obstacle_list: Array = []
+	var local_player: Player
+	var damage_frac := 0.45
 
 	func _ready() -> void:
 		z_index = 30
@@ -278,18 +285,33 @@ class TideZone extends Node2D:
 
 	func _physics_process(delta: float) -> void:
 		_t += delta
+		if local_player != null and _fired < 0.0 and _t >= duration:
+			fire()
+			if not local_player.dead and not _covered(local_player.global_position):
+				local_player.hurt(local_player.max_hp() * damage_frac, src_pos)
 		if _fired >= 0.0:
 			_fired -= delta
 			if _fired < 0.0:
 				queue_free()
 		queue_redraw()
 
+	func _covered(p: Vector2) -> bool:
+		var from := src_pos - Vector2(0, 4)
+		for r: Rect2 in obstacles:
+			var c := [r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]
+			for i in 4:
+				if Geometry2D.segment_intersects_segment(from, p, c[i], c[(i + 1) % 4]) != null:
+					return true
+		return false
+
 	func _draw() -> void:
-		if boss == null or not is_instance_valid(boss):
+		if boss != null and is_instance_valid(boss):
+			src_pos = boss.global_position
+		elif local_player == null:
 			return
 		var k := clampf(_t / duration, 0.0, 1.0)
 		var blink := 0.75 + 0.25 * sin(_t * 14.0)
-		var src := boss.global_position - Vector2(0, 4)
+		var src := src_pos - Vector2(0, 4)
 		var red := Color(1.0, 0.15, 0.05, (0.22 + 0.25 * k) * blink)
 		if _fired >= 0.0:
 			red = Color(2.4, 0.9, 0.3, 0.55 * _fired / 0.35)

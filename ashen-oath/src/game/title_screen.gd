@@ -86,6 +86,20 @@ func _ready() -> void:
 	UiKit.place(_forge_btn, Vector2(1, 1), Vector2(-122, -26), Vector2(116, 20))
 	_update_forge_btn()
 
+	var snd := Button.new()
+	snd.focus_mode = Control.FOCUS_NONE
+	UiKit.apply_font(snd, 10)
+	snd.add_theme_stylebox_override("normal", UiKit.panel_style())
+	snd.add_theme_stylebox_override("hover", UiKit.panel_style(Color.WHITE))
+	snd.add_theme_stylebox_override("pressed", UiKit.panel_style(Color.WHITE))
+	var upd := func(): snd.text = "소리 켬" if Settings.sound else "소리 끔"
+	upd.call()
+	snd.pressed.connect(func():
+		Settings.toggle("sound")
+		upd.call())
+	add_child(snd)
+	UiKit.place(snd, Vector2(1, 0), Vector2(-66, 6), Vector2(60, 18))
+
 	_codex_btn = Button.new()
 	_codex_btn.focus_mode = Control.FOCUS_NONE
 	UiKit.apply_font(_codex_btn, 10)

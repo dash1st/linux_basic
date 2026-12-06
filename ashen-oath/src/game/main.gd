@@ -75,8 +75,9 @@ var miniboss: Boss
 var _mini_spawned := false
 var _ring_pending := 0
 var tutorial: Tutorial
-## 2인 협동 (Net.inst.active): 다른 사람 캐릭터, 상태 보내기 타이머
+## 2인 협동 (Net.inst.active): 다른 사람 캐릭터(방장 쪽은 ProxyPlayer, 손님 쪽은 RemotePlayer), 상태 보내기 타이머
 var remotes := {}
+var coop: CoopSync
 var _send_t := 0.0
 ## 도감에 더할 것 (판 끝·층 이동 때 저장)
 var codex_pending := {}
@@ -250,14 +251,26 @@ func _notification(what: int) -> void:
 			pause_menu.open()
 
 
+func _process(_delta: float) -> void:
+	if Input.is_action_just_pressed("mute"):
+		Settings.toggle("sound")
+		Fx.text(fx_layer, player.body_center() - Vector2(0, 26), "소리 켬" if Settings.sound else "소리 끔", UiKit.DIM, 10)
+	if touch != null and touch.sound_button != null:
+		touch.sound_button.set_text("♪" if Settings.sound else "×")
+
+
 func _physics_process(delta: float) -> void:
 	if Net.inst.active:
 		_send_t -= delta
 		if _send_t <= 0.0:
 			_send_t = 1.0 / 20.0  # 초당 20번
 			Net.inst.send_state({"p": player.global_position, "f": player.facing, "m": player.velocity.length() > 5.0,
-				"r": player.is_rolling(), "hp": player.hp, "mhp": player.max_hp()})
+				"r": player.is_rolling(), "st": player.stealth, "hp": player.hp, "mhp": player.max_hp()})
 	if player.dead or won:
+		return
+	if is_coop_guest():
+		elapsed += delta  # 손님: 층 진행·보스는 방장이 정하고 받은 상태로 보여 준다
+		hud.set_time(elapsed)
 		return
 	elapsed += delta
 	floor_t += delta
@@ -277,20 +290,50 @@ func _physics_process(delta: float) -> void:
 			player.roll_passed[e.get_instance_id()] = true
 
 
-## 2인 협동 시작: 1단계는 함께 돌아다니기만 (적은 2단계에서 맞춘다)
+func is_coop_guest() -> bool:
+	return Net.inst.active and not Net.inst.is_host()
+
+
+## 2인 협동 시작. 방장: 판을 계산(손님 대역 ProxyPlayer를 적이 노림), 손님: 받은 적·투사체를 보여 주고 내 공격·피격만 처리
 func _setup_coop() -> void:
-	spawner.enabled = false
+	var host := Net.inst.is_host()
+	coop = CoopSync.new()
+	coop.name = "CoopSync"
+	add_child(coop)
+	coop.setup(self)
 	var ids: Array = Net.inst.order()
 	var my_index := ids.find(Net.inst.my_id())
 	player.global_position = dungeon.center() + Vector2(-16 + 32 * my_index, 0)
+	enemies.targets = [player]
 	for id in Net.inst.others():
 		var info: Dictionary = Net.inst.players[id]
-		var rp := RemotePlayer.new()
-		rp.name = "Remote%d" % id
-		rp.setup(id, Registry.hero(info.get("hero", "knight")), "P%d" % (ids.find(id) + 1))
-		rp.position = dungeon.center() + Vector2(-16 + 32 * ids.find(id), 0)
-		actors.add_child(rp)
-		remotes[id] = rp
+		var hero := Registry.hero(str(info.get("hero", "knight")))
+		var label := "P%d" % (ids.find(id) + 1)
+		var start := dungeon.center() + Vector2(-16 + 32 * ids.find(id), 0)
+		if host:
+			var pp := ProxyPlayer.new()
+			pp.name = "Proxy%d" % id
+			pp.position = start
+			actors.add_child(pp)
+			pp.setup_proxy(config, hero, id, label)
+			enemies.targets.append(pp)
+			remotes[id] = pp
+		else:
+			var rp := RemotePlayer.new()
+			rp.name = "Remote%d" % id
+			rp.setup(id, hero, label)
+			rp.position = start
+			actors.add_child(rp)
+			remotes[id] = rp
+	if host:
+		spawner.rate_mult = CoopSync.COOP_SCALE
+		enemies.hp_mult *= CoopSync.COOP_SCALE
+	else:
+		spawner.enabled = false
+		enemies.puppet = true
+		interactions.set_physics_process(false)  # 상자·함정은 3단계에서 맞춘다
+		for it in interactions.items:
+			it.visible = false
 	Net.inst.state_received.connect(_on_remote_state)
 	Net.inst.peer_left.connect(_on_peer_left)
 	Net.inst.status_changed.connect(_on_net_status)
@@ -298,14 +341,18 @@ func _setup_coop() -> void:
 
 
 func _on_remote_state(id: int, data: Dictionary) -> void:
-	if remotes.has(id):
-		(remotes[id] as RemotePlayer).apply(data)
+	if remotes.has(id) and is_instance_valid(remotes[id]):
+		remotes[id].apply(data)
 
 
 func _on_peer_left(id: int) -> void:
 	if remotes.has(id):
+		enemies.targets.erase(remotes[id])
 		remotes[id].queue_free()
 		remotes.erase(id)
+		if coop != null:
+			coop.peer_choosing = false
+			coop_update_hold()
 		Fx.text(fx_layer, player.body_center() - Vector2(0, 24), "친구가 나갔다", Color("ffb36b"))
 
 
@@ -351,6 +398,7 @@ func spawn_miniboss() -> Boss:
 	if phase == Phase.WAVES:
 		hud.show_boss(mb)
 	screen_fx.cutin(mb.boss_name, Color("ff9a5a"), 0.7)
+	Net.inst.send(0, "cutin", [mb.boss_name, Color("ff9a5a")])
 	Sfx.play("shout")
 	return mb
 
@@ -408,11 +456,13 @@ func start_boss() -> Boss:
 	q.cutin_requested.connect(func(text: String, col: Color): screen_fx.cutin(text, col, 0.8))
 	q.phase_changed.connect(func(_ph):
 		screen_fx.cutin(q.phase2_text, Color("ff6b6b"), 0.6)
+		Net.inst.send(0, "cutin", [q.phase2_text, Color("ff6b6b")])
 		camera.shake(4.0))
 	boss = q
 	hud.show_boss(q)
 	hud.set_boss_timer(-1.0)
 	screen_fx.cutin(q.boss_name, Color("e05aff"), 0.9)
+	Net.inst.send(0, "cutin", [q.boss_name, Color("e05aff")])
 	var hints := {"SpiderQueen": "", "StoneGolem": "기절시키면 룬이 드러난다", "Lich": "성물함부터 부숴라",
 		"FallenKnight": "연속 베기를 모두 패링하면 무너진다", "PlagueGiant": "충격파는 구르기로 넘어라",
 		"AshenLord": "잿빛 해일이 오면 기둥 뒤로"}
@@ -558,8 +608,13 @@ func _on_enemy_killed(e: Enemy) -> void:
 		_on_boss_killed(e as Boss)
 	kills += 1
 	rings.on_kill()
+	if Net.inst.active:
+		Net.inst.send(0, "xp", [e.def.xp * e.xp_mult])
 	hud.set_kills(kills)
-	gems.drop(e.global_position - Vector2(0, 4), e.def.xp * e.xp_mult)
+	if Net.inst.active:
+		add_xp(e.def.xp * e.xp_mult * stats.xp_mult)  # 협동: 보석 없이 바로 (둘 다 같은 양을 받는다)
+	else:
+		gems.drop(e.global_position - Vector2(0, 4), e.def.xp * e.xp_mult)
 	if e.elite:
 		elite_kills += 1
 		interactions.spawn_chest.call_deferred(e.global_position)
@@ -592,6 +647,11 @@ func _on_parried(attacker: Node) -> void:
 		var e := attacker as Enemy
 		e.stun(config.parry_stun)
 		e.knock += (e.global_position - player.global_position).normalized() * 120.0 / e.def.mass
+	elif attacker is CoopSync.ProjRef:
+		# 협동 손님: 방장 화면의 투사체를 패링 → 가장 가까운 적 쪽으로 되돌려 달라고
+		var tgt := enemies.nearest(player.body_center(), 260.0)
+		var rdir := (tgt.body_center() - player.body_center()) if tgt != null else -player.facing
+		Net.inst.send(Net.inst.host_id, "reflect", [(attacker as CoopSync.ProjRef).id, rdir])
 	elif attacker is EnemyProjectile:
 		# 투사체 반사: 가장 가까운 적에게 (없으면 온 방향으로)
 		var b := attacker as EnemyProjectile
@@ -643,6 +703,9 @@ func add_xp(amount: float) -> void:
 func _open_level_up() -> void:
 	Sfx.play("levelup")
 	get_tree().paused = true
+	if coop != null:
+		Net.inst.send(0, "choosing", [true])
+		coop.show_hold(false)
 	level_up.rerolls = rerolls
 	if _ring_pending > 0:
 		level_up.rerolls = 0
@@ -677,7 +740,7 @@ func _on_choice(choice: Dictionary) -> void:
 		if _ring_pending > 0 or _pending_levels > 0 or _bonus_cards > 0:
 			_open_level_up.call_deferred()
 		else:
-			get_tree().paused = false
+			_resume_after_cards()
 		return
 	loadout.apply(choice)
 	if _pending_levels > 0:
@@ -690,7 +753,7 @@ func _on_choice(choice: Dictionary) -> void:
 	if _pending_levels > 0 or _bonus_cards > 0 or _ring_pending > 0:
 		_open_level_up.call_deferred()
 	else:
-		get_tree().paused = false
+		_resume_after_cards()
 
 
 func _on_player_died() -> void:
@@ -722,6 +785,33 @@ func _revive() -> void:
 	Fx.ring(fx_layer, player.body_center(), 80.0, Color(2.0, 1.6, 0.6), 0.5)
 	camera.shake(4.0)
 	Sfx.play("wall")
+
+
+## 협동 손님: 방장 쪽 처치 하나 (경험치·처치 수·분노·흡혈 반지)
+func coop_xp(amount: float) -> void:
+	kills += 1
+	hud.set_kills(kills)
+	skills.add_rage(config.rage_per_kill)
+	rings.on_kill()
+	add_xp(amount * stats.xp_mult)
+
+
+## 카드 고르기 멈춤: 나든 상대든 고르는 중이면 멈춘다
+func coop_update_hold() -> void:
+	if coop == null:
+		return
+	var mine := level_up.visible
+	get_tree().paused = mine or coop.peer_choosing
+	coop.show_hold(coop.peer_choosing and not mine)
+
+
+## 카드를 다 골랐을 때 (혼자면 바로 재개, 협동이면 상대도 끝났을 때)
+func _resume_after_cards() -> void:
+	if coop != null:
+		Net.inst.send(0, "choosing", [false])
+		coop_update_hold()
+	else:
+		get_tree().paused = false
 
 
 func _restart() -> void:

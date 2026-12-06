@@ -40,6 +40,8 @@ var _boss_name: Label
 ## 화면 밖 화살표
 var markers: EdgeMarkers
 var _ring_row: HBoxContainer
+## 소리 켜기·끄기 버튼 (마우스용, 터치 모드에선 터치 버튼이 대신)
+var sound_btn: Button
 
 
 func setup(p: Player, sk: SkillSet = null) -> void:
@@ -52,6 +54,16 @@ func setup(p: Player, sk: SkillSet = null) -> void:
 	level_label = UiKit.label("Lv 1", 12, UiKit.GOLD)
 	add_child(level_label)
 	UiKit.place(level_label, Vector2(1, 0), Vector2(-40, 4))
+
+	sound_btn = Button.new()
+	sound_btn.focus_mode = Control.FOCUS_NONE
+	UiKit.apply_font(sound_btn, 8)
+	sound_btn.add_theme_stylebox_override("normal", UiKit.panel_style())
+	sound_btn.add_theme_stylebox_override("hover", UiKit.panel_style(Color.WHITE))
+	sound_btn.add_theme_stylebox_override("pressed", UiKit.panel_style(Color.WHITE))
+	sound_btn.pressed.connect(func(): Settings.toggle("sound"))
+	add_child(sound_btn)
+	UiKit.place(sound_btn, Vector2(1, 0), Vector2(-70, 4), Vector2(26, 13))
 
 	hp_bar = UiKit.bar(Color("d94a4a"), Vector2(80, 7))
 	hp_bar.position = Vector2(6, 10)
@@ -144,6 +156,17 @@ func set_rings(r: Rings) -> void:
 		t.texture = ProcArt.ring_texture(Rings.info(id)[3])
 		t.tooltip_text = Rings.info(id)[1]
 		_ring_row.add_child(t)
+
+
+## 협동 손님: 방장이 보낸 보스 정보로 막대 (ratio < 0이면 숨김)
+func show_boss_remote(boss_name: String, ratio: float, phase: int) -> void:
+	_boss = null
+	_boss_root.visible = ratio >= 0.0
+	if ratio >= 0.0:
+		_boss_name.text = boss_name + ("  (분노)" if phase >= 2 else "")
+		_boss_bar.max_value = 1.0
+		_boss_bar.step = 0.001
+		_boss_bar.value = ratio
 
 
 func set_floor(n: int) -> void:
@@ -259,6 +282,8 @@ func set_touch_mode(on: bool) -> void:
 	if _br == null:
 		return
 	_slot_root.visible = not on
+	if sound_btn:
+		sound_btn.visible = not on  # 터치 모드는 터치 버튼(♪)이 대신
 	if on:
 		UiKit.place(_br, Vector2(1, 0), Vector2(-_br_size.x - 6.0, 6.0), _br_size)
 	else:
@@ -316,6 +341,9 @@ func _process(delta: float) -> void:
 		return
 	if skills != null:
 		_update_action_bar()
+	if sound_btn:
+		sound_btn.text = "소리" if Settings.sound else "음소거"
+		sound_btn.modulate = Color.WHITE if Settings.sound else Color(1.0, 0.55, 0.5)
 	if _boss != null:
 		if is_instance_valid(_boss):
 			_boss_bar.value = _boss.hp_ratio()

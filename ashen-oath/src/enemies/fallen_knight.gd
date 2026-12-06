@@ -20,7 +20,7 @@ var _combo_total := 0
 var _parried := 0
 var _dashes_left := 0
 var _dash_dir := Vector2.RIGHT
-var _dash_hit := false
+var _dash_hits := {}
 var _forced := ""
 var _last := ""
 
@@ -106,15 +106,14 @@ func think(delta: float) -> void:
 				windup_t = 0.0
 				state = S.DASH
 				_state_t = DASH_LEN / DASH_SPEED
-				_dash_hit = false
+				_dash_hits.clear()
 				Sfx.play("charge")
 		S.DASH:
 			desired = _dash_dir * DASH_SPEED
-			if not _dash_hit and not player.dead:
-				var rel := player.global_position - global_position
-				if rel.length() < radius + 10.0:
-					_dash_hit = true
-					player.hurt(def.damage * 1.3 * damage_mult, global_position)
+			for t in targets():
+				if not _dash_hits.has(t) and (t.global_position - global_position).length() < radius + 10.0:
+					_dash_hits[t] = true
+					t.hurt(def.damage * 1.3 * damage_mult, global_position)
 			if _state_t <= 0.0:
 				_dashes_left -= 1
 				if _dashes_left > 0:
