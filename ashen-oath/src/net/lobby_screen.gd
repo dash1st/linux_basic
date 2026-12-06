@@ -35,7 +35,7 @@ func _ready() -> void:
 	_addr = UiKit.label("", 10, UiKit.DIM)
 	_addr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_addr)
-	UiKit.wide(_addr, 162.0, 12.0)
+	UiKit.wide(_addr, 168.0, 12.0)
 	# 내 직업 바꾸기 (◀ ▶, 열린 직업만)
 	var prev := _button("◀", func(): _cycle_hero(-1))
 	UiKit.place(prev, Vector2(0.5, 0), Vector2(-110, 140), Vector2(26, 18))
@@ -49,7 +49,7 @@ func _ready() -> void:
 	var hint := UiKit.label("같은 주소로 들어온 사람과 함께 합니다. ◀ ▶로 내 직업을 바꿉니다.", 10, UiKit.DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(hint)
-	UiKit.wide(hint, 176.0, 12.0)
+	UiKit.wide(hint, 182.0, 12.0)
 
 	_start = _button("시작", func(): Net.inst.request_start())
 	UiKit.place(_start, Vector2(0.5, 1), Vector2(-106, -40), Vector2(100, 24))
