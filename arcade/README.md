@@ -12,4 +12,7 @@
 
     powershell -ExecutionPolicy Bypass -File arcade/serve.ps1
 
+잿빛 던전 2인 협동: serve.ps1이 중계 서버(웹소켓 8061)도 띄운다. 휴대폰(https)은 Tailscale serve의 `/mp` 경로로 접속
+(`tailscale serve --bg --set-path /mp http://127.0.0.1:8061`, 한 번만 설정하면 유지됨).
+
 빌드 폴더는 커밋하지 않고 폴더 연결(junction)로 붙인다. 예전 슬링 가드 주소(`/v3.2.0/` 등)도 그대로 열린다.
