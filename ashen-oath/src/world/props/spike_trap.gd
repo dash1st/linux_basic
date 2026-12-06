@@ -39,7 +39,7 @@ func can_use() -> bool:
 	return cd <= 0.0 and active_t <= 0.0
 
 
-func interact() -> void:
+func interact_by(_me: bool) -> void:
 	active_t = ACTIVE_TIME
 	cd = COOLDOWN
 	_tick = 0.0
@@ -54,7 +54,7 @@ func _physics_process(delta: float) -> void:
 		return
 	active_t -= delta
 	_tick -= delta
-	if _tick <= 0.0:
+	if _tick <= 0.0 and not main.enemies.puppet:  # 손님 화면은 가시만 보여 주고 피해는 방장 화면에서
 		_tick = TICK
 		var half := area_size / 2.0
 		var r := Rect2(area_center - Vector2(half, half), Vector2(area_size, area_size))

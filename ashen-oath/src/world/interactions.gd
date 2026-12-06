@@ -12,6 +12,9 @@ var items: Array[Interactable] = []
 var nearest: Interactable
 var _label: Label
 var _rng := RandomNumberGenerator.new()
+var _next_id := 1
+## 처음 배치 중 (협동: 처음 것은 양쪽이 같은 시드로 만들고, 나중에 생기는 것만 방장이 알린다)
+var _placing := false
 
 
 func setup(m: Main) -> void:
@@ -31,11 +34,18 @@ func reset(seed_value: int) -> void:
 			it.queue_free()
 	items.clear()
 	nearest = null
+	_next_id = 1
 	_rng.seed = seed_value + 101
 	_place()
 
 
 func _place() -> void:
+	_placing = true
+	_do_place()
+	_placing = false
+
+
+func _do_place() -> void:
 	var m := main
 	for i in START_CHESTS:
 		spawn_chest(_free_spot(80.0))
@@ -66,11 +76,36 @@ func spawn_chest(pos: Vector2) -> Chest:
 	return c
 
 
-func _add(it: Interactable, pos: Vector2) -> void:
+func _add(it: Interactable, pos: Vector2, id: int = 0) -> void:
 	it.setup(main)
 	it.position = pos
+	it.net_id = id if id != 0 else _next_id
+	_next_id = maxi(_next_id, it.net_id) + 1
 	main.actors.add_child(it)
 	items.append(it)
+	# 협동 방장: 판 중에 생긴 것(엘리트 상자·반지 상자·계단)은 손님에게도
+	if not _placing and main.coop != null and not main.is_coop_guest():
+		var kind := "stairs" if it is Stairs else ("ring" if it is Chest and (it as Chest).ring else "chest")
+		Net.inst.send(0, "it_add", [kind, pos, it.net_id])
+
+
+## 손님: 방장이 알린 물건 만들기
+func spawn_kind(kind: String, pos: Vector2, id: int) -> void:
+	var it: Interactable
+	match kind:
+		"stairs": it = Stairs.new()
+		"ring":
+			it = Chest.new()
+			(it as Chest).ring = true
+		_: it = Chest.new()
+	_add(it, pos, id)
+
+
+func find_id(id: int) -> Interactable:
+	for it in items:
+		if is_instance_valid(it) and it.net_id == id:
+			return it
+	return null
 
 
 ## 장애물이 없고 플레이어 시작점에서 min_dist 이상 떨어진 바닥 위 점
@@ -124,5 +159,8 @@ func use_nearest() -> bool:
 		return false
 	var it := nearest
 	nearest = null
-	it.interact()
+	if main.coop != null:
+		main.coop.request_use(it)
+	else:
+		it.interact()
 	return true

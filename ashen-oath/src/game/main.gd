@@ -78,6 +78,10 @@ var tutorial: Tutorial
 ## 2인 협동 (Net.inst.active): 다른 사람 캐릭터(방장 쪽은 ProxyPlayer, 손님 쪽은 RemotePlayer), 상태 보내기 타이머
 var remotes := {}
 var coop: CoopSync
+## 협동: 쓰러짐(부활 대기)·상대 쓰러짐·부활 진행
+var downed := false
+var partner_downed := false
+var _revive_t := 0.0
 var _send_t := 0.0
 ## 도감에 더할 것 (판 끝·층 이동 때 저장)
 var codex_pending := {}
@@ -266,7 +270,11 @@ func _physics_process(delta: float) -> void:
 			_send_t = 1.0 / 20.0  # 초당 20번
 			Net.inst.send_state({"p": player.global_position, "f": player.facing, "m": player.velocity.length() > 5.0,
 				"r": player.is_rolling(), "st": player.stealth, "hp": player.hp, "mhp": player.max_hp()})
-	if player.dead or won:
+	if Net.inst.active:
+		_coop_revive_tick(delta)
+	if won:
+		return
+	if player.dead and not (Net.inst.active and Net.inst.is_host()):
 		return
 	if is_coop_guest():
 		elapsed += delta  # 손님: 층 진행·보스는 방장이 정하고 받은 상태로 보여 준다
@@ -331,11 +339,10 @@ func _setup_coop() -> void:
 	else:
 		spawner.enabled = false
 		enemies.puppet = true
-		interactions.set_physics_process(false)  # 상자·함정은 3단계에서 맞춘다
-		for it in interactions.items:
-			it.visible = false
+		pass
 	Net.inst.state_received.connect(_on_remote_state)
 	Net.inst.peer_left.connect(_on_peer_left)
+	Net.inst.host_left.connect(_on_host_left)
 	Net.inst.status_changed.connect(_on_net_status)
 	screen_fx.cutin("함께하기", Color("8fe3ff"), 0.6)
 
@@ -347,13 +354,26 @@ func _on_remote_state(id: int, data: Dictionary) -> void:
 
 func _on_peer_left(id: int) -> void:
 	if remotes.has(id):
-		enemies.targets.erase(remotes[id])
+		if remotes[id] is Player:
+			enemies.targets.erase(remotes[id])
 		remotes[id].queue_free()
 		remotes.erase(id)
 		if coop != null:
 			coop.peer_choosing = false
 			coop_update_hold()
 		Fx.text(fx_layer, player.body_center() - Vector2(0, 24), "친구가 나갔다", Color("ffb36b"))
+
+
+## 손님: 방장이 나가면 판이 멈추므로 알리고 타이틀로
+func _on_host_left() -> void:
+	if not is_coop_guest() and coop != null and coop.host:
+		return
+	screen_fx.cutin("방장이 나갔다", Color("ffb36b"), 1.2)
+	Net.inst.leave()
+	await get_tree().create_timer(2.0, true, false, true).timeout
+	if is_inside_tree():
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://src/game/title.tscn")
 
 
 func _on_net_status(s: String) -> void:
@@ -483,6 +503,7 @@ func _on_boss_killed(b: Boss) -> void:
 	time_fx.hitstop_then_slowmo(0.12, 1.2, 0.25)
 	screen_fx.flash(Color(1, 1, 1, 0.7), 0.4)
 	screen_fx.cutin("%s 처치!" % b.boss_name, UiKit.GOLD, 1.2)
+	Net.inst.send(0, "cutin", ["%s 처치!" % b.boss_name, UiKit.GOLD])
 	camera.shake(6.0)
 	Fx.ring(fx_layer, b.body_center(), 50.0, Color(2.0, 1.6, 0.6), 0.6)
 	# 남은 적은 모두 쓰러진다 (경험치는 준다)
@@ -504,8 +525,10 @@ func _on_boss_killed(b: Boss) -> void:
 
 ## 계단: 화면을 어둡게 했다가 새 층으로
 func next_floor() -> void:
-	if phase != Phase.CLEARED or player.dead:
+	if phase != Phase.CLEARED or (player.dead and coop == null):
 		return
+	if coop != null:
+		Net.inst.send(0, "floor", [floor_num + 1])
 	player.input_enabled = false
 	await screen_fx.fade_out(0.4)
 	_build_floor(floor_num + 1)
@@ -536,9 +559,15 @@ func _build_floor(n: int) -> void:
 	interactions.reset(seed_value)
 	camera.setup(config, player, dungeon.floor_rect())
 	player.global_position = dungeon.center()
+	if coop != null:
+		player.global_position += Vector2(-16 + 32 * Net.inst.order().find(Net.inst.my_id()), 0)
+		if not is_coop_guest():
+			enemies.hp_mult *= CoopSync.COOP_SCALE
 	player.velocity = Vector2.ZERO
 	player.heal(player.max_hp() * config.floor_heal)
 	spawner.reset((n - 1) * config.floor_wave_head_start)
+	if is_coop_guest():
+		spawner.enabled = false
 	spawner.floor_num = n
 	if not config.floor_ambient.is_empty():
 		_ambient.color = config.floor_ambient[mini(n - 1, config.floor_ambient.size() - 1)]
@@ -546,8 +575,10 @@ func _build_floor(n: int) -> void:
 
 
 func _win() -> void:
-	if player.dead:
+	if player.dead and coop == null:
 		return
+	if coop != null and not is_coop_guest():
+		Net.inst.send(0, "win", [])
 	won = true
 	spawner.enabled = false
 	get_tree().paused = true
@@ -573,8 +604,10 @@ func _finish(victory: bool) -> Dictionary:
 
 ## 정복 화면에서 "계속 내려가기": 무한 모드로 다음 층
 func continue_endless() -> void:
-	if not won:
+	if not won or is_coop_guest():
 		return
+	if coop != null:
+		Net.inst.send(0, "continue", [])
 	won = false
 	endless = true
 	game_over.close()
@@ -761,6 +794,13 @@ func _on_player_died() -> void:
 		revives -= 1
 		_revive.call_deferred()
 		return
+	if coop != null:
+		# 협동: 바로 끝나지 않고 쓰러져 동료를 기다린다 (둘 다 쓰러지면 끝)
+		downed = true
+		Net.inst.send(0, "downed", [])
+		screen_fx.cutin("쓰러졌다 — 동료가 일으켜 줄 때까지", Color("ff6b6b"), 1.0)
+		coop_check_all_down()
+		return
 	spawner.enabled = false
 	await get_tree().create_timer(0.8).timeout
 	get_tree().paused = true
@@ -785,6 +825,69 @@ func _revive() -> void:
 	Fx.ring(fx_layer, player.body_center(), 80.0, Color(2.0, 1.6, 0.6), 0.5)
 	camera.shake(4.0)
 	Sfx.play("wall")
+
+
+## 협동: 쓰러진 동료 옆에 2.5초 서 있으면 일으킨다
+func _coop_revive_tick(delta: float) -> void:
+	if not partner_downed or player.dead or remotes.is_empty():
+		_revive_t = 0.0
+		return
+	var r: Node2D = remotes.values()[0]
+	if not is_instance_valid(r) or r.global_position.distance_to(player.global_position) > 26.0:
+		_revive_t = maxf(0.0, _revive_t - delta)
+		return
+	_revive_t += delta
+	if int(_revive_t * 10.0) % 5 == 0:
+		Fx.text(fx_layer, r.global_position - Vector2(0, 30), "일으키는 중 %d%%" % int(_revive_t / 2.5 * 100.0), Color("8fe3ff"), 8)
+	if _revive_t >= 2.5:
+		_revive_t = 0.0
+		partner_downed = false
+		Net.inst.send(remotes.keys()[0], "revive", [])
+		Fx.ring(fx_layer, r.global_position - Vector2(0, 8), 30.0, Color(1.2, 1.8, 2.2), 0.4)
+
+
+func coop_revived() -> void:
+	if not downed:
+		return
+	downed = false
+	player.revive(0.4)
+	Net.inst.send(0, "revived", [])
+	screen_fx.cutin("다시 일어났다!", Color("8fe3ff"), 0.7)
+	Sfx.play("levelup")
+
+
+## 둘 다 쓰러졌으면 판 끝 (방장이 정해서 알린다)
+func coop_check_all_down() -> void:
+	if downed and partner_downed and not is_coop_guest():
+		Net.inst.send(0, "gameover", [])
+		coop_game_over()
+
+
+func coop_game_over() -> void:
+	if game_over.visible:
+		return
+	spawner.enabled = false
+	await get_tree().create_timer(0.8, true, false, true).timeout
+	get_tree().paused = true
+	game_over.open(_finish(false))
+
+
+## 손님: 방장이 층을 옮겼다
+func coop_goto_floor(n: int) -> void:
+	player.input_enabled = false
+	await screen_fx.fade_out(0.4)
+	_build_floor(n)
+	await screen_fx.fade_in(0.4)
+	player.input_enabled = true
+	screen_fx.cutin("%d층" % floor_num, UiKit.GOLD, 0.8)
+
+
+## 손님: 방장이 정복 뒤 "더 깊이"를 눌렀다
+func coop_continue() -> void:
+	won = false
+	endless = true
+	game_over.close()
+	get_tree().paused = false
 
 
 ## 협동 손님: 방장 쪽 처치 하나 (경험치·처치 수·분노·흡혈 반지)

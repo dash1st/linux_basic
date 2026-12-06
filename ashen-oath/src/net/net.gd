@@ -12,6 +12,8 @@ signal players_changed
 signal game_started
 signal state_received(peer_id: int, data: Dictionary)
 signal peer_left(peer_id: int)
+## 판 중에 방장이 나감 (손님은 판을 이어갈 수 없다 — 판은 방장 화면에서 돌아가므로)
+signal host_left
 ## "connecting" / "connected" / "failed" / "closed"
 signal status_changed(status: String)
 ## 판 중 사건 (2단계~): 적 상태·피해·패링·경험치·카드 고르기 등. kind별 args는 CoopSync 참고
@@ -190,8 +192,11 @@ func _begin(p: Dictionary, h: int, s: int) -> void:
 
 @rpc("authority", "reliable")
 func _left(id: int) -> void:
+	var was_host := id == host_id
 	players.erase(id)
 	peer_left.emit(id)
+	if was_host and active:
+		host_left.emit()
 
 
 @rpc("authority", "reliable")
@@ -201,7 +206,7 @@ func _full() -> void:
 
 ## 판 중 사건 보내기. to = 0이면 모두에게 (중계 서버가 넘겨줌)
 func send(to: int, kind: String, args: Array = [], reliable: bool = true) -> void:
-	if not (active and connected()) or is_relay:
+	if not (active and connected()) or is_relay or to == my_id():
 		return
 	if reliable:
 		if to == 0:

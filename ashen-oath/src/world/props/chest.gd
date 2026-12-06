@@ -31,13 +31,13 @@ func can_use() -> bool:
 	return not opened
 
 
-func interact() -> void:
+func interact_by(me: bool) -> void:
 	opened = true
 	_sprite.play("open")
 	Fx.ring(get_parent(), global_position - Vector2(0, 8), 18.0, Color(2.0, 1.7, 0.7), 0.3)
 	Sfx.play("levelup")
 	await get_tree().create_timer(0.25).timeout
-	if is_instance_valid(main):
+	if is_instance_valid(main) and me:
 		if ring:
 			main.grant_ring_choice()
 		else:

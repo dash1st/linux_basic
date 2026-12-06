@@ -81,7 +81,7 @@ func open(r: Dictionary) -> void:
 	UiKit.place(again, Vector2(0.5, 0), Vector2(-106, 202), Vector2(100, 24))
 	var title := _button("직업 선택" if touch else "직업 선택 (T)", _to_title)
 	UiKit.place(title, Vector2(0.5, 0), Vector2(6, 202), Vector2(100, 24))
-	if victory and not endless:
+	if victory and not endless and not (Net.inst.active and not Net.inst.is_host()):  # 협동 손님은 방장이 정한다
 		var cont := _button("더 깊이 내려가기" if touch else "더 깊이 (C)", func(): continue_requested.emit())
 		cont.add_theme_color_override("font_color", Color("ff9a4d"))
 		UiKit.place(cont, Vector2(0.5, 0), Vector2(-50, 232), Vector2(100, 22))

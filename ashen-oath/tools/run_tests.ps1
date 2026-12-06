@@ -21,20 +21,23 @@ foreach ($t in $tests) {
 # 자동으로 오래 플레이하며 멈춤·오류 찾기 (게임 300초)
 if (-not (Test-One "stress_test" @("--fixed-fps", "60", "--", "knight", "300", "3"))) { $failed++ }
 if (-not (Test-One "mobile_test" @("--", "--touch"))) { $failed++ }
-# 2인 협동: 중계 서버(8071) + 손님 둘을 함께 돌린다
-$relay = Start-Process -FilePath $godot -ArgumentList "--headless", "--path", ".", "-s", "res://tools/net/relay.gd", "--", "8071" -PassThru -WindowStyle Hidden
-Start-Sleep -Seconds 3
+# 2인 협동: 테스트마다 중계 서버(포트 따로) + 손님 둘(a = 방장, b = 손님)을 함께 돌린다
 $pairs = @()
-foreach ($ct in @("coop_test", "coop2_test")) {
-    $a = Start-Job -ScriptBlock { param($g, $d, $t) Set-Location $d; & $g --headless --path . -s "res://tools/scripts/$t.gd" -- a 8071 2>&1 | Out-String } -ArgumentList $godot, (Get-Location).Path, $ct
+$port = 8081
+foreach ($ct in @("coop_test", "coop2_test", "coop3_test")) {
+    $relay = Start-Process -FilePath $godot -ArgumentList "--headless", "--path", ".", "-s", "res://tools/net/relay.gd", "--", "$port" -PassThru -WindowStyle Hidden
+    Start-Sleep -Seconds 3
+    $a = Start-Job -ScriptBlock { param($g, $d, $t, $p) Set-Location $d; & $g --headless --path . -s "res://tools/scripts/$t.gd" -- a $p 2>&1 | Out-String } -ArgumentList $godot, (Get-Location).Path, $ct, $port
     Start-Sleep -Milliseconds 300
-    $outB = & $godot --headless --path . -s "res://tools/scripts/$ct.gd" -- b 8071 2>&1 | Out-String
-    $outA = Receive-Job -Job $a -Wait
-    $pairs += ,@("$ct (a)", $outA)
+    $outB = & $godot --headless --path . -s "res://tools/scripts/$ct.gd" -- b $port 2>&1 | Out-String
+    $null = Wait-Job -Job $a -Timeout 200
+    $outA = Receive-Job -Job $a
+    Remove-Job -Job $a -Force
+    Stop-Process -Id $relay.Id -Force -ErrorAction SilentlyContinue
+    $pairs += ,@("$ct (a)", "$outA")
     $pairs += ,@("$ct (b)", $outB)
-    Start-Sleep -Seconds 1
+    $port += 1
 }
-Stop-Process -Id $relay.Id -Force -ErrorAction SilentlyContinue
 foreach ($pair in $pairs) {
     $line = ($pair[1] -split "`n" | Where-Object { $_ -match "RESULT" } | Select-Object -Last 1)
     if (-not $line) { $line = "RESULT: 실행 실패" }
@@ -43,5 +46,3 @@ foreach ($pair in $pairs) {
     if ("$line" -notmatch "PASS" -or $errs -gt 0) { $failed++ }
 }
 if ($failed -gt 0) { Write-Output "실패 $failed 개"; exit 1 } else { Write-Output "모두 통과" }
-
-

@@ -10,6 +10,8 @@ extends Node
 ## 손님 → 방장
 ##   hit [적 번호, 피해, 방향, 넉백, 치명타, 원소], stun [적 번호, 초], reflect [투사체 번호, 방향]
 ## 둘 다: choosing [카드 고르는 중?] — 누구든 고르는 동안 둘 다 멈춘다
+## 3단계: use [물건 번호](손님→방장), it_used [물건 번호, 쓴 사람], it_add [종류, 자리, 번호], floor [층],
+##        downed / revive / revived, gameover, win, continue
 
 const DEF_IDS := ["goblin", "skeleton", "orc_warrior", "orc_shaman", "imp", "big_zombie", "spiderling", "spider_egg",
 	"phylactery", "rot_zombie", "goblin_chief", "shadow_assassin", "flame_spirit", "spider_queen", "stone_golem", "lich",
@@ -337,6 +339,58 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 		"choosing":
 			peer_choosing = args[0]
 			main.coop_update_hold()
+		"use":
+			if host:
+				_apply_use(int(args[0]), from_id)
+		"it_used":
+			if not host:
+				var it := main.interactions.find_id(int(args[0]))
+				if it != null:
+					it.interact_by(int(args[1]) == Net.inst.my_id())
+		"it_add":
+			if not host:
+				main.interactions.spawn_kind(args[0], args[1], int(args[2]))
+		"floor":
+			if not host:
+				main.coop_goto_floor(int(args[0]))
+		"downed":
+			main.partner_downed = true
+			# 상태(체력) 갱신보다 먼저 올 수 있어 대역도 바로 쓰러뜨린다 (적이 더는 안 노리게)
+			if main.remotes.get(from_id) is ProxyPlayer:
+				var pp: ProxyPlayer = main.remotes[from_id]
+				pp.dead = true
+				pp.hp = 0.0
+			main.coop_check_all_down()
+		"revive":
+			main.coop_revived()
+		"revived":
+			main.partner_downed = false
+		"gameover":
+			main.coop_game_over()
+		"win":
+			if not host:
+				main._win()
+		"continue":
+			if not host:
+				main.coop_continue()
+
+
+## 상호작용(F): 방장은 바로 처리하고 알림, 손님은 방장에게 부탁
+func request_use(it: Interactable) -> void:
+	if host:
+		_apply_use(it.net_id, Net.inst.my_id())
+	else:
+		Net.inst.send(Net.inst.host_id, "use", [it.net_id])
+
+
+func _apply_use(id: int, by: int) -> void:
+	var it := main.interactions.find_id(id)
+	if it == null:
+		return
+	if it is Chest and (it as Chest).opened:
+		return
+	Net.inst.send(0, "it_used", [id, by])
+	it.interact_by(by == Net.inst.my_id())
 
 
 func show_hold(on: bool) -> void:
