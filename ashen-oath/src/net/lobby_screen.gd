@@ -77,8 +77,7 @@ func _refresh() -> void:
 		_:
 			_status.text = "기다리는 중... (%d/2)" % Net.inst.players.size() if Net.inst.players.size() < 2 else "모두 모였습니다!"
 	var lines := PackedStringArray()
-	var ids: Array = Net.inst.players.keys()
-	ids.sort()
+	var ids: Array = Net.inst.order()
 	for i in ids.size():
 		var id: int = ids[i]
 		var h := Registry.hero(Net.inst.players[id].get("hero", "knight"))

@@ -280,8 +280,7 @@ func _physics_process(delta: float) -> void:
 ## 2인 협동 시작: 1단계는 함께 돌아다니기만 (적은 2단계에서 맞춘다)
 func _setup_coop() -> void:
 	spawner.enabled = false
-	var ids: Array = Net.inst.players.keys()
-	ids.sort()
+	var ids: Array = Net.inst.order()
 	var my_index := ids.find(Net.inst.my_id())
 	player.global_position = dungeon.center() + Vector2(-16 + 32 * my_index, 0)
 	for id in Net.inst.others():

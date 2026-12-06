@@ -49,6 +49,16 @@ func connected() -> bool:
 	return status == "connected"
 
 
+## 순서: 방장이 P1, 나머지는 들어온 순서 (번호·시작 자리)
+func order() -> Array:
+	var ids: Array = players.keys()
+	ids.sort()
+	if ids.has(host_id):
+		ids.erase(host_id)
+		ids.push_front(host_id)
+	return ids
+
+
 ## 다른 플레이어들 (나 빼고)
 func others() -> Array:
 	return players.keys().filter(func(id): return id != my_id())
