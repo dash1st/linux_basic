@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="HeroDef" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://src/heroes/hero_def.gd" id="1"]
+[ext_resource type="Resource" path="res://assets/data/skills/heal_light.tres" id="2"]
+[ext_resource type="Resource" path="res://assets/data/skills/holy_shield.tres" id="3"]
+[ext_resource type="Resource" path="res://assets/data/skills/miracle.tres" id="4"]
+[ext_resource type="Script" path="res://src/skills/heal_light_skill.gd" id="5"]
+[ext_resource type="Script" path="res://src/skills/holy_shield_skill.gd" id="6"]
+[ext_resource type="Script" path="res://src/skills/miracle_skill.gd" id="7"]
+
+[resource]
+script = ExtResource("1")
+id = "cleric"
+display_name = "성직자"
+description = "공격은 약하지만 나와 동료를 치료하고 지킨다."
+sprite = "angel"
+color = Color(0.55, 1, 0.65, 1)
+max_hp = 90.0
+max_speed = 90.0
+start_weapon = "holy_aura"
+parry_window = 0.18
+dodge_name = "구르기"
+roll_speed = 240.0
+roll_time = 0.26
+roll_iframes = 0.3
+roll_cooldown = 1.1
+roll_charges = 1
+roll_spin = false
+skill_defs = [ExtResource("2"), ExtResource("3"), ExtResource("4")]
+skill_scripts = [ExtResource("5"), ExtResource("6"), ExtResource("7")]

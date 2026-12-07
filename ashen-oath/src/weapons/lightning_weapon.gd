@@ -13,6 +13,7 @@ func fire() -> bool:
 	for i in mini(amount(), pool.size()):
 		var e: Enemy = pool[i]
 		var at := e.body_center()
+		act_pts.append(at)
 		Fx.bolt(world, at + Vector2(randf_range(-10, 10), -90), at, Color(1.8, 1.8, 2.6))
 		for o in enemies.in_radius(at, area()):
 			o.take_damage(damage(), o.body_center() - at, knockback())

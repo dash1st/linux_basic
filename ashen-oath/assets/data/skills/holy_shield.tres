@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "holy_shield"
+display_name = "신성한 방패"
+short_name = "방패"
+description = "4초 동안 나와 가까운 동료가 받는 피해 50% 감소. 주변 적을 밀쳐낸다."
+cooldown = 13.0
+damage = 6.0
+radius = 90.0
+duration = 4.0
+knockback = 170.0
+stun = 0.6
+value = 0.5

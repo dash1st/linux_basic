@@ -11,6 +11,7 @@ func fire() -> bool:
 	if enemies.nearest(origin, r * 1.4) == null:
 		return false
 	var dir := player.facing
+	aim = dir
 	var half := PI if is_max() else HALF_ANGLE
 	for e in enemies.in_arc(origin, dir, r, half):
 		e.take_damage(damage(), e.body_center() - origin, knockback())

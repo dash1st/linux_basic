@@ -4,9 +4,9 @@ extends Control
 ## 키보드: ←/→(A/D, 1/2)로 직업 고르고 Space/Enter로 시작. 마우스·터치: 직업 카드를 누르면 바로 시작.
 
 const MAIN_SCENE := "res://src/game/main.tscn"
-const HERO_ORDER := ["knight", "elementalist", "shadow"]
-const CARD_SIZE := Vector2(140, 100)
-const CARD_GAP := 8.0
+const HERO_ORDER := ["knight", "elementalist", "shadow", "cleric"]
+const CARD_SIZE := Vector2(110, 112)
+const CARD_GAP := 6.0
 
 ## [키, 설명]
 const CONTROLS := [
@@ -54,7 +54,7 @@ func _ready() -> void:
 		add_child(card)
 		var total := HERO_ORDER.size() * CARD_SIZE.x + (HERO_ORDER.size() - 1) * CARD_GAP
 		var x := -total / 2.0 + i * (CARD_SIZE.x + CARD_GAP)
-		UiKit.place(card, Vector2(0.5, 0), Vector2(x, 44), CARD_SIZE)
+		UiKit.place(card, Vector2(0.5, 0), Vector2(x, 42), CARD_SIZE)
 		card.pressed.connect(_start.bind(i))
 		card.mouse_entered.connect(_select.bind(i))
 		_cards.append(card)
@@ -65,10 +65,10 @@ func _ready() -> void:
 		var k := UiKit.label(row[0], 10, UiKit.GOLD)
 		k.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		add_child(k)
-		UiKit.place(k, Vector2(0.5, 0), Vector2(-150, 154 + i * 14), Vector2(50, 12))
+		UiKit.place(k, Vector2(0.5, 0), Vector2(-150, 160 + i * 14), Vector2(50, 12))
 		var d := UiKit.label(row[1], 10)
 		add_child(d)
-		UiKit.place(d, Vector2(0.5, 0), Vector2(-92, 154 + i * 14))
+		UiKit.place(d, Vector2(0.5, 0), Vector2(-92, 160 + i * 14))
 
 	_hint = UiKit.label("직업 카드를 눌러 시작" if touch else "← → 직업 선택 · Space 시작", 12, UiKit.TEXT)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -191,20 +191,23 @@ func _make_card(h: HeroDef) -> Button:
 	var nm := UiKit.label(h.display_name, 12, h.color)
 	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name_box.add_child(nm)
-	var st := UiKit.label("체력 %d · 패링 %.2f초" % [h.max_hp, h.parry_window], 10, UiKit.DIM)
+	# 카드 4장이 들어가게 좁다 → 능력치는 두 줄 (한 줄이면 카드 밖으로 넘쳐 글자가 겹쳤다)
+	var st := UiKit.label("체력 %d
+패링 %.2f초" % [h.max_hp, h.parry_window], 8, UiKit.DIM)
 	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name_box.add_child(st)
 
 	var desc := UiKit.label(h.description, 10)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size = Vector2(CARD_SIZE.x - 12, 0)
+	desc.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(desc)
 	var names: PackedStringArray = []
 	var keys := ["Q", "E", "R"]
 	for i in h.skill_defs.size():
-		names.append("%s %s" % [keys[i], (h.skill_defs[i] as SkillDef).short_name])
-	var sk := UiKit.label(" · ".join(names), 10, UiKit.GOLD)
+		names.append("%s%s" % [keys[i], (h.skill_defs[i] as SkillDef).short_name])
+	var sk := UiKit.label(" ".join(names), 10, UiKit.GOLD)
 	sk.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sk.custom_minimum_size = Vector2(CARD_SIZE.x - 12, 0)
 	sk.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -218,7 +221,7 @@ func _make_card(h: HeroDef) -> Button:
 
 func _record_line(id: String) -> String:
 	if not Meta.hero_unlocked(id):
-		return "잠김 · 잿불 %d로 열기" % Meta.HERO_UNLOCKS[id]
+		return "잠김 · 잿불 %d" % Meta.HERO_UNLOCKS[id]
 	return GameState.record_text(id)
 
 

@@ -10,6 +10,7 @@ var _gap_t := 0.0
 
 func fire() -> bool:
 	_queue = amount()
+	aim = player.facing
 	_gap_t = 0.0
 	return true
 
@@ -38,6 +39,8 @@ class Knife extends Sprite2D:
 	var damage := 6.0
 	var knockback := 30.0
 	var enemies: EnemyManager
+	## 협동: 보여 주기만 (적에 닿으면 사라지기만)
+	var ghost := false
 	var _life := 0.7
 
 	func _ready() -> void:
@@ -53,5 +56,6 @@ class Knife extends Sprite2D:
 			return
 		var hit := enemies.in_radius(global_position, 4.0)
 		if not hit.is_empty():
-			hit[0].take_damage(damage, velocity, knockback)
+			if not ghost:
+				hit[0].take_damage(damage, velocity, knockback)
 			queue_free()

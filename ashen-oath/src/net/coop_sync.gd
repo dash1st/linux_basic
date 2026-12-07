@@ -20,6 +20,9 @@ const KINDS := ["", "web", "rock", "fire", "slash"]
 const SNAP_HZ := 15.0
 ## 2명일 때 적 체력·생성 배율
 const COOP_SCALE := 1.4
+## 동료가 넣은 피해 숫자 색 (내 숫자는 노란색)
+const PARTNER_NUM := Color("a8e6ff")
+const PARTNER_CRIT := Color("6fd0ff")
 
 static var _proj_next := 1
 
@@ -88,7 +91,10 @@ func _send_snap() -> void:
 		if en.untargetable or not en.sprite.visible: flags |= 32
 		if en.buff_t > 0.0: flags |= 64
 		var maxhp := (en as Boss).max_hp_value if en is Boss else en.spawn_hp
-		e.append_array([en.net_id, idx, en.global_position.x, en.global_position.y, flags, en.hp / maxf(maxhp, 1.0), en._base_scale])
+		if en.net_dealt_crit: flags |= 128
+		e.append_array([en.net_id, idx, en.global_position.x, en.global_position.y, flags, en.hp / maxf(maxhp, 1.0), en._base_scale, en.net_dealt])
+		en.net_dealt = 0.0
+		en.net_dealt_crit = false
 	var pr := PackedFloat32Array()
 	for c in main.fx_layer.get_children():
 		if c is EnemyProjectile and not c.is_queued_for_deletion():
@@ -212,14 +218,15 @@ func _apply_snap(args: Array) -> void:
 	var e: PackedFloat32Array = args[0]
 	var seen := {}
 	var i := 0
-	while i + 6 < e.size():
+	while i + 7 < e.size():
 		var id := int(e[i])
 		var idx := int(e[i + 1])
 		var pos := Vector2(e[i + 2], e[i + 3])
 		var flags := int(e[i + 4])
 		var hpr: float = e[i + 5]
 		var sc: float = e[i + 6]
-		i += 7
+		var dealt: float = e[i + 7]
+		i += 8
 		seen[id] = true
 		var en: Enemy = main.enemies.by_id.get(id)
 		if en == null or not is_instance_valid(en):
@@ -242,6 +249,10 @@ func _apply_snap(args: Array) -> void:
 		en.sprite.visible = not hidden
 		en._shadow.visible = not hidden
 		en.hp = hpr * en.spawn_hp
+		if dealt >= 0.5:
+			# 동료(방장)가 때린 피해: 깜빡임 + 동료 색 숫자
+			en._flash = 0.08
+			Fx.damage_number(main.actors, en.body_center(), dealt, PARTNER_CRIT if flags & 128 else PARTNER_NUM, flags & 128 != 0)
 	for id in main.enemies.by_id.keys():
 		if not seen.has(id):
 			var gone: Enemy = main.enemies.by_id[id]
@@ -308,8 +319,19 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 				_apply_snap(args)
 		"hurt":
 			_apply_hurt(args)
+		"act":
+			PartnerFx.weapon(main.fx_layer, main.enemies, main.remotes.get(from_id), args)
+		"skill":
+			var who: Node2D = main.remotes.get(from_id)
+			if who != null and is_instance_valid(who):
+				PartnerFx.skill(main.fx_layer, who, who.hero.color, args)
 		"heal":
-			main.player.heal(args[0])
+			if not main.player.dead:
+				main.player.heal(args[0])
+				Fx.text(main.fx_layer, main.player.global_position - Vector2(0, 34), "+%d" % roundi(args[0]), Color("7dffa0"), 10)
+		"buff":
+			if args[0] == "shield" and not main.player.dead:
+				main.player.give_shield(args[1], args[2])
 		"xp":
 			main.coop_xp(args[0])
 		"cutin":
@@ -362,7 +384,7 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 				pp.hp = 0.0
 			main.coop_check_all_down()
 		"revive":
-			main.coop_revived()
+			main.coop_revived(args[0] if args.size() > 0 else 0.4)
 		"revived":
 			main.partner_downed = false
 		"gameover":

@@ -10,6 +10,7 @@ func fire() -> bool:
 	if enemies.nearest(origin, RANGE) == null:
 		return false
 	var n := amount()
+	aim = player.facing
 	for i in n:
 		var spread := 0.0 if n == 1 else lerpf(-0.35, 0.35, float(i) / (n - 1))
 		var axe := AxeProjectile.new()
@@ -32,6 +33,8 @@ class AxeProjectile extends Sprite2D:
 	var radius := 8.0
 	var knockback := 60.0
 	var enemies: EnemyManager
+	## 협동: 보여 주기만
+	var ghost := false
 	var _life := LIFETIME
 	var _hit := {}
 
@@ -49,6 +52,8 @@ class AxeProjectile extends Sprite2D:
 		velocity = velocity.move_toward(Vector2.ZERO, 80.0 * delta)
 		rotation += 18.0 * delta * signf(velocity.x if velocity.x != 0.0 else 1.0)
 		modulate.a = clampf(_life / 0.2, 0.0, 1.0)
+		if ghost:
+			return
 		for e in enemies.in_radius(global_position, radius):
 			if _hit.has(e):
 				continue

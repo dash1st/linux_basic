@@ -47,6 +47,10 @@ var untargetable := false
 var net_id := 0
 var puppet := false
 var net_target := Vector2.ZERO
+## 협동(방장): 지난 상태 전송 뒤 방장 쪽 공격으로 받은 피해 (손님 화면에 숫자로 보여 준다), 치명타 있었나
+var net_dealt := 0.0
+var net_dealt_crit := false
+var _remote_hit := false
 ## 생긴 뒤 지난 시간 (알 부화용)
 var life_t := 0.0
 var _base_scale := 1.0
@@ -158,11 +162,17 @@ func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: 
 	if proc and element != "":
 		_apply_element(amount)
 	hp -= amount
+	if not _remote_hit:
+		net_dealt += amount
+		net_dealt_crit = net_dealt_crit or crit
 	_flash = 0.08
 	if knock_force > 0.0:
 		knock += knock_dir.normalized() * knock_force / (def.mass * (4.0 if elite else 1.0))
-	Fx.damage_number(get_parent(), body_center(), amount, Color("ffd34d") if crit else Color("fff3c4"), crit)
-	Sfx.play("hit_heavy" if crit else "hit")
+	if _remote_hit:  # 방장 화면: 동료(손님)가 넣은 피해는 하늘색
+		Fx.damage_number(get_parent(), body_center(), amount, CoopSync.PARTNER_CRIT if crit else CoopSync.PARTNER_NUM, crit)
+	else:
+		Fx.damage_number(get_parent(), body_center(), amount, Color("ffd34d") if crit else Color("fff3c4"), crit)
+		Sfx.play("hit_heavy" if crit else "hit")
 	if hp <= 0.0:
 		dead = true
 		died.emit(self)
@@ -174,7 +184,9 @@ func remote_hit(amount: float, knock_dir: Vector2, knock_force: float, crit: boo
 		return
 	if elem != "":
 		_apply_element(amount, elem)
+	_remote_hit = true
 	take_damage(amount, knock_dir, knock_force, crit, false)
+	_remote_hit = false
 
 
 func _apply_element(amount: float, elem: String = "") -> void:

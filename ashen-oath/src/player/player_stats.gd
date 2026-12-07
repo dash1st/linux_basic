@@ -21,6 +21,11 @@ var parry_bonus := 0.0
 var crit_chance := 0.0
 ## 경험치 배율
 var xp_mult := 1.0
+## 협동 "함께 효과": 동료가 가까이 있으면 Main이 매 프레임 정한다 (동료 직업에 따라)
+var bond_guard := 1.0
+var bond_cooldown := 1.0
+var bond_crit := 0.0
+var bond_regen := 0.0
 
 
 ## PassiveDef.stat 이름으로 한 단계 올린다.

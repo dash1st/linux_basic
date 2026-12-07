@@ -85,6 +85,10 @@ var _revive_t := 0.0
 var _send_t := 0.0
 ## 도감에 더할 것 (판 끝·층 이동 때 저장)
 var codex_pending := {}
+## 미니맵 (혼자 할 때도), 협동: 동료 상태 칸·함께 효과 빛줄기
+var minimap: Minimap
+var partner_panel: PartnerPanel
+var bond: BondLink
 var _ambient: CanvasModulate
 
 
@@ -175,12 +179,14 @@ func _ready() -> void:
 	add_child(skills)
 	skills.dungeon = dungeon
 	skills.setup(config, player, enemies, stats, fx_layer, camera, time_fx, screen_fx)
+	skills.used.connect(_on_skill_used)
 
 	hud = Hud.new()
 	hud.name = "Hud"
 	add_child(hud)
 	hud.setup(player, skills)
 	hud.markers.source = _marker_targets
+	skills.main = self
 
 	level_up = LevelUpScreen.new()
 	level_up.name = "LevelUp"
@@ -237,6 +243,11 @@ func _ready() -> void:
 
 	if player.hero.start_weapon != "":
 		loadout.add_weapon(player.hero.start_weapon)
+	minimap = Minimap.new()
+	minimap.name = "Minimap"
+	hud.add_child(minimap)
+	minimap.setup(self)
+	UiKit.place(minimap, Vector2(1, 0), Vector2(-70, 20), Minimap.SIZE)
 	if Net.inst.active:
 		_setup_coop()
 	for i in Meta.level("gift"):
@@ -269,9 +280,13 @@ func _physics_process(delta: float) -> void:
 		if _send_t <= 0.0:
 			_send_t = 1.0 / 20.0  # 초당 20번
 			Net.inst.send_state({"p": player.global_position, "f": player.facing, "m": player.velocity.length() > 5.0,
-				"r": player.is_rolling(), "st": player.stealth, "hp": player.hp, "mhp": player.max_hp()})
+				"r": player.is_rolling(), "st": player.stealth, "hp": player.hp, "mhp": player.max_hp(),
+				"lv": level, "rg": skills.rage / maxf(config.rage_max, 1.0)})
 	if Net.inst.active:
 		_coop_revive_tick(delta)
+		if bond != null:
+			bond.update(stats, player.dead or downed, delta)
+	Enemy.crit_chance = stats.crit_chance + stats.bond_crit
 	if won:
 		return
 	if player.dead and not (Net.inst.active and Net.inst.is_host()):
@@ -282,7 +297,6 @@ func _physics_process(delta: float) -> void:
 		return
 	elapsed += delta
 	floor_t += delta
-	Enemy.crit_chance = stats.crit_chance
 	spawner.elapsed = floor_t + (floor_num - 1) * config.floor_wave_head_start
 	hud.set_time(elapsed)
 	if phase == Phase.WAVES:
@@ -296,6 +310,12 @@ func _physics_process(delta: float) -> void:
 	if player.is_rolling():
 		for e in enemies.in_radius(player.body_center(), 6.0):
 			player.roll_passed[e.get_instance_id()] = true
+
+
+## 협동: 내 스킬 사용을 상대 화면에 보여 주게 알린다
+func _on_skill_used(slot: int, sk: Skill) -> void:
+	if Net.inst.active:
+		Net.inst.send(0, "skill", [sk.def.id, sk.def.display_name, sk.area(), player.facing, sk.def.duration, slot])
 
 
 func is_coop_guest() -> bool:
@@ -340,6 +360,18 @@ func _setup_coop() -> void:
 		spawner.enabled = false
 		enemies.puppet = true
 		pass
+	var partner := partner_node()
+	if partner != null:
+		partner_panel = PartnerPanel.new()
+		partner_panel.name = "PartnerPanel"
+		hud.add_child(partner_panel)
+		partner_panel.setup(self, partner, "P%d" % (ids.find(remotes.keys()[0]) + 1))
+		UiKit.place(partner_panel, Vector2(0, 0), Vector2(6, 44), Vector2(110, 40))
+		bond = BondLink.new()
+		bond.name = "BondLink"
+		bond.me = player
+		bond.partner = partner
+		floor_layer.add_child(bond)
 	Net.inst.state_received.connect(_on_remote_state)
 	Net.inst.peer_left.connect(_on_peer_left)
 	Net.inst.host_left.connect(_on_host_left)
@@ -846,11 +878,64 @@ func _coop_revive_tick(delta: float) -> void:
 		Fx.ring(fx_layer, r.global_position - Vector2(0, 8), 30.0, Color(1.2, 1.8, 2.2), 0.4)
 
 
-func coop_revived() -> void:
+## 협동: 동료 캐릭터 (없으면 null)
+func partner_node() -> Node2D:
+	for rp in remotes.values():
+		if is_instance_valid(rp):
+			return rp
+	return null
+
+
+func bond_text() -> String:
+	if bond == null or not bond.active or partner_node() == null:
+		return ""
+	return BondLink.text_for(partner_node().hero.id)
+
+
+## 성직자: 동료 치료 (radius < 0이면 거리 상관없이). 치료했으면 true
+func heal_partner(amount: float, radius: float = -1.0) -> bool:
+	var p := partner_node()
+	if p == null or p.hp <= 0.0:
+		return false
+	if radius >= 0.0 and p.global_position.distance_to(player.global_position) > radius:
+		return false
+	Net.inst.send(remotes.find_key(p), "heal", [amount])
+	Fx.text(fx_layer, p.global_position - Vector2(0, 34), "+%d" % roundi(amount), Color("7dffa0"), 10)
+	Fx.ring(fx_layer, p.global_position - Vector2(0, 8), 16.0, Color(1.0, 2.2, 1.2), 0.3)
+	return true
+
+
+## 성직자: 동료에게 신성한 방패
+func shield_partner(seconds: float, mult: float, radius: float) -> void:
+	var p := partner_node()
+	if p == null or p.hp <= 0.0 or p.global_position.distance_to(player.global_position) > radius:
+		return
+	Net.inst.send(remotes.find_key(p), "buff", ["shield", seconds, mult])
+	var fx := ShieldFx.new()
+	p.add_child(fx)  # 내 화면에서 보이는 모습 (방어 판정은 동료 쪽에서)
+	get_tree().create_timer(seconds, false).timeout.connect(func(): if is_instance_valid(fx): fx.queue_free())
+
+
+## 성직자 궁극기: 동료가 쓰러져 있으면 그 자리에서 일으키고, 아니면 최대 체력 frac만큼 치료
+func miracle_partner(frac: float) -> void:
+	var p := partner_node()
+	if p == null:
+		return
+	if partner_downed:
+		partner_downed = false
+		_revive_t = 0.0
+		Net.inst.send(remotes.find_key(p), "revive", [frac])
+		Fx.ring(fx_layer, p.global_position - Vector2(0, 8), 40.0, Color(1.2, 2.2, 1.4), 0.5)
+		Fx.text(fx_layer, p.global_position - Vector2(0, 34), "부활!", Color("7dffa0"), 12)
+	else:
+		heal_partner(PartnerPanel.max_hp_of(p) * frac)
+
+
+func coop_revived(frac: float = 0.4) -> void:
 	if not downed:
 		return
 	downed = false
-	player.revive(0.4)
+	player.revive(frac)
 	Net.inst.send(0, "revived", [])
 	screen_fx.cutin("다시 일어났다!", Color("8fe3ff"), 0.7)
 	Sfx.play("levelup")

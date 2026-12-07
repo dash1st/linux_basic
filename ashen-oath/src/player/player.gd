@@ -42,6 +42,10 @@ var parry_lock := 0.0
 var blocking := false
 ## 받는 피해 배율 (도발 함성 등 스킬이 설정)
 var damage_taken_mult := 1.0
+## 신성한 방패 (성직자 E): 남은 시간·받는 피해 배율
+var shield_t := 0.0
+var shield_mult := 1.0
+var _shield_fx: Node2D
 ## 성벽(궁극기) 중이면 적 공격이 닿지 않는다
 var walled := false
 ## 거미줄 둔화 남은 시간
@@ -203,7 +207,7 @@ func hurt(amount: float, from: Vector2 = Vector2.INF, attacker: Node = null) -> 
 	if _iframes > 0.0:
 		return Hit.NONE
 	var result := Hit.TAKEN
-	var amt := amount * damage_taken_mult * (1.0 - stats.armor)
+	var amt := amount * damage_taken_mult * (1.0 - stats.armor) * stats.bond_guard * (shield_mult if shield_t > 0.0 else 1.0)
 	var knock_force := 120.0
 	if blocking and from != Vector2.INF:
 		var to_from := (from - global_position).normalized()
@@ -247,6 +251,15 @@ func revive(frac: float) -> void:
 	hp_changed.emit(hp, max_hp())
 
 
+## 신성한 방패: seconds 동안 받는 피해 × mult (빛나는 방패 고리)
+func give_shield(seconds: float, mult: float) -> void:
+	shield_t = maxf(shield_t, seconds)
+	shield_mult = mult
+	if not is_instance_valid(_shield_fx):
+		_shield_fx = ShieldFx.new()
+		add_child(_shield_fx)
+
+
 func heal(amount: float) -> void:
 	if dead:
 		return
@@ -263,8 +276,12 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed("parry"):
 			try_parry()
 	_tick_timers(delta)
-	if stats.regen > 0.0 and hp < max_hp():
-		heal(stats.regen * delta)
+	if stats.regen + stats.bond_regen > 0.0 and hp < max_hp():
+		heal((stats.regen + stats.bond_regen) * delta)
+	if shield_t > 0.0:
+		shield_t -= delta
+		if shield_t <= 0.0 and is_instance_valid(_shield_fx):
+			_shield_fx.queue_free()
 
 	var dir := read_input()
 	blocking = input_enabled and Input.is_action_pressed("parry") and rolling <= 0.0 and _dash_t <= 0.0

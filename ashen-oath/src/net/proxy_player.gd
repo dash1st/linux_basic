@@ -8,6 +8,10 @@ var target := Vector2.ZERO
 var remote_rolling := false
 var _got := false
 var _label: Label
+## 상태 칸용: 손님 쪽 최대 체력·레벨·분노 비율
+var remote_max_hp := 100.0
+var net_level := 1
+var net_rage := 0.0
 
 
 func setup_proxy(cfg: GameConfig, hero_def: HeroDef, id: int, label: String) -> void:
@@ -33,6 +37,9 @@ func apply(data: Dictionary) -> void:
 	remote_rolling = data.get("r", false)
 	stealth = data.get("st", false)
 	hp = data.get("hp", hp)
+	remote_max_hp = data.get("mhp", remote_max_hp)
+	net_level = data.get("lv", net_level)
+	net_rage = data.get("rg", net_rage)
 	dead = hp <= 0.0
 	if not _got:
 		_got = true

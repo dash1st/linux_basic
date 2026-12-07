@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "heal_light"
+display_name = "치유의 빛"
+short_name = "치유"
+description = "나와 가까운 동료의 체력을 22 회복. 가까운 적은 빛에 밀려난다."
+cooldown = 8.0
+damage = 8.0
+radius = 90.0
+duration = 0.2
+knockback = 140.0
+value = 22.0

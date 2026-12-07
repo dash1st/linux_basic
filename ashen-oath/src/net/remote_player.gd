@@ -12,6 +12,9 @@ var moving := false
 var rolling := false
 var hp := 1.0
 var max_hp := 1.0
+## 상태 칸용: 레벨, 분노 비율(0~1)
+var net_level := 1
+var net_rage := 0.0
 var _label: Label
 var _got := false
 
@@ -60,6 +63,8 @@ func apply(data: Dictionary) -> void:
 	rolling = data.get("r", false)
 	hp = data.get("hp", hp)
 	max_hp = data.get("mhp", max_hp)
+	net_level = data.get("lv", net_level)
+	net_rage = data.get("rg", net_rage)
 	if not _got:
 		_got = true
 		position = target  # 첫 상태는 바로 그 자리로

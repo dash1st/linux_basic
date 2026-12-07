@@ -21,6 +21,8 @@ var time_fx: TimeFx
 var screen_fx: ScreenFx
 ## 벽 판정 (순간이동 등, Main이 넣어줌)
 var dungeon: DungeonFloor
+## 협동 기능(동료 회복 등)을 부를 Main (Main이 넣어줌, 테스트에선 없을 수 있음)
+var main: Node
 
 var skills: Array[Skill] = []
 var rage := 0.0

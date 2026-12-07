@@ -24,7 +24,7 @@ func _on_setup() -> void:
 
 
 func cooldown() -> float:
-	return def.cooldown * kit.stats.cooldown_mult
+	return def.cooldown * kit.stats.cooldown_mult * kit.stats.bond_cooldown
 
 
 ## 남은 대기 비율 (1 = 방금 씀, 0 = 사용 가능)

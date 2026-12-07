@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "miracle"
+display_name = "부활의 기적"
+short_name = "기적"
+description = "나와 동료(거리 상관없이)의 체력을 50% 회복. 쓰러진 동료는 그 자리에서 일어난다. 주변 적 큰 피해 + 기절."
+cooldown = 0.0
+damage = 30.0
+radius = 80.0
+duration = 0.3
+knockback = 220.0
+stun = 2.0
+value = 0.5

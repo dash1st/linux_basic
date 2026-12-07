@@ -99,7 +99,7 @@ func _run() -> void:
 	var title: TitleScreen = (load("res://src/game/title.tscn") as PackedScene).instantiate()
 	root.add_child(title)
 	await process_frame
-	_check(title._cards.size() == 3 and not Meta.hero_unlocked("shadow"), "타이틀 카드 3장, 그림자 사냥꾼 잠김")
+	_check(title._cards.size() == TitleScreen.HERO_ORDER.size() and not Meta.hero_unlocked("shadow"), "타이틀 카드 %d장, 그림자 사냥꾼 잠김" % title._cards.size())
 	title._start(2)
 	_check(not title._started and title._hint.text.begins_with("잿불이 모자라다"), "잿불 없으면 못 엶: " + title._hint.text)
 	Meta.add_embers(320)

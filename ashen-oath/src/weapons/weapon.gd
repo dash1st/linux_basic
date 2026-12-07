@@ -16,6 +16,9 @@ var _timer := 0.3
 var evolved := false
 var evo := [1.0, 1.0, 1.0, 0]
 var evo_name := ""
+## 협동: 이번 발사의 겨냥 방향·맞힌 자리 (상대 화면에 같은 연출을 그리게 보낸다)
+var aim := Vector2.ZERO
+var act_pts: Array = []
 
 
 func setup(d: WeaponDef, p: Player, e: EnemyManager, s: PlayerStats, w: Node2D) -> void:
@@ -31,7 +34,7 @@ func damage() -> float:
 
 
 func cooldown() -> float:
-	return def.stat("cooldown", level) * stats.cooldown_mult * evo[1]
+	return def.stat("cooldown", level) * stats.cooldown_mult * evo[1] * stats.bond_cooldown
 
 
 func area() -> float:
@@ -70,6 +73,9 @@ func _physics_process(delta: float) -> void:
 	if _timer <= 0.0:
 		if fire():
 			_timer = cooldown()
+			if Net.inst != null and Net.inst.active:
+				Net.inst.send(0, "act", [def.id, aim, area(), amount(), act_pts, cooldown(), level], false)
+				act_pts = []
 		else:
 			_timer = 0.1  # 쏠 대상이 없으면 잠깐 뒤 다시
 
