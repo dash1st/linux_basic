@@ -1,9 +1,9 @@
-﻿# 모든 테스트를 차례로 실행하고 결과를 한 줄씩 보여준다. 실패가 있으면 종료 코드 1.
+# 모든 테스트를 차례로 실행하고 결과를 한 줄씩 보여준다. 실패가 있으면 종료 코드 1.
 # 실행: ashen-oath 폴더에서  powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1
 # Godot 경로는 GODOT 환경 변수 또는 PATH의 godot.
 $godot = if ($env:GODOT) { $env:GODOT } else { "godot" }
 $tests = @("smoke_test", "combat_test", "action_test", "content_test", "hero_test", "boss_test",
-           "floor_boss_test", "meta_test", "shadow_test", "mini_test", "polish_test", "evo_test", "new_boss_test", "tree_test", "feel_test")
+           "floor_boss_test", "meta_test", "shadow_test", "mini_test", "polish_test", "evo_test", "new_boss_test", "tree_test", "feel_test", "combo_test")
 $failed = 0
 # 스크립트 오류(SCRIPT ERROR)도 실패로 센다: 검사는 통과해도 매 프레임 오류가 쌓이면 웹에서 게임이 멈춘 듯 느려진다 (2026-12-06)
 function Test-One($name, $extra) {
@@ -24,7 +24,7 @@ if (-not (Test-One "mobile_test" @("--", "--touch"))) { $failed++ }
 # 2인 협동: 테스트마다 중계 서버(포트 따로) + 손님 둘(a = 방장, b = 손님)을 함께 돌린다
 $pairs = @()
 $port = 8081
-foreach ($ct in @("coop_test", "coop2_test", "coop3_test", "coop4_test")) {
+foreach ($ct in @("coop_test", "coop2_test", "coop3_test", "coop4_test", "coop5_test")) {
     $relay = Start-Process -FilePath $godot -ArgumentList "--headless", "--path", ".", "-s", "res://tools/net/relay.gd", "--", "$port" -PassThru -WindowStyle Hidden
     Start-Sleep -Seconds 3
     $a = Start-Job -ScriptBlock { param($g, $d, $t, $p) Set-Location $d; & $g --headless --path . -s "res://tools/scripts/$t.gd" -- a $p 2>&1 | Out-String } -ArgumentList $godot, (Get-Location).Path, $ct, $port

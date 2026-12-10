@@ -305,6 +305,25 @@ def heartbeat():
     return lowpass(mix(beat(0.0, 1.0), beat(0.22, 0.7)), 300)
 
 
+def combo():
+    """협동 콤보: 두 음이 위로 겹쳐 올라가는 화음 + 폭발 잡음"""
+    t = n(0.7)
+    a = tone(lambda i: 392.0 * (1 + 0.5 * min(1.0, i / n(0.12))), t)
+    b = tone(lambda i: 587.3 * (1 + 0.5 * min(1.0, i / n(0.12))), t, square)
+    boom = lowpass([noise() * env(i, t, 0.0, 5) for i in range(t)], 900)
+    return mix([x * env(i, t, 0.004, 2.0) for i, x in enumerate(a)],
+               [0.35 * x * env(i, t, 0.004, 2.5) for i, x in enumerate(b)], scale(boom, 1.2))
+
+
+def ping():
+    """핑: 맑은 두 번 울림"""
+    out = []
+    for f in (1318.5, 1760.0):
+        t = n(0.12)
+        out += [math.sin(2 * math.pi * f * i / RATE) * env(i, t, 0.002, 1.5) for i in range(t)]
+    return out
+
+
 SOUNDS = {
     "hit": (hit, 0.7), "hit_heavy": (hit_heavy, 0.9), "swing": (swing, 0.6), "roll": (roll, 0.6),
     "fireball": (fireball, 0.6), "explode": (explode, 0.8), "gem": (gem, 0.5), "levelup": (levelup, 0.8),
@@ -315,6 +334,7 @@ SOUNDS = {
     "stairs": (stairs, 0.75),
     "parry_ring": (parry_ring, 0.7), "parry_thump": (parry_thump, 0.95),
     "amb_low": (amb_low, 0.8), "amb_mid": (amb_mid, 0.8), "amb_dark": (amb_dark, 0.8), "heartbeat": (heartbeat, 0.95),
+    "combo": (combo, 0.9), "ping": (ping, 0.7),
 }
 LOOPS = {"amb_low", "amb_mid", "amb_dark"}
 

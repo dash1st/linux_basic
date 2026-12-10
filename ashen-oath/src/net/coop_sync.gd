@@ -26,6 +26,8 @@ const PARTNER_CRIT := Color("6fd0ff")
 
 static var _proj_next := 1
 
+## 손님: 방장이 보낸 균형의 심판자 정보 (Arbiter.info() 모양, 없으면 빈 배열)
+var arb_info: Array = []
 var main: Main
 var host := false
 ## 상대가 카드를 고르는 중
@@ -105,6 +107,8 @@ func _send_snap() -> void:
 	var bb: Boss = main.boss if is_instance_valid(main.boss) and not main.boss.dead else (main.miniboss if is_instance_valid(main.miniboss) and not main.miniboss.dead else null)
 	if bb != null:
 		boss = [bb.net_id, bb.boss_name, bb.hp_ratio(), bb.phase]
+		if bb is Arbiter:
+			boss.append_array((bb as Arbiter).info())
 	Net.inst.send(0, "snap", [e, pr, boss, main.floor_t, main.floor_num, int(main.phase)], false)
 
 
@@ -285,6 +289,18 @@ func _apply_snap(args: Array) -> void:
 			_projs.erase(pid)
 	# 보스 막대·층 시간
 	var boss: Array = args[2]
+	# 균형의 심판자: 모습·봉인·남은 시간·심판 예고 (손님 HUD와 머리 위 막대)
+	arb_info = boss.slice(4) if boss.size() >= 8 else []
+	if not arb_info.is_empty():
+		var pup: Enemy = main.enemies.by_id.get(int(boss[0]))
+		if pup != null and is_instance_valid(pup):
+			var bar := pup.get_node_or_null("SealBar") as Arbiter.SealBar
+			if bar == null:
+				bar = Arbiter.SealBar.new()
+				bar.name = "SealBar"
+				bar.position = Vector2(0, -pup.radius * 2.0 - 22.0)
+				pup.add_child(bar)
+			bar.data = arb_info
 	if boss.is_empty():
 		main.hud.show_boss_remote("", -1.0, 1)
 	else:
@@ -360,6 +376,13 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 			var ev: Enemy = main.enemies.by_id.get(int(args[0]))
 			if ev != null and is_instance_valid(ev):
 				ev.expose(args[1])
+		"ping":
+			if main.ping != null:
+				main.ping.receive(args[0], args[1])
+		"combo":
+			CoopCombo.show(args[0], args[1], args[2])
+			if args[0] == 2:  # 일식: 손님도 잿불
+				main.combo_embers += int(args[2])
 		"shock":
 			# 손님이 패링: 방장 적에 충격파
 			ParryFeedback.shockwave(main, args[0], args[1])

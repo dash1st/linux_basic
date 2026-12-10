@@ -31,7 +31,7 @@ func _physics_process(delta: float) -> void:
 			_touch[e] = HIT_GAP
 			e.slow_t = maxf(e.slow_t, 1.0)
 			e.take_damage(damage(), e.body_center() - global_position, knockback())
-			if has("freeze") and randf() < 0.25:
+			if has("freeze") and randf() < 0.25 and not e is Boss:  # 자동 무기 기절은 보스 제외 (계속 묶이면 패턴이 안 나옴)
 				e.stun(0.8)
 	queue_redraw()
 

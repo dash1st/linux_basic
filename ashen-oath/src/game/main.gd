@@ -71,6 +71,11 @@ var endless := false
 var rerolls := 0
 var revives := 0
 var embers_gained := 0
+## 협동 콤보 "일식"으로 얻은 잿불 (판 끝에 더함)
+var combo_embers := 0
+## 협동: 퀵 핑, 심판자 정보 칸 (혼자면 null)
+var ping: Ping
+var arbiter_hud: ArbiterHud
 var _bonus_title := "보물 상자!"
 ## 반지 (미니보스 → 반지 상자 → 3개 중 하나)
 var rings: Rings
@@ -250,6 +255,7 @@ func _ready() -> void:
 	Enemy.local_hero = player.hero.id
 	Enemy.remote_hero = ""
 	Arbiter.guest_immune = ""
+	CoopCombo.main = null
 	enemies.hp_mult = config.enemy_hp_base
 	enemies.dmg_mult = config.enemy_dmg_base
 	if player.hero.start_weapon != "":
@@ -391,6 +397,10 @@ func _setup_coop() -> void:
 	Net.inst.host_left.connect(_on_host_left)
 	Net.inst.status_changed.connect(_on_net_status)
 	screen_fx.cutin("함께하기", Color("8fe3ff"), 0.6)
+	CoopCombo.main = self
+	CoopCombo.count = 0
+	ping = Ping.attach(self)
+	arbiter_hud = ArbiterHud.attach(self)
 
 
 func _on_remote_state(id: int, data: Dictionary) -> void:
@@ -433,6 +443,8 @@ func _marker_targets() -> Array:
 	for rp in remotes.values():
 		if is_instance_valid(rp):
 			out.append([rp.global_position - Vector2(0, 8), rp.hero.color])
+	if ping != null:
+		out.append_array(ping.marker_items())
 	if is_instance_valid(boss) and not boss.dead and not boss.untargetable:
 		out.append([boss.body_center(), Color("e05aff")])
 		if boss is Lich:
@@ -653,7 +665,7 @@ func _finish(victory: bool) -> Dictionary:
 	r["endless"] = endless
 	r["new_record"] = GameState.submit(player.hero.id, r, not endless)
 	# 잿불: 이 판 전체 보상에서 이미 받은 만큼 뺀다 (정복 때 한 번 받음)
-	var total := int(Meta.reward(r) * rings.ember_mult())
+	var total := int(Meta.reward(r) * rings.ember_mult()) + combo_embers
 	var now := maxi(0, total - embers_gained)
 	embers_gained = total
 	Meta.add_embers(now)

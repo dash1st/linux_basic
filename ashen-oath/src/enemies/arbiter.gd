@@ -58,10 +58,19 @@ func aspect_race() -> String:
 
 ## 이 모습에 안 통하는 계열 (그 종족에 약한 계열)
 func immune_type() -> String:
+	return immune_for(aspect_race())
+
+
+static func immune_for(race: String) -> String:
 	for ty in Affinity.TYPES:
-		if Affinity.TYPES[ty][1] == aspect_race():
+		if Affinity.TYPES[ty][1] == race:
 			return ty
 	return ""
+
+
+## 화면 표시·협동 전송용: [모습 번호, 봉인 비율, 모습 남은 비율, 심판 예고 남은 초]
+func info() -> Array:
+	return [aspect, clampf(seal / maxf(seal_max, 1.0), 0.0, 1.0), clampf(aspect_t / ASPECT_TIME, 0.0, 1.0), maxf(judge_t, 0.0)]
 
 
 func strong_type() -> String:
@@ -225,9 +234,10 @@ func _judge() -> void:
 			(t as Player).judge()
 
 
-## 머리 위 봉인 막대 + 모습 이름
+## 머리 위 봉인 막대 + 모습 남은 시간. 방장은 arb에서, 손님(꼭두각시 위)은 data(Arbiter.info() 모양)에서 읽는다
 class SealBar extends Node2D:
 	var arb: Arbiter
+	var data: Array = []
 
 	func _ready() -> void:
 		z_index = 40
@@ -236,13 +246,16 @@ class SealBar extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
-		if arb == null or arb.dead:
+		var d: Array = data
+		if arb != null:
+			if arb.dead:
+				return
+			d = arb.info()
+		if d.size() < 4:
 			return
 		var w := 40.0
-		var col: Color = Affinity.RACE_COLORS[arb.aspect_race()]
+		var col: Color = Affinity.RACE_COLORS[Arbiter.ASPECTS[int(d[0])]]
 		draw_rect(Rect2(-w / 2 - 1, -1, w + 2, 5), Color(0, 0, 0, 0.8))
-		var k := clampf(arb.seal / maxf(arb.seal_max, 1.0), 0.0, 1.0)
-		draw_rect(Rect2(-w / 2, 0, w * k, 3), Color("ffe98a") if arb.judge_t <= 0.0 else Color("ff5a5a"))
+		draw_rect(Rect2(-w / 2, 0, w * float(d[1]), 3), Color("ffe98a") if float(d[3]) <= 0.0 else Color("ff5a5a"))
 		# 남은 시간 (아래 가는 줄)
-		var tk := clampf(arb.aspect_t / Arbiter.ASPECT_TIME, 0.0, 1.0)
-		draw_rect(Rect2(-w / 2, 4, w * tk, 1), col)
+		draw_rect(Rect2(-w / 2, 4, w * float(d[2]), 1), col)

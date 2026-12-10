@@ -13,9 +13,9 @@ const KEYS := {
 	"skill_2": [KEY_E],
 	"ultimate": [KEY_R],
 	"interact": [KEY_F],
-	"item_1": [KEY_1],
-	"item_2": [KEY_2],
-	"item_3": [KEY_3],
+	"ping_1": [KEY_1],  # 협동 퀵 핑: 위험! / 여기로! / 궁극기 준비! (예전 item_1~3 자리 — 쓰는 곳이 없었다)
+	"ping_2": [KEY_2],
+	"ping_3": [KEY_3],
 	"item_4": [KEY_4],
 	"pause": [KEY_ESCAPE],
 	"mute": [KEY_N],

@@ -61,6 +61,11 @@ func _draw() -> void:
 		if is_instance_valid(e) and e is Boss and not e.dead and not e.untargetable:
 			var mini := (e as Boss).is_mini
 			draw_circle(_to_map(e.global_position, r), 2.0 if mini else 3.0, Color("ff9a5a") if mini else Color("e05aff"))
+	# 동료가 찍은 핑
+	if main.ping != null:
+		for item: Array in main.ping.marker_items():
+			if fmod(_blink, 0.4) < 0.25:
+				draw_rect(Rect2(_to_map(item[0], r) - Vector2(1.5, 1.5), Vector2(3, 3)), item[1])
 	# 동료
 	for rp in main.remotes.values():
 		if is_instance_valid(rp):

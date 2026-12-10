@@ -161,6 +161,14 @@ func _run() -> void:
 	t2.hp = 1e6
 	var stunned := await _until(func(): return t2.stun_t > 0.0, 240)
 	_check(stunned, "기절 갈래: 방패 밀치기에 기절")
+	# 자동 무기 기절은 보스 제외 (계속 묶여 패턴이 안 나오던 문제)
+	var gq := StoneGolem.new()
+	main.enemies.spawn(load("res://assets/data/enemies/stone_golem.tres"), p.global_position + Vector2(20, 0), gq)
+	gq.setup_boss(main.enemies, p, main.fx_layer, main.floor_layer, main.dungeon)
+	gq.hp = 1e6
+	var gq_hit := await _until(func(): return gq.hp < 1e6, 240)
+	_check(gq_hit and gq.stun_t <= 0.0, "기절 갈래도 보스는 기절 안 시킴 (골렘 기믹 보호)")
+	main.enemies.remove(gq)
 	_clear_weapons()
 	var hm := main.loadout.add_weapon("war_hammer")
 	hm.level = 3

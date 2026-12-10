@@ -56,6 +56,10 @@ var net_dealt := 0.0
 var vuln_t := 0.0
 var net_dealt_crit := false
 var _remote_hit := false
+var _remote_elem := ""
+## 협동 콤보 표식: 표식 → 끝나는 시각(ms), 다음 콤보 가능 시각 (CoopCombo)
+var marks := {}
+var combo_ready := 0
 ## 생긴 뒤 지난 시간 (알 부화용)
 var life_t := 0.0
 var _base_scale := 1.0
@@ -198,6 +202,9 @@ func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: 
 	if hp <= 0.0:
 		dead = true
 		died.emit(self)
+	# 협동 콤보: 피해를 다 넣은 뒤에 (콤보 폭발이 이 적을 다시 때려도 두 번 죽지 않게)
+	if CoopCombo.main != null and (proc or _remote_hit):
+		CoopCombo.on_hit(self, src, _remote_elem if _remote_hit else element)
 
 
 ## 상성 종족 (Affinity.RACE, 모습을 바꾸는 보스는 덮어씀)
@@ -217,8 +224,10 @@ func remote_hit(amount: float, knock_dir: Vector2, knock_force: float, crit: boo
 	if elem != "":
 		_apply_element(amount, elem)
 	_remote_hit = true
+	_remote_elem = elem
 	take_damage(amount, knock_dir, knock_force, crit, false)
 	_remote_hit = false
+	_remote_elem = ""
 
 
 func _apply_element(amount: float, elem: String = "") -> void:
