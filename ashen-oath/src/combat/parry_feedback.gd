@@ -19,6 +19,12 @@ static func play(main: Main, attacker: Node) -> void:
 	Sfx.play("parry")
 	Sfx.play("parry_ring")
 	Sfx.play("parry_thump")
+	# 0.18: 상성 완충 (불리한 적에게도 잠깐 x1.0), 갈래 특수 (패링 때 즉시 발동)
+	var weak_known := Affinity.enabled and not Affinity.breaking()
+	Affinity.on_parry(cfg.affinity_break_time)
+	if weak_known:
+		Fx.text(main.fx_layer, c - Vector2(0, 32), "상성 돌파 %d초" % int(cfg.affinity_break_time), Color("ffc46b"), 9)
+	main.loadout.on_trigger("parry")
 	if Net.inst.active and not Net.inst.is_host():
 		Net.inst.send(Net.inst.host_id, "shock", [main.player.global_position, cfg.parry_shock_radius])
 	else:

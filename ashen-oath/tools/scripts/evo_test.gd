@@ -146,6 +146,8 @@ func _run() -> void:
 	_check(GameState.record("knight")["runs"] == 1 and GameState.record("knight")["wins"] == 1, "정복 기록 1회")
 	main.game_over.continue_requested.emit()
 	var down := await _until_real(func(): return main.floor_num == last + 1 and main.player.input_enabled, 4.0)
+	_check(main.level_up.visible and main.level_up._choices[0].kind == "oath", "%d층도 잿빛 서약" % (last + 1))
+	main.level_up._pick(2)  # 거절
 	_check(down and main.endless and not paused and not main.game_over.visible, "%d층으로 (무한 모드)" % (last + 1))
 	_check(is_equal_approx(main.enemies.hp_mult, 1.0 + main.config.floor_hp_scale * last), "%d층 적 체력 x%.1f" % [last + 1, main.enemies.hp_mult])
 	main.player.hurt(1e9)

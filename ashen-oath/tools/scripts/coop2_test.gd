@@ -127,7 +127,7 @@ func _host() -> void:
 	# 5) 손님 패링 → 이 오크 기절
 	o.stun_t = 0.0
 	o.attack_cd = 0.3
-	var stunned := await _until(func(): return not is_instance_valid(o) or o.stun_t > 1.0, 6.0)
+	var stunned := await _until(func(): return not is_instance_valid(o) or o.stun_t > 1.0, 25.0)  # 손님은 패링을 여러 번 시도할 수 있다
 	_check(stunned, "손님 패링 → 방장 적 기절")
 	await _sync(6)
 	if is_instance_valid(o):
@@ -163,6 +163,12 @@ func _host() -> void:
 	q.player = _proxy()
 	q.force("slam")
 	var landed := await _until(func(): return q.state == SpiderQueen.S.LANDED, 6.0)
+	if not landed:
+		var lt0: float = q.life_t
+		var st0: float = q._state_t
+		await _wait(0.5)
+		print("[a] 여왕 디버그2: life_t %.2f→%.2f state_t %.2f→%.2f in_list=%s mgr_proc=%s inside=%s mark=%s" % [lt0, q.life_t, st0, q._state_t, main.enemies.enemies.has(q), main.enemies.is_physics_processing(), q.is_inside_tree(), q._mark])
+		print("[a] 여왕 디버그: state=%s stun=%.2f dead=%s forced=%s next=%.2f p=%s pdead=%s paused=%s ts=%.2f hp=%.0f" % [q.state, q.stun_t, q.dead, q._forced, q._next, q.player, q.player.dead if q.player else null, paused, Engine.time_scale, q.hp])
 	_check(landed, "여왕이 손님 쪽으로 내리찍음")
 	await _sync(9)
 

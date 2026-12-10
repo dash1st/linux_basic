@@ -87,12 +87,12 @@ static func trigger(idx: int, pos: Vector2, target: Enemy = null) -> void:
 			2:  # 일식: 받는 피해 증가
 				e.vuln_t = maxf(e.vuln_t, 5.0)
 			4:  # 심판의 망치: 기절
-				if not e is Boss:
+				if not e.is_boss_unit():
 					e.stun(1.2)
 			5:  # 저주의 폭발: 둔화
 				e.slow_t = maxf(e.slow_t, 2.5)
 			6:  # 그림자 강타: 대상 기절
-				if e == target and not e is Boss:
+				if e == target and not e.is_boss_unit():
 					e.stun(0.8)
 		e.take_damage(d, e.global_position - pos, 60.0, idx == 6, false)
 	if idx == 3:  # 정화의 불꽃: 둘 다 회복

@@ -35,6 +35,17 @@ const RACE := {
 
 ## 꺼 두면 상성 배율 없음 (예전 수치로 기능만 보는 테스트용)
 static var enabled := true
+## 0.18 상성 완충: 패링 성공 뒤 이 시각(ms)까지 내 공격의 상성 불리(x0.6)를 무시 (최소 x1.0)
+static var break_until := 0
+
+
+## 패링 성공 (ParryFeedback): 상성 돌파 시작
+static func on_parry(seconds: float) -> void:
+	break_until = Time.get_ticks_msec() + int(seconds * 1000.0)
+
+
+static func breaking() -> bool:
+	return Time.get_ticks_msec() < break_until
 
 
 ## 테스트: 0.16 이전 난이도(적 기본 배율 1, 층 배율 0.5/0.2) + 상성 끔
@@ -73,7 +84,7 @@ static func mult_race(hero_id: String, r: String) -> float:
 	if r == t[0]:
 		return STRONG
 	if r == t[1]:
-		return WEAK
+		return 1.0 if Time.get_ticks_msec() < break_until else WEAK
 	return 1.0
 
 

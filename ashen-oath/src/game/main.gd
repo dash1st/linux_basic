@@ -73,6 +73,8 @@ var revives := 0
 var embers_gained := 0
 ## 협동 콤보 "일식"으로 얻은 잿불 (판 끝에 더함)
 var combo_embers := 0
+## 0.18 잿빛 서약 (src/world/oath_event.gd)
+var oath: OathEvent
 ## 협동: 퀵 핑, 심판자 정보 칸 (혼자면 null)
 var ping: Ping
 var arbiter_hud: ArbiterHud
@@ -237,6 +239,8 @@ func _ready() -> void:
 	gems.collected.connect(func(x: float): add_xp(x * stats.xp_mult))
 	player.hurt_taken.connect(_on_player_hurt)
 	skills.used.connect(func(slot: int, sk: Skill): rings.on_skill_used(slot, sk))
+	skills.used.connect(func(_s: int, _k: Skill): loadout.on_trigger("skill"))  # 0.18 갈래 특수
+	oath = OathEvent.new(self)
 	player.parried.connect(_on_parried)
 	player.dodged.connect(_on_dodged)
 	player.roll_ended.connect(_on_roll_ended)
@@ -606,10 +610,13 @@ func next_floor() -> void:
 	await screen_fx.fade_in(0.4)
 	player.input_enabled = true
 	screen_fx.cutin("%d층" % floor_num, UiKit.GOLD, 0.8)
+	oath.offer(floor_num)
 
 
 func _build_floor(n: int) -> void:
 	Codex.flush(codex_pending)
+	if oath != null:
+		oath.clear(n > floor_num)
 	floor_num = n
 	floor_t = 0.0
 	_mini_spawned = false
@@ -666,7 +673,7 @@ func _finish(victory: bool) -> Dictionary:
 	r["endless"] = endless
 	r["new_record"] = GameState.submit(player.hero.id, r, not endless)
 	# 잿불: 이 판 전체 보상에서 이미 받은 만큼 뺀다 (정복 때 한 번 받음)
-	var total := int(Meta.reward(r) * rings.ember_mult()) + combo_embers
+	var total := int(Meta.reward(r) * rings.ember_mult()) + combo_embers + oath.embers
 	var now := maxi(0, total - embers_gained)
 	embers_gained = total
 	Meta.add_embers(now)
@@ -836,6 +843,14 @@ func grant_bonus_card(title_text: String = "") -> void:
 
 
 func _on_choice(choice: Dictionary) -> void:
+	if choice.kind == "oath":
+		oath.apply(choice.id)
+	if choice.kind == "oath" and _pending_levels + _bonus_cards + _ring_pending == 0:
+		_resume_after_cards()
+		return
+	if choice.kind == "oath":
+		_open_level_up.call_deferred()
+		return
 	if choice.kind == "ring":
 		rings.add(choice.id)
 		_ring_pending = maxi(0, _ring_pending - 1)
@@ -1003,6 +1018,7 @@ func coop_goto_floor(n: int) -> void:
 	await screen_fx.fade_in(0.4)
 	player.input_enabled = true
 	screen_fx.cutin("%d층" % floor_num, UiKit.GOLD, 0.8)
+	oath.offer(floor_num)
 
 
 ## 손님: 방장이 정복 뒤 "더 깊이"를 눌렀다

@@ -9,7 +9,7 @@ func _activate() -> void:
 	var amount := p.max_hp() * def.value
 	p.heal(amount)
 	for e in kit.enemies.in_radius(c, area()):
-		e.stun(def.stun if not e is Boss else def.stun * 0.3)
+		e.stun(def.stun if not e.is_boss_unit() else def.stun * 0.3)
 		e.take_damage(dmg(), e.body_center() - c, def.knockback, crit)
 	for b in kit.world.get_children():
 		if b is EnemyProjectile and not b.friendly and b.global_position.distance_to(c) < area() * 1.5:

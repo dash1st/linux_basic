@@ -56,6 +56,8 @@ var net_dealt := 0.0
 var vuln_t := 0.0
 var net_dealt_crit := false
 var _remote_hit := false
+## 손님 화면: 방장 쪽 보스·미니보스의 꼭두각시 (꼭두각시는 Boss 클래스가 아니라서 따로 표시)
+var boss_puppet := false
 var _remote_elem := ""
 ## 협동 콤보 표식: 표식 → 끝나는 시각(ms), 다음 콤보 가능 시각 (CoopCombo)
 var marks := {}
@@ -259,6 +261,11 @@ func expose(seconds: float) -> void:
 		Net.inst.send(Net.inst.host_id, "vuln", [net_id, seconds])
 		return
 	vuln_t = maxf(vuln_t, seconds)
+
+
+## 보스·미니보스인가 (손님 화면 꼭두각시 포함) — 자동 무기 기절 제외 등
+func is_boss_unit() -> bool:
+	return self is Boss or boss_puppet
 
 
 ## 기절: 예고 중이던 공격도 취소된다

@@ -15,7 +15,7 @@ func fire() -> bool:
 	var half := PI if is_max() or has("full") else HALF_ANGLE
 	for e in enemies.in_arc(origin, dir, r, half):
 		e.take_damage(damage(), e.body_center() - origin, knockback())
-		if has("stun") and not e is Boss:  # 자동 무기 기절은 보스 제외
+		if has("stun") and not e.is_boss_unit():  # 자동 무기 기절은 보스 제외
 			e.stun(0.6)
 	var fx := SwooshFx.new()
 	fx.position = origin

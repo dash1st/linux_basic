@@ -290,6 +290,10 @@ func _apply_snap(args: Array) -> void:
 	# 보스 막대·층 시간
 	var boss: Array = args[2]
 	# 균형의 심판자: 모습·봉인·남은 시간·심판 예고 (손님 HUD와 머리 위 막대)
+	if not boss.is_empty():
+		var bp: Enemy = main.enemies.by_id.get(int(boss[0]))
+		if bp != null and is_instance_valid(bp):
+			bp.boss_puppet = true
 	arb_info = boss.slice(4) if boss.size() >= 8 else []
 	if not arb_info.is_empty():
 		var pup: Enemy = main.enemies.by_id.get(int(boss[0]))

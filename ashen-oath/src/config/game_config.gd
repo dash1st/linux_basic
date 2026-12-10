@@ -42,6 +42,8 @@ extends Resource
 ## 터치 화면(휴대폰)에서 패링 판정 시간 보정
 @export var touch_parry_bonus: float = 0.05
 ## 선입력: 구르기·패링을 못 쓰는 순간 누르면 이 시간(초) 안에 가능해지는 즉시 실행
+## 0.18 패링 뒤 상성 불리 무시 시간 (초)
+@export var affinity_break_time: float = 3.0
 @export var input_buffer: float = 0.12
 
 @export_group("Rage")

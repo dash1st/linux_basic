@@ -102,6 +102,19 @@ func _physics_process(delta: float) -> void:
 			_timer = 0.1  # 쏠 대상이 없으면 잠깐 뒤 다시
 
 
+## 0.18 갈래 특수: 패링 성공(parry_fire)·스킬 사용(skill_fire) 때 바로 한 번 더 발동
+func on_trigger(kind: String) -> void:
+	if not has(kind + "_fire") or player == null or player.dead:
+		return
+	trigger_fire()
+
+
+func trigger_fire() -> void:
+	if fire() and Net.inst != null and Net.inst.active:
+		Net.inst.send(0, "act", [def.id, aim, area(), amount(), act_pts, cooldown(), level, special], false)
+		act_pts = []
+
+
 ## 발동했으면 true
 func fire() -> bool:
 	return false

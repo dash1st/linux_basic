@@ -43,6 +43,12 @@ func add_weapon(id: String) -> Weapon:
 
 
 ## 가능한 선택지 중 무작위 n개 (겹치지 않게)
+## 0.18: 패링·스킬 때 갈래 특수 ("parry" / "skill")
+func on_trigger(kind: String) -> void:
+	for w: Weapon in weapons.values():
+		w.on_trigger(kind)
+
+
 func roll_choices(n: int = 3) -> Array[Dictionary]:
 	var pool: Array[Dictionary] = []
 	# 내 직업 무기만 (직업마다 무기가 다르다)

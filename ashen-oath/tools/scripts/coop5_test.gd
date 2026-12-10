@@ -107,6 +107,19 @@ func _host() -> void:
 	await _sync(5)
 	_check(await _until(func(): return main.arbiter_hud.visible and main.arbiter_hud.shown.size() == 4, 2.0) and not main.arbiter_hud.my_blocked(), "방장 심판자 칸 (방패기사는 악마 모습에 막히지 않음)")
 	await _sync(6)
+	# 7) 잿빛 서약: 각자 고름, 상대가 고르는 동안 같이 멈춤
+	main.enemies.remove(arb)
+	main.boss = null
+	main.oath.offer(2)
+	_check(main.level_up.visible and paused, "방장 서약 화면")
+	main.level_up._choices[0] = {kind = "oath", id = "blood", title = "피의 서약", desc = "", icon = "skull"}
+	main.level_up._pick(0)
+	await _wait(0.3)
+	_check(paused and main.coop._hold.visible and main.oath.active == "blood", "방장은 골랐지만 손님이 고르는 동안 멈춤")
+	await _sync(7)
+	_check(await _until(func(): return not paused, 3.0), "손님도 고르면 재개")
+	_check(is_equal_approx(main.stats.taken_mult, 1.3), "방장에게만 피의 서약")
+	await _sync(8)
 
 
 func _guest() -> void:
@@ -130,3 +143,11 @@ func _guest() -> void:
 			has_bar = true
 	_check(has_bar, "손님 화면 심판자 머리 위 봉인 막대")
 	await _sync(6)
+	main.oath.offer(2)
+	_check(main.level_up.visible and main.level_up._choices[0].kind == "oath", "손님 서약 화면")
+	await _wait(1.0)
+	main.level_up._pick(2)  # 거절
+	await _sync(7)
+	_check(await _until(func(): return not paused, 3.0), "손님 재개")
+	_check(main.oath.active == "" and is_equal_approx(main.stats.taken_mult, 1.0), "손님은 거절 → 방장 서약 영향 없음")
+	await _sync(8)
