@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "holy_water"
+display_name = "성수"
+description = "적 무리에 성수를 뿌려 3초 웅덩이. 안의 적은 피해, 안에 선 나는 회복."
+icon = "flask_big_blue"
+max_level = 5
+damage = 5.0
+cooldown = 2.6
+area = 26.0
+knockback = 0.0
+level_stats = [{"damage": 2.0}, {"area": 6.0}, {"cooldown": -0.4, "damage": 2.0}, {"damage": 4.0, "area": 6.0}]
+level_text = PackedStringArray("피해 +2", "웅덩이 범위 +6", "쿨타임 -0.4초, 피해 +2", "최대: 피해 +4, 범위 +6")

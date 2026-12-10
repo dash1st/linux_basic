@@ -12,9 +12,11 @@ func fire() -> bool:
 		return false
 	var dir := player.facing
 	aim = dir
-	var half := PI if is_max() else HALF_ANGLE
+	var half := PI if is_max() or has("full") else HALF_ANGLE
 	for e in enemies.in_arc(origin, dir, r, half):
 		e.take_damage(damage(), e.body_center() - origin, knockback())
+		if has("stun"):
+			e.stun(0.6)
 	var fx := SwooshFx.new()
 	fx.position = origin
 	fx.radius = r

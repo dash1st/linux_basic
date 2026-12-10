@@ -45,11 +45,20 @@ func add_weapon(id: String) -> Weapon:
 ## 가능한 선택지 중 무작위 n개 (겹치지 않게)
 func roll_choices(n: int = 3) -> Array[Dictionary]:
 	var pool: Array[Dictionary] = []
-	for id: String in Registry.WEAPONS:
+	# 내 직업 무기만 (직업마다 무기가 다르다)
+	for id: String in WeaponTree.pool(player.hero.id if player != null and player.hero != null else ""):
 		var def: WeaponDef = Registry.WEAPONS[id]
 		if weapons.has(id):
 			var w: Weapon = weapons[id]
-			if not w.is_max():
+			if w.level + 1 == WeaponTree.BRANCH_LEVEL and w.branch < 0 and WeaponTree.LIST.has(id):
+				# 테크 트리 갈림길: 두 갈래 카드를 함께 보여 준다
+				var pair: Array[Dictionary] = []
+				for bi in 2:
+					var b: Array = WeaponTree.LIST[id][bi]
+					pair.append({kind = "weapon_branch", id = id, branch = bi, title = "%s: %s" % [def.display_name, b[0]],
+						desc = "갈래 %s — %s" % ["AB"[bi], b[1]], icon = def.icon, level = w.level + 1})
+				pool.append({kind = "pair", cards = pair})
+			elif not w.is_max():
 				var desc := def.level_desc(w.level + 1)
 				# 최대 레벨이 되는 카드엔 진화 짝 패시브를 알려준다
 				if w.level + 1 >= def.max_level and Evolutions.LIST.has(id):
@@ -72,7 +81,15 @@ func roll_choices(n: int = 3) -> Array[Dictionary]:
 		var tmp := pool[i]
 		pool[i] = pool[j]
 		pool[j] = tmp
-	var out: Array[Dictionary] = pool.slice(0, n)
+	var out: Array[Dictionary] = []
+	for c in pool:
+		if out.size() >= n:
+			break
+		if c.kind == "pair":
+			if out.size() <= n - 2:
+				out.append_array(c.cards)
+		else:
+			out.append(c)
 	# 진화할 수 있으면 맨 앞에 꼭 넣는다
 	var evos := Evolutions.available(self)
 	if not evos.is_empty():
@@ -89,6 +106,10 @@ func apply(choice: Dictionary) -> void:
 			add_weapon(choice.id)
 		"weapon_up":
 			(weapons[choice.id] as Weapon).level += 1
+		"weapon_branch":
+			var wb: Weapon = weapons[choice.id]
+			wb.level += 1
+			wb.choose_branch(choice.branch, WeaponTree.LIST[choice.id][choice.branch])
 		"passive":
 			var pd: PassiveDef = Registry.PASSIVES[choice.id]
 			passives[choice.id] = passives.get(choice.id, 0) + 1

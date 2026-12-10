@@ -16,6 +16,10 @@ func fire() -> bool:
 	_ring.pulse()
 	for e in enemies.in_radius(c, area()):
 		e.take_damage(damage(), e.body_center() - c, knockback())
+	if has("bless"):
+		player.heal(1.5)
+		if Weapon.main_ref != null and is_instance_valid(Weapon.main_ref):
+			Weapon.main_ref.heal_partner(1.5, area(), true)
 	return true
 
 

@@ -235,6 +235,22 @@ func hurt(amount: float, from: Vector2 = Vector2.INF, attacker: Node = null) -> 
 	return result
 
 
+## 균형의 심판자의 심판: 막기·구르기·방패·무적 시간과 상관없이 쓰러진다
+func judge() -> void:
+	if dead:
+		return
+	hp = 0.0
+	dead = true
+	rolling = 0.0
+	_dash_t = 0.0
+	sprite.rotation = 0.0
+	sprite.play("idle")
+	sprite.modulate = Color(0.6, 0.3, 0.3)
+	hp_changed.emit(hp, max_hp())
+	Fx.text(get_parent(), global_position - Vector2(0, 30), "심판", Color("fff3c4"), 12)
+	died.emit()
+
+
 ## 거미줄: seconds 동안 이동 속도 절반 (구르기·점멸 속도는 그대로)
 func slow(seconds: float) -> void:
 	slow_t = maxf(slow_t, seconds)

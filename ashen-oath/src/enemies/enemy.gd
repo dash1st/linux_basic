@@ -13,6 +13,9 @@ const SLOW_COLOR := Color(0.7, 1.1, 1.8)
 ## 플레이어 공격 공통 효과 (Main·스킬이 설정): 치명타 확률, 원소("" / fire / ice / lightning)
 static var crit_chance := 0.0
 static var element := ""
+## 상성: 이 화면의 내 직업, 협동 동료(방장 화면에서 손님) 직업 — Affinity.mult로 피해 배율
+static var local_hero := ""
+static var remote_hero := ""
 ## 번개 연쇄용
 static var manager: EnemyManager
 const WINDUP_COLOR := Color(2.2, 0.7, 0.55)
@@ -49,6 +52,8 @@ var puppet := false
 var net_target := Vector2.ZERO
 ## 협동(방장): 지난 상태 전송 뒤 방장 쪽 공격으로 받은 피해 (손님 화면에 숫자로 보여 준다), 치명타 있었나
 var net_dealt := 0.0
+## 약점 노출(망치 파쇄·표창 표식 등): 남은 시간 동안 받는 피해 x1.25
+var vuln_t := 0.0
 var net_dealt_crit := false
 var _remote_hit := false
 ## 생긴 뒤 지난 시간 (알 부화용)
@@ -147,15 +152,32 @@ func body_center() -> Vector2:
 
 ## proc = 원소 효과·치명타 판정을 할지 (화상 피해·연쇄 번개 자체는 false)
 func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: float = 0.0, crit: bool = false, proc: bool = true) -> void:
+	if puppet and def != null and def.id == "arbiter" and Affinity.type_of(local_hero) == Arbiter.guest_immune:
+		_flash = 0.04  # 손님: 심판자의 지금 모습엔 내 힘이 안 통한다 (방장에게 보내지도 않음)
+		return
 	if dead:
 		return
 	if proc and not crit and crit_chance > 0.0 and randf() < crit_chance:
 		crit = true
 		amount *= 2.0
+	# 상성 (원본 공격에만 — 화상·연쇄는 이미 배율이 들어간 피해에서 나온다. 손님 피해는 손님 쪽에서 곱해 옴)
+	var aff := 1.0
+	if proc and not _remote_hit:
+		aff = Affinity.mult_race(local_hero, race())
+		amount *= aff
+	if vuln_t > 0.0 and not _remote_hit and not puppet:
+		amount *= 1.25
+	var src := remote_hero if _remote_hit else local_hero
+	amount *= src_mult(src)
+	var col := Color("ffd34d") if crit else Color("fff3c4")
+	if aff > 1.01:
+		col = Color("ff9a3d")
+	elif aff < 0.99:
+		col = Color("8c8c96")
 	if puppet:
-		# 손님 화면: 맞은 모습만 보여 주고 실제 피해는 방장에게 보낸다 (내 원소 효과·치명타 포함)
+		# 손님 화면: 맞은 모습만 보여 주고 실제 피해는 방장에게 보낸다 (내 원소 효과·치명타·상성 포함)
 		_flash = 0.08
-		Fx.damage_number(get_parent(), body_center(), amount, Color("ffd34d") if crit else Color("fff3c4"), crit)
+		Fx.damage_number(get_parent(), body_center(), amount, col, crit or aff > 1.01)
 		Sfx.play("hit_heavy" if crit else "hit")
 		Net.inst.send_hit(net_id, amount, knock_dir, knock_force, crit, element if proc else "")
 		return
@@ -171,11 +193,21 @@ func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: 
 	if _remote_hit:  # 방장 화면: 동료(손님)가 넣은 피해는 하늘색
 		Fx.damage_number(get_parent(), body_center(), amount, CoopSync.PARTNER_CRIT if crit else CoopSync.PARTNER_NUM, crit)
 	else:
-		Fx.damage_number(get_parent(), body_center(), amount, Color("ffd34d") if crit else Color("fff3c4"), crit)
+		Fx.damage_number(get_parent(), body_center(), amount, col, crit or aff > 1.01)
 		Sfx.play("hit_heavy" if crit else "hit")
 	if hp <= 0.0:
 		dead = true
 		died.emit(self)
+
+
+## 상성 종족 (Affinity.RACE, 모습을 바꾸는 보스는 덮어씀)
+func race() -> String:
+	return Affinity.race_of(def.id)
+
+
+## 때린 사람 직업에 따른 추가 배율 (보스가 덮어씀 — 균형의 심판자 봉인)
+func src_mult(_hero_id: String) -> float:
+	return 1.0
 
 
 ## 방장 화면: 손님이 보낸 피해 (치명타·원소는 손님 쪽 것)
@@ -210,6 +242,14 @@ func _apply_element(amount: float, elem: String = "") -> void:
 				if best != null:
 					Fx.bolt(get_parent(), body_center(), best.body_center())
 					best.take_damage(amount * 0.6, Vector2.ZERO, 0.0, false, false)
+
+
+## 약점 노출: seconds 동안 받는 피해 x1.25 (손님 화면이면 방장에게 알림 — 판정은 방장 쪽)
+func expose(seconds: float) -> void:
+	if puppet:
+		Net.inst.send(Net.inst.host_id, "vuln", [net_id, seconds])
+		return
+	vuln_t = maxf(vuln_t, seconds)
 
 
 ## 기절: 예고 중이던 공격도 취소된다
@@ -251,6 +291,8 @@ func step(delta: float, desired: Vector2) -> void:
 		slow_t -= delta
 	if buff_t > 0.0:
 		buff_t -= delta
+	if vuln_t > 0.0:
+		vuln_t -= delta
 	if burn_t > 0.0:
 		burn_t -= delta
 		_burn_tick += delta

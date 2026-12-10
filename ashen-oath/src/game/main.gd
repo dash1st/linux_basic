@@ -14,6 +14,8 @@ var BOSSES := [
 	[preload("res://assets/data/enemies/plague_giant.tres"), PlagueGiant, 1.5],
 	[preload("res://assets/data/enemies/ashen_lord.tres"), AshenLord, 1.8],
 ]
+## 협동 전용 7층 최종 보스 (서로 다른 직업이어야 이긴다)
+var COOP_FINAL := [preload("res://assets/data/enemies/arbiter.tres"), Arbiter, 2.0]
 
 enum Phase { WAVES, BOSS, CLEARED }
 
@@ -187,6 +189,7 @@ func _ready() -> void:
 	hud.setup(player, skills)
 	hud.markers.source = _marker_targets
 	skills.main = self
+	Weapon.main_ref = self
 
 	level_up = LevelUpScreen.new()
 	level_up.name = "LevelUp"
@@ -241,6 +244,11 @@ func _ready() -> void:
 	game_over.restart_requested.connect(_restart)
 	game_over.continue_requested.connect(continue_endless)
 
+	Enemy.local_hero = player.hero.id
+	Enemy.remote_hero = ""
+	Arbiter.guest_immune = ""
+	enemies.hp_mult = config.enemy_hp_base
+	enemies.dmg_mult = config.enemy_dmg_base
 	if player.hero.start_weapon != "":
 		loadout.add_weapon(player.hero.start_weapon)
 	minimap = Minimap.new()
@@ -346,6 +354,7 @@ func _setup_coop() -> void:
 			pp.setup_proxy(config, hero, id, label)
 			enemies.targets.append(pp)
 			remotes[id] = pp
+			Enemy.remote_hero = hero.id
 		else:
 			var rp := RemotePlayer.new()
 			rp.name = "Remote%d" % id
@@ -498,7 +507,7 @@ func start_boss() -> Boss:
 	if pos == Vector2.INF:
 		pos = dungeon.center()
 	pos = player.global_position + (pos - player.global_position).limit_length(170.0)
-	var entry: Array = BOSSES[(floor_num - 1) % BOSSES.size()]
+	var entry: Array = boss_entry(floor_num)
 	var q: Boss = (entry[1] as GDScript).new()
 	enemies.spawn(entry[0], pos, q)
 	q.setup_boss(enemies, player, fx_layer, floor_layer, dungeon)
@@ -517,7 +526,7 @@ func start_boss() -> Boss:
 	Net.inst.send(0, "cutin", [q.boss_name, Color("e05aff")])
 	var hints := {"SpiderQueen": "", "StoneGolem": "기절시키면 룬이 드러난다", "Lich": "성물함부터 부숴라",
 		"FallenKnight": "연속 베기를 모두 패링하면 무너진다", "PlagueGiant": "충격파는 구르기로 넘어라",
-		"AshenLord": "잿빛 해일이 오면 기둥 뒤로"}
+		"AshenLord": "잿빛 해일이 오면 기둥 뒤로", "Arbiter": "모습마다 봉인을 깨라 — 안 통하는 직업은 동료가 맡는다"}
 	var hint: String = hints.get((q.get_script() as Script).get_global_name(), "")
 	if hint != "":
 		Fx.text(fx_layer, player.body_center() - Vector2(0, 30), hint, Color("e9b6ff"))
@@ -525,6 +534,18 @@ func start_boss() -> Boss:
 	camera.shake(4.0)
 	Sfx.play("boss")
 	return q
+
+
+## 층 n의 보스. 협동이면 7층은 균형의 심판자, 그 뒤(무한)는 처음 보스부터
+func boss_entry(n: int) -> Array:
+	if coop != null and n == config.final_floor + 1:
+		return COOP_FINAL
+	return BOSSES[(n - 1) % BOSSES.size()]
+
+
+## 정복 층: 혼자 6층, 협동 7층 (균형의 심판자)
+func final_floor() -> int:
+	return config.final_floor + (1 if coop != null else 0)
 
 
 func _on_boss_killed(b: Boss) -> void:
@@ -543,7 +564,7 @@ func _on_boss_killed(b: Boss) -> void:
 		if is_instance_valid(e) and not e.dead:
 			e.take_damage(999999.0, Vector2.ZERO, 0.0, false, false)
 	gems.magnet_all()
-	if floor_num >= config.final_floor and not endless:
+	if floor_num >= final_floor() and not endless:
 		await get_tree().create_timer(2.5, true, false, true).timeout
 		_win()
 		return
@@ -578,14 +599,15 @@ func _build_floor(n: int) -> void:
 	phase = Phase.WAVES
 	boss = null
 	enemies.clear()
-	enemies.hp_mult = 1.0 + config.floor_hp_scale * (n - 1)
-	enemies.dmg_mult = 1.0 + config.floor_dmg_scale * (n - 1)
+	enemies.hp_mult = config.enemy_hp_base * (1.0 + config.floor_hp_scale * (n - 1))
+	enemies.dmg_mult = config.enemy_dmg_base * (1.0 + config.floor_dmg_scale * (n - 1))
 	gems.clear()
 	for c in fx_layer.get_children():
 		if c is EnemyProjectile:
 			c.queue_free()
 	for c in floor_layer.get_children():
-		c.queue_free()
+		if c != bond:  # 함께 효과 빛줄기는 층이 바뀌어도 남긴다 (지우면 2층부터 효과가 꺼졌다)
+			c.queue_free()
 	var seed_value := config.arena_seed + n * 1000
 	dungeon.rebuild(seed_value)
 	interactions.reset(seed_value)
@@ -893,15 +915,16 @@ func bond_text() -> String:
 
 
 ## 성직자: 동료 치료 (radius < 0이면 거리 상관없이). 치료했으면 true
-func heal_partner(amount: float, radius: float = -1.0) -> bool:
+func heal_partner(amount: float, radius: float = -1.0, quiet: bool = false) -> bool:
 	var p := partner_node()
 	if p == null or p.hp <= 0.0:
 		return false
 	if radius >= 0.0 and p.global_position.distance_to(player.global_position) > radius:
 		return false
-	Net.inst.send(remotes.find_key(p), "heal", [amount])
-	Fx.text(fx_layer, p.global_position - Vector2(0, 34), "+%d" % roundi(amount), Color("7dffa0"), 10)
-	Fx.ring(fx_layer, p.global_position - Vector2(0, 8), 16.0, Color(1.0, 2.2, 1.2), 0.3)
+	Net.inst.send(remotes.find_key(p), "heal", [amount, quiet])
+	if not quiet:
+		Fx.text(fx_layer, p.global_position - Vector2(0, 34), "+%d" % roundi(amount), Color("7dffa0"), 10)
+		Fx.ring(fx_layer, p.global_position - Vector2(0, 8), 16.0, Color(1.0, 2.2, 1.2), 0.3)
 	return true
 
 

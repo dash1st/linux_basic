@@ -212,6 +212,10 @@ func _make_card(h: HeroDef) -> Button:
 	sk.custom_minimum_size = Vector2(CARD_SIZE.x - 12, 0)
 	sk.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(sk)
+	# 상성: 계열 · 강한 종족↑ 약한 종족↓
+	var af := UiKit.label(Affinity.hero_line(h.id), 8, Color("ffb27a"))
+	af.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(af)
 	var rec := UiKit.label(_record_line(h.id), 10, Color("8fe3ff"))
 	rec.name = "Record"
 	rec.mouse_filter = Control.MOUSE_FILTER_IGNORE

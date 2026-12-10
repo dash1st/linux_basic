@@ -11,6 +11,7 @@ var goblin: EnemyDef = load("res://assets/data/enemies/goblin.tres")
 
 
 func _initialize() -> void:
+	Affinity.neutral_for_tests()
 	GameState.records_path = "user://test_records.cfg"
 	Settings.path = "user://test_settings.cfg"
 	_run.call_deferred()

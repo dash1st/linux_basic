@@ -12,6 +12,8 @@ var knockback := 0.0
 var enemies: EnemyManager
 ## 협동: 상대 공격을 보여 주기만 (피해 없음)
 var ghost := false
+## 화염 장판 갈래: 터진 자리에 2초 불길
+var leave_pool := false
 
 var _t := 0.0
 var _light: PointLight2D
@@ -45,6 +47,17 @@ func explode() -> void:
 			e.take_damage(damage, e.body_center() - global_position, knockback)
 		Sfx.play("explode")
 	Fx.ring(get_parent(), global_position, radius, Color("ff9a4a"), 0.22)
+	if leave_pool:
+		var p := HolyWater.Pool.new()
+		p.position = global_position
+		p.radius = radius
+		p.damage = damage * 0.3
+		p.heal = 0.0
+		p.life = 2.0
+		p.tint = Color(2.0, 0.9, 0.3)
+		p.ghost = ghost
+		p.enemies = enemies
+		get_parent().add_child(p)
 	queue_free()
 
 

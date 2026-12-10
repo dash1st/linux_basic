@@ -19,29 +19,47 @@ func _ready() -> void:
 	add_child(head)
 	UiKit.wide(head, 6.0, 16.0)
 
+	# 적 이름 색 = 종족 색 (상성 — 아래 안내 줄)
 	var enemy_rows := []
 	for e: Array in Codex.ENEMIES:
-		enemy_rows.append(_row("enemy_" + e[0], e[1], true))
-	enemy_rows.append(["", UiKit.DIM])
-	for e: Array in Codex.MINIBOSSES:
-		enemy_rows.append(_row("enemy_" + e[0], e[1], true, Color("ff9a5a")))
-	for e: Array in Codex.BOSSES:
-		enemy_rows.append(_row("enemy_" + e[0], e[1], true, Color("e9b6ff")))
-	_column("적·보스 (처치)", enemy_rows, -228.0)
+		enemy_rows.append(_row("enemy_" + e[0], e[1], true, _race_col(e[0])))
+	_column("적 (처치)", enemy_rows, -236.0)
 
+	var boss_rows := []
+	for e: Array in Codex.MINIBOSSES:
+		boss_rows.append(_row("enemy_" + e[0], e[1], true, _race_col(e[0])))
+	boss_rows.append(["", UiKit.DIM])
+	for e: Array in Codex.BOSSES:
+		boss_rows.append(_row("enemy_" + e[0], e[1], true, _race_col(e[0])))
+	_column("미니보스·보스", boss_rows, -120.0)
+
+	# 무기: 직업 색, 진화했으면 진화 이름
 	var weapon_rows := []
-	for id: String in Evolutions.LIST:
-		var w: WeaponDef = Registry.WEAPONS[id]
-		weapon_rows.append(_row("weapon_" + id, w.display_name, false))
-		var evo_name: String = Evolutions.LIST[id][1]
-		var known := Codex.count("evo_" + id) > 0
-		weapon_rows.append(["  → " + (evo_name if known else "???"), Color("ff9a4d") if known else UiKit.DIM])
-	_column("무기 → 진화", weapon_rows, -72.0)
+	for hero: String in WeaponTree.HERO_WEAPONS:
+		var hc: Color = Registry.hero(hero).color
+		for id: String in WeaponTree.HERO_WEAPONS[hero]:
+			var w: WeaponDef = Registry.WEAPONS[id]
+			if Codex.count("evo_" + id) > 0:
+				weapon_rows.append(["★" + str(Evolutions.LIST[id][1]), Color("ff9a4d")])
+			else:
+				weapon_rows.append(_row("weapon_" + id, w.display_name, false, hc))
+	_column("무기 (★진화)", weapon_rows, 4.0)
 
 	var ring_rows := []
 	for r: Array in Rings.LIST:
 		ring_rows.append(_row("ring_" + r[0], r[1], false, r[3]))
-	_column("반지", ring_rows, 84.0)
+	_column("반지", ring_rows, 124.0)
+
+	# 상성 안내
+	var legend := HBoxContainer.new()
+	legend.add_theme_constant_override("separation", 8)
+	add_child(legend)
+	UiKit.place(legend, Vector2(0.5, 1), Vector2(-226, -40), Vector2(452, 12))
+	for ty: String in Affinity.TYPES:
+		var race: String = Affinity.TYPES[ty][0]
+		var l := UiKit.label("%s→%s" % [Affinity.TYPE_NAMES[ty], Affinity.RACE_NAMES[race]], 10, Affinity.RACE_COLORS[race])
+		legend.add_child(l)
+	legend.add_child(UiKit.label("(강함 x1.5)", 10, UiKit.DIM))
 
 	var back := Button.new()
 	back.text = "닫기" if UiKit.is_touch() else "닫기 (Esc)"
@@ -61,6 +79,10 @@ func _row(key: String, name: String, show_count: bool, col: Color = UiKit.TEXT) 
 	if n <= 0:
 		return ["???", UiKit.DIM]
 	return [("%s  %d" % [name, n]) if show_count else name, col]
+
+
+func _race_col(enemy_id: String) -> Color:
+	return Affinity.RACE_COLORS.get(Affinity.race_of(enemy_id), Color("e9b6ff"))
 
 
 func _column(title: String, rows: Array, x: float) -> void:

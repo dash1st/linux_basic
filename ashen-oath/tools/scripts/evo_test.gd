@@ -10,6 +10,7 @@ var orc: EnemyDef = load("res://assets/data/enemies/orc_warrior.tres")
 
 
 func _initialize() -> void:
+	Affinity.neutral_for_tests()
 	GameState.records_path = "user://test_records.cfg"
 	_run.call_deferred()
 
@@ -129,7 +130,7 @@ func _run() -> void:
 		t.hp = 1e6
 		var hit := await _until(func(): return t.hp < 1e6, 240)
 		_check(w.evolved and hit, "%s → %s: 적에게 피해" % [w.def.display_name, w.display_name()])
-	_check(names.size() == 7, "진화 7종: %s" % ", ".join(names))
+	_check(names.size() == Evolutions.LIST.size(), "진화 %d종" % names.size() + ": %s" % ", ".join(names))
 
 	# 4) 무한 모드: 마지막 층(6층) 정복 → 더 깊이 → 7층 → 쓰러짐
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameState.records_path))

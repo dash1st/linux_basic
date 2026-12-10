@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "shadow_spikes"
+display_name = "암흑 가시"
+description = "주변 적 발밑에서 그림자 가시가 솟는다. 피해 + 둔화."
+icon = "weapon_saw_sword"
+max_level = 5
+damage = 13.0
+cooldown = 1.9
+area = 14.0
+amount = 2
+knockback = 10.0
+level_stats = [{"damage": 5.0}, {"amount": 1.0}, {"area": 4.0, "cooldown": -0.3}, {"amount": 1.0, "damage": 8.0}]
+level_text = PackedStringArray("피해 +5", "가시 +1", "범위 +4, 쿨타임 -0.3초", "최대: 가시 +1, 피해 +8")

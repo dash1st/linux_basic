@@ -129,7 +129,7 @@ func _host() -> void:
 	await _sync(8, [main.dungeon.seed_used])
 	# 승리: 마지막 층 보스 처치
 	await _until(func(): return main.player.input_enabled, 3.0)
-	main._build_floor(main.config.final_floor)
+	main._build_floor(main.final_floor())
 	main.phase = Main.Phase.WAVES
 	var last := main.start_boss()
 	last.take_damage(1e9)

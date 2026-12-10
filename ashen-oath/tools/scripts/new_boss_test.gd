@@ -9,6 +9,7 @@ var p: Player
 
 
 func _initialize() -> void:
+	Affinity.neutral_for_tests()
 	GameState.records_path = "user://test_records.cfg"
 	_run.call_deferred()
 

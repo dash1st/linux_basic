@@ -15,6 +15,7 @@ static func weapon(world: Node2D, enemies: EnemyManager, who: Node2D, args: Arra
 	var n: int = maxi(1, int(args[3]))
 	var pts: Array = args[4]
 	var cd: float = args[5]
+	var sp: String = args[7] if args.size() > 7 else ""
 	var feet := who.global_position
 	var body := feet - Vector2(0, 8)
 	if aim == Vector2.ZERO:
@@ -29,6 +30,7 @@ static func weapon(world: Node2D, enemies: EnemyManager, who: Node2D, args: Arra
 				fb.position = feet - Vector2(0, 12)
 				fb.velocity = aim.rotated(spread) * 170.0
 				fb.radius = area
+				fb.leave_pool = sp == "pool"
 				world.add_child(fb)
 		"throwing_axe":
 			for i in n:
@@ -68,6 +70,30 @@ static func weapon(world: Node2D, enemies: EnemyManager, who: Node2D, args: Arra
 				who.add_child(ring)
 			ring.radius = area
 			ring.pulse()
+		"war_hammer":
+			for p in pts:
+				WarHammer.HammerFx.spawn(world, p, area)
+		"shuriken":
+			var s := Shuriken.Star.new()
+			s.ghost = true
+			s.position = body
+			s.velocity = aim * 300.0
+			s._life = 0.5
+			world.add_child(s)
+		"shadow_spikes":
+			for p in pts:
+				ShadowSpikes.SpikeFx.spawn(world, p, area)
+		"holy_lance":
+			for i in n:
+				var d := aim.rotated(0.0 if n == 1 else lerpf(-0.45, 0.45, float(i) / (n - 1)))
+				HolyLance.BeamFx.spawn(world, body, d, HolyLance.LENGTH, area)
+		"holy_water":
+			for p in pts:
+				var pool := HolyWater.Pool.new()
+				pool.ghost = true
+				pool.position = p
+				pool.radius = area
+				world.add_child(pool)
 		"frost_orbit":
 			var orb := who.get_node_or_null("PartnerOrbit") as OrbitFx
 			if orb == null:

@@ -15,7 +15,7 @@ extends Node
 
 const DEF_IDS := ["goblin", "skeleton", "orc_warrior", "orc_shaman", "imp", "big_zombie", "spiderling", "spider_egg",
 	"phylactery", "rot_zombie", "goblin_chief", "shadow_assassin", "flame_spirit", "spider_queen", "stone_golem", "lich",
-	"fallen_knight", "plague_giant", "ashen_lord"]
+	"fallen_knight", "plague_giant", "ashen_lord", "arbiter"]
 const KINDS := ["", "web", "rock", "fire", "slash"]
 const SNAP_HZ := 15.0
 ## 2명일 때 적 체력·생성 배율
@@ -328,7 +328,15 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 		"heal":
 			if not main.player.dead:
 				main.player.heal(args[0])
-				Fx.text(main.fx_layer, main.player.global_position - Vector2(0, 34), "+%d" % roundi(args[0]), Color("7dffa0"), 10)
+				if args.size() < 2 or not args[1]:
+					Fx.text(main.fx_layer, main.player.global_position - Vector2(0, 34), "+%d" % roundi(args[0]), Color("7dffa0"), 10)
+		"aspect":
+			Arbiter.guest_immune = args[0]
+			for en in main.enemies.enemies:
+				if en.def.id == "arbiter":
+					en.sprite.modulate = Affinity.RACE_COLORS[args[1]].lightened(0.2)
+		"judged":
+			main.player.judge()
 		"buff":
 			if args[0] == "shield" and not main.player.dead:
 				main.player.give_shield(args[1], args[2])
@@ -348,6 +356,10 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 			var en: Enemy = main.enemies.by_id.get(int(args[0]))
 			if en != null and is_instance_valid(en):
 				en.remote_hit(args[1], args[2], args[3], args[4], args[5])
+		"vuln":
+			var ev: Enemy = main.enemies.by_id.get(int(args[0]))
+			if ev != null and is_instance_valid(ev):
+				ev.expose(args[1])
 		"stun":
 			var en2: Enemy = main.enemies.by_id.get(int(args[0]))
 			if en2 != null and is_instance_valid(en2):

@@ -18,5 +18,13 @@ func fire() -> bool:
 		for o in enemies.in_radius(at, area()):
 			o.take_damage(damage(), o.body_center() - at, knockback())
 		Fx.ring(world, at, area(), Color(1.6, 1.7, 2.4), 0.15)
+		if has("chain"):
+			var jumps := 0
+			for o in enemies.in_radius(at, 70.0):
+				if o == e or o.dead or jumps >= 2:
+					continue
+				jumps += 1
+				Fx.bolt(world, at, o.body_center(), Color(1.6, 1.8, 2.6))
+				o.take_damage(damage() * 0.6, o.body_center() - at, 0.0)
 	Sfx.play("thunder")
 	return true

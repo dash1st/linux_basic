@@ -23,6 +23,7 @@ func fire() -> bool:
 		fb.radius = area()
 		fb.knockback = knockback()
 		fb.enemies = enemies
+		fb.leave_pool = has("pool")
 		world.add_child(fb)
 	Sfx.play("fireball")
 	return true

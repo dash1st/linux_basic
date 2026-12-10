@@ -9,6 +9,7 @@ var p: Player
 
 
 func _initialize() -> void:
+	Affinity.neutral_for_tests()
 	GameState.records_path = "user://test_records.cfg"  # 실제 기록을 건드리지 않게
 	_run.call_deferred()
 
@@ -155,7 +156,7 @@ func _run() -> void:
 	t2.open_codex()
 	await process_frame
 	var cl: Array = t2._codex.find_children("*", "Label", true, false).map(func(l): return l.text)
-	_check(cl.has("고블린  3") and cl.has("  → 성채 방패") and cl.has("흡혈의 반지") and cl.has("???"), "도감 화면: 고블린 3, 성채 방패, 흡혈의 반지, 모르는 건 ???")
+	_check(cl.has("고블린  3") and cl.has("★성채 방패") and cl.has("흡혈의 반지") and cl.has("???"), "도감 화면: 고블린 3, 성채 방패, 흡혈의 반지, 모르는 건 ???")
 	if OS.get_cmdline_user_args().has("--shot"):
 		await process_frame
 		await RenderingServer.frame_post_draw

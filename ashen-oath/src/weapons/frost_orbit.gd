@@ -31,6 +31,8 @@ func _physics_process(delta: float) -> void:
 			_touch[e] = HIT_GAP
 			e.slow_t = maxf(e.slow_t, 1.0)
 			e.take_damage(damage(), e.body_center() - global_position, knockback())
+			if has("freeze") and randf() < 0.25:
+				e.stun(0.8)
 	queue_redraw()
 
 

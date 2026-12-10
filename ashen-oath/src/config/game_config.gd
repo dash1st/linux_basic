@@ -88,8 +88,11 @@ extends Resource
 ## 마지막 층 (이 층 보스를 잡으면 승리)
 @export var final_floor: int = 6
 ## 층이 오를 때마다 적 체력·피해 증가 비율 (2층 = 1 + 값)
-@export var floor_hp_scale: float = 0.5
-@export var floor_dmg_scale: float = 0.2
+## 모든 층 적 체력·공격 기본 배율 (0.17 난이도 상향)
+@export var enemy_hp_base: float = 1.3
+@export var enemy_dmg_base: float = 1.25
+@export var floor_hp_scale: float = 0.6
+@export var floor_dmg_scale: float = 0.25
 ## 층이 오를 때마다 웨이브를 이만큼 앞당긴다 (초) — 센 적이 일찍 나옴
 @export var floor_wave_head_start: float = 100.0
 ## 보스전 중 일반 적 생성 배율
@@ -97,7 +100,7 @@ extends Resource
 ## 다음 층으로 내려갈 때 체력 회복 (최대 체력 비율)
 @export var floor_heal: float = 0.3
 ## 층별 어둡기 색 (없으면 ambient_color)
-@export var floor_ambient: Array[Color] = [Color(0.66, 0.62, 0.76), Color(0.55, 0.62, 0.78), Color(0.74, 0.55, 0.58), Color(0.7, 0.5, 0.52), Color(0.55, 0.68, 0.5), Color(0.78, 0.55, 0.42)]
+@export var floor_ambient: Array[Color] = [Color(0.66, 0.62, 0.76), Color(0.55, 0.62, 0.78), Color(0.74, 0.55, 0.58), Color(0.7, 0.5, 0.52), Color(0.55, 0.68, 0.5), Color(0.78, 0.55, 0.42), Color(0.82, 0.78, 0.62)]
 
 @export_group("Arena")
 ## 타일 한 칸 크기 (px)

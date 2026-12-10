@@ -21,6 +21,11 @@ const WEAPONS := {
 	"lightning": preload("res://assets/data/weapons/lightning.tres"),
 	"frost_orbit": preload("res://assets/data/weapons/frost_orbit.tres"),
 	"dagger": preload("res://assets/data/weapons/dagger.tres"),
+	"war_hammer": preload("res://assets/data/weapons/war_hammer.tres"),
+	"shuriken": preload("res://assets/data/weapons/shuriken.tres"),
+	"shadow_spikes": preload("res://assets/data/weapons/shadow_spikes.tres"),
+	"holy_lance": preload("res://assets/data/weapons/holy_lance.tres"),
+	"holy_water": preload("res://assets/data/weapons/holy_water.tres"),
 }
 
 const WEAPON_SCRIPTS := {
@@ -31,6 +36,11 @@ const WEAPON_SCRIPTS := {
 	"lightning": preload("res://src/weapons/lightning_weapon.gd"),
 	"frost_orbit": preload("res://src/weapons/frost_orbit.gd"),
 	"dagger": preload("res://src/weapons/dagger_weapon.gd"),
+	"war_hammer": preload("res://src/weapons/war_hammer.gd"),
+	"shuriken": preload("res://src/weapons/shuriken.gd"),
+	"shadow_spikes": preload("res://src/weapons/shadow_spikes.gd"),
+	"holy_lance": preload("res://src/weapons/holy_lance.gd"),
+	"holy_water": preload("res://src/weapons/holy_water.gd"),
 }
 
 const PASSIVES := {

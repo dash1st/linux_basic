@@ -3,7 +3,7 @@
 # Godot 경로는 GODOT 환경 변수 또는 PATH의 godot.
 $godot = if ($env:GODOT) { $env:GODOT } else { "godot" }
 $tests = @("smoke_test", "combat_test", "action_test", "content_test", "hero_test", "boss_test",
-           "floor_boss_test", "meta_test", "shadow_test", "mini_test", "polish_test", "evo_test", "new_boss_test")
+           "floor_boss_test", "meta_test", "shadow_test", "mini_test", "polish_test", "evo_test", "new_boss_test", "tree_test")
 $failed = 0
 # 스크립트 오류(SCRIPT ERROR)도 실패로 센다: 검사는 통과해도 매 프레임 오류가 쌓이면 웹에서 게임이 멈춘 듯 느려진다 (2026-12-06)
 function Test-One($name, $extra) {
