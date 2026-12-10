@@ -7,11 +7,18 @@ extends RefCounted
 
 ## Texture pixels per logical pixel of a cartoon texture (tools/sprites/cartoon_lib.py).
 const DENSITY := 4.0
+## Texture pixels per logical pixel of an AI-made sprite (assets/sprites/grok/, written by
+## tools/sprites/import_grok.gd): sharp on 2x phone screens.
+const GROK_DENSITY := 8.0
 
 
 ## Texture pixels per logical pixel of [param texture] (1 for a pixel-art texture).
 static func density(texture: Texture2D) -> float:
-	return DENSITY if texture != null and texture.resource_path.contains("/cartoon/") else 1.0
+	if texture == null:
+		return 1.0
+	if texture.resource_path.contains("/grok/"):
+		return GROK_DENSITY
+	return DENSITY if texture.resource_path.contains("/cartoon/") else 1.0
 
 
 ## Logical size of [param texture] (its size in old sprite pixels).

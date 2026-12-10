@@ -42,7 +42,7 @@ enum Tab {
 }
 
 const PANEL_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/panel.svg")
-const COIN_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/coin.svg")
+const COIN_TEXTURE: Texture2D = preload("res://assets/sprites/grok/coin.png")
 ## Screen pixels per art pixel of the wooden panels.
 const PIXEL_SCALE := 4.0
 ## Content rows: top-left of the first row, size and gap (px).

@@ -1,16 +1,18 @@
 [gd_resource type="Resource" script_class="EnemyData" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/sprites/grok/zombie_brute_0.png" id="f0"]
+[ext_resource type="Texture2D" path="res://assets/sprites/grok/zombie_brute_1.png" id="f1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/grok/zombie_brute_2.png" id="f2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/grok/zombie_brute_3.png" id="f3"]
 [ext_resource type="Script" path="res://src/enemies/enemy_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/zombie_brute_0.svg" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/zombie_brute_1.svg" id="3"]
 [ext_resource type="Resource" path="res://assets/data/enemies/zombie.tres" id="5"]
 
 [resource]
 script = ExtResource("1")
 id = &"zombie_brute"
 traits = Array[int]([2])
-frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
-frame_time = 0.45
+frames = Array[Texture2D]([ExtResource("f0"), ExtResource("f1"), ExtResource("f2"), ExtResource("f3")])
+frame_time = 0.24
 first_wave = 18
 weight = 0.5
 speed = 25.0

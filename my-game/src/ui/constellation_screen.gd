@@ -17,6 +17,8 @@ signal closed
 const GOLD := Color(1.0, 0.84, 0.43)
 const OUTLINE := Color(0.1, 0.11, 0.17)
 const LOCKED_MODULATE := Color(0.55, 0.55, 0.55)
+## Painting behind the tree.
+const BACKGROUND: Texture2D = preload("res://assets/sprites/gemini/bg_meadow.png")
 ## Kind line in the info panel.
 const KIND_NAMES: Dictionary[ConstellationNodeData.Kind, String] = {
 	ConstellationNodeData.Kind.START: "시작 스킬",
@@ -59,6 +61,7 @@ func _ready() -> void:
 	_map.position = Vector2(10, 150)
 	_map.size = Vector2(700, 790)
 	_map.node_tapped.connect(_on_node_tapped)
+	_map.background = BACKGROUND
 	add_child(_map)
 	var zooms: Array = [["+", 1.25], ["−", 0.8], ["전체", 0.0]]
 	for i: int in zooms.size():

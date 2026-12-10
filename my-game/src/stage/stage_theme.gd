@@ -13,6 +13,9 @@ extends Resource
 @export var display_name: String = ""
 
 @export_group("Art")
+## Painted field background (AI art). When set it covers the whole field, cropped to
+## its shape, and ground_textures are not drawn.
+@export var background_texture: Texture2D
 ## Ground tiles (GameConfig.map_ground_tile_pixels square); one is picked per cell by the map seed.
 @export var ground_textures: Array[Texture2D] = []
 ## Trail tiles (GameConfig.map_path_tile_pixels square); paths are drawn as chains of them.

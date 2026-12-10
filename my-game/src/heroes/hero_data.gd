@@ -19,7 +19,7 @@ enum AttackKind {
 @export var display_name: String = ""
 
 @export_group("Look")
-## Walk frames (2), drawn at GameConfig.pixel_scale.
+## Walk frames (side view, facing right; one picture = no walk cycle), cycled while walking.
 @export var frames: Array[Texture2D] = []
 ## Seconds per frame.
 @export var frame_time: float = 0.3

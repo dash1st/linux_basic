@@ -2154,7 +2154,10 @@ func _draw() -> void:
 ## Draws the stage map in art pixels: ground tiles, the trail tile chains of the
 ## paths, then the decorations (centred on their spots).
 func _draw_map(layout: MapLayout, theme: StageTheme, pixel: float) -> void:
-	if not theme.ground_textures.is_empty():
+	if theme.background_texture != null:
+		_draw_background(theme.background_texture, Rect2(Vector2.ZERO,
+			Vector2(CONFIG.field_size.x / pixel, roundf(CONFIG.wall_line_y / pixel))))
+	elif not theme.ground_textures.is_empty():
 		var ground_step: float = layout.ground_cell_size / pixel
 		for i: int in layout.ground_variants.size():
 			var cell := Vector2(i % layout.ground_columns, floorf(float(i) / layout.ground_columns))
@@ -2170,3 +2173,12 @@ func _draw_map(layout: MapLayout, theme: StageTheme, pixel: float) -> void:
 	for i: int in layout.decoration_positions.size():
 		var texture: Texture2D = theme.decoration_textures[layout.decoration_kinds[i]]
 		Art.draw_centered(self, texture, (layout.decoration_positions[i] / pixel).floor())
+
+
+## Draws [param texture] over [param rect], cropped (centred) to the rect's shape so it
+## is never stretched.
+func _draw_background(texture: Texture2D, rect: Rect2) -> void:
+	var source: Vector2 = texture.get_size()
+	var scale: float = maxf(rect.size.x / source.x, rect.size.y / source.y)
+	var used: Vector2 = rect.size / scale
+	draw_texture_rect_region(texture, rect, Rect2((source - used) * 0.5, used))

@@ -1,0 +1,16 @@
+skill_sub_damage
+skill_sub_rate
+skill_sub_slow
+skill_sub_pierce
+skill_wall_hp
+skill_wall_regen
+skill_hero_damage
+skill_hero_hp
+skill_hero_regen
+skill_hero_block
+skill_hero_mark
+skill_hero_skill_cdr
+skill_held_bonus
+skill_command
+skill_banner
+skill_bulwark

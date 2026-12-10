@@ -396,6 +396,9 @@ extends Resource
 @export var terrain_blink_period: float = 0.25
 ## Draw alpha of a blinking feature in the off half of the period.
 @export var terrain_blink_alpha: float = 0.3
+## Painted AREA patches (water, ice, lava, bog): disc radius per cell, as a share of the
+## cell side (0.72 just covers the gap between four cells, so blobs have no holes).
+@export var area_cell_round: float = 0.72
 ## Extra gap (px) kept between a new living feature and any monster.
 @export var terrain_spawn_monster_margin: float = 16.0
 ## Lodged balls (story-023, design/combat-v3.md §6): a boulder holding this many glows and can be tapped.
@@ -588,6 +591,38 @@ extends Resource
 @export var hero_streak_time: float = 0.12
 ## Width (px) of the HP bar above a hero.
 @export var hero_bar_width: float = 48.0
+## Monster body motion (enemy.gd _draw): steps per s, hop height and float height (art px)
+## and sway (radians). Flying monsters float instead of hopping.
+@export var monster_anim_step_rate: float = 2.4
+@export var monster_anim_hop: float = 1.3
+@export var monster_anim_float: float = 1.5
+@export var monster_anim_sway: float = 0.07
+## Share of the hop and sway kept for monsters drawn with walk frames (the frames move).
+@export var monster_anim_framed_motion: float = 0.3
+## Hero body motion (code-driven, one picture per hero; hero.gd _draw). Idle breathing: cycles
+## per s and squash share.
+@export var hero_anim_breath_rate: float = 0.7
+@export var hero_anim_breath_amount: float = 0.035
+## Walking: steps per s, hop height (px) and sway (radians).
+@export var hero_anim_step_rate: float = 2.6
+@export var hero_anim_hop: float = 7.0
+@export var hero_anim_sway: float = 0.09
+## Share of the walk hop and sway kept for heroes drawn with walk frames (the frames move).
+@export var hero_anim_framed_motion: float = 0.35
+## Attack: seconds, lunge toward the target (px) and lean (radians).
+@export var hero_anim_attack_time: float = 0.24
+@export var hero_anim_lunge: float = 16.0
+@export var hero_anim_lean: float = 0.3
+## Hit: white flash seconds, at most one flash per hurt_gap s, knock-back (px).
+@export var hero_anim_hurt_time: float = 0.12
+@export var hero_anim_hurt_gap: float = 0.45
+@export var hero_anim_knock: float = 5.0
+## Skill landing: seconds, jump height (px) and extra size at the top of the jump.
+@export var hero_anim_cast_time: float = 0.5
+@export var hero_anim_jump: float = 42.0
+@export var hero_anim_cast_grow: float = 0.3
+## Death: seconds it takes to topple over and fade.
+@export var hero_anim_death_time: float = 0.8
 
 @export_group("Element Effects")
 ## pixelfx hit effect per element, indexed by Element.Type (FIRE, FROST, SHOCK, PHYSICAL);

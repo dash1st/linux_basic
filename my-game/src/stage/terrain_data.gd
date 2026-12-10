@@ -31,6 +31,12 @@ enum Kind {
 @export var theme_frames: Dictionary[StringName, Texture2D] = {}
 ## Seconds per frame when frames has more than one entry.
 @export var frame_time: float = 0.5
+## AREA: painted texture covering the whole field; each patch shows its own part of
+## it through round cells (soft blob edges). When set, frames are not used.
+@export var area_texture: Texture2D
+## AREA with area_texture: brightness swing of the shimmer (0.06 = +/- 6 %), one
+## cycle every 2 x frame_time s.
+@export var shimmer_amount: float = 0.06
 ## AREA: colour of the 1-art-pixel rim drawn where the patch meets other ground.
 @export var edge_color: Color = Color8(26, 28, 44)
 ## Colours of the pixel debris burst when the feature breaks (TREE).

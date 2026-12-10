@@ -1,0 +1,16 @@
+skill_burn
+skill_slow
+skill_breaker
+skill_flame_pass
+skill_lightning_rod
+skill_mark
+skill_frost_barrage
+skill_glass
+skill_one_shot
+skill_echo
+skill_commander
+skill_artisan
+skill_fusion
+-
+-
+-

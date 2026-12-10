@@ -98,7 +98,8 @@ var _facing: Vector2 = Vector2.DOWN
 var _environment: StageTheme
 var _age: float = 0.0
 var _frame: int = 0
-var _frame_time_left: float = 0.0
+# Walk motion clock (advances only while it walks), see _draw.
+var _walk_clock: float = 0.0
 var _flash_left: float = 0.0
 var _heal_left: float = 0.0
 var _shot_left: float = 0.0
@@ -148,7 +149,6 @@ func setup(config: GameConfig, enemy_data: EnemyData, speed_scale: float, wave: 
 	health = max_health
 	status = StatusEffects.new(config)
 	_speed = enemy_data.speed * speed_scale
-	_frame_time_left = enemy_data.frame_time
 	_heal_left = enemy_data.heal_interval
 	_shot_left = enemy_data.shot_interval
 	_summon_left = enemy_data.summon_interval
@@ -335,6 +335,9 @@ func _process(delta: float) -> void:
 	if was_phased != is_phased():
 		queue_redraw()
 	_move(delta)
+	if not is_held() and get_speed() > 0.0:
+		_walk_clock += delta
+		queue_redraw()
 	if data.explode_radius > 0.0 and position.y + radius >= _config.wall_line_y:
 		_explode()
 	if position.y - radius > _config.field_size.y:
@@ -352,10 +355,7 @@ func _process(delta: float) -> void:
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		queue_redraw()
-	_frame_time_left -= delta
-	if _frame_time_left <= 0.0:
-		_frame_time_left += data.frame_time
-		_frame = (_frame + 1) % data.frames.size()
+	if data.frames.size() > 1:
 		queue_redraw()
 
 
@@ -577,9 +577,21 @@ func _explode() -> void:
 func _draw() -> void:
 	if _config == null or data.frames.is_empty():
 		return
-	var texture: Texture2D = data.frames[_frame]
+	# Walk frames follow the walk clock (they stop while held, frozen or stunned).
+	var framed: bool = data.frames.size() > 1
+	if framed and data.frame_time > 0.0:
+		_frame = int(_walk_clock / data.frame_time) % data.frames.size()
+	var texture: Texture2D = data.frames[_frame % data.frames.size()]
 	var pixel: float = _config.pixel_scale
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(pixel, pixel))
+	# Body motion: walkers hop and sway, flyers float (each monster on its own phase).
+	var phase: float = _walk_clock * TAU * _config.monster_anim_step_rate * 0.5 + float(get_instance_id() % 97)
+	var motion: float = _config.monster_anim_framed_motion if framed else 1.0
+	var hop: float = absf(sin(phase)) * _config.monster_anim_hop * motion
+	var sway: float = sin(phase) * _config.monster_anim_sway * motion
+	if has_trait(EnemyData.Trait.FLYING):
+		hop = (sin(phase * 0.5) + 1.0) * _config.monster_anim_float
+		sway = 0.0
+	draw_set_transform(Vector2(0.0, -hop * pixel), sway, Vector2(pixel, pixel))
 	var top_left: Vector2 = -(Art.size(texture) * 0.5).floor()
 	var tint := Color.WHITE
 	if status.has(StatusEffects.Kind.BURN):
@@ -596,6 +608,7 @@ func _draw() -> void:
 	if is_phased():
 		tint.a = data.phase_alpha
 	Art.draw_centered(self, texture, Vector2.ZERO, tint)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(pixel, pixel))
 	if data.hp_bar_always or health < max_health or barrier > 0.0:
 		_draw_bar(top_left.y)
 

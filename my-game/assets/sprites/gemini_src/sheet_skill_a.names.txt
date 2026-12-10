@@ -1,0 +1,16 @@
+skill_start_cannon
+skill_start_crossbow
+skill_start_mortar
+skill_start_crystal
+skill_damage
+skill_reload
+skill_caliber
+skill_bounce
+skill_multishot
+skill_crit
+skill_charge
+skill_charge_power
+skill_siege
+skill_impact
+skill_splash
+skill_gold

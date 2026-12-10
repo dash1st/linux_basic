@@ -1,8 +1,10 @@
 [gd_resource type="Resource" script_class="HeroData" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/sprites/grok/hero_mage_0.png" id="f0"]
+[ext_resource type="Texture2D" path="res://assets/sprites/grok/hero_mage_1.png" id="f1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/grok/hero_mage_2.png" id="f2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/grok/hero_mage_3.png" id="f3"]
 [ext_resource type="Script" path="res://src/heroes/hero_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/hero_mage_0.svg" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/hero_mage_1.svg" id="3"]
 [ext_resource type="SpriteFrames" path="res://assets/vfx/hit_fire/hit_fire.frames.tres" id="4"]
 [ext_resource type="SpriteFrames" path="res://assets/vfx/frost_nova/frost_nova.frames.tres" id="5"]
 
@@ -14,8 +16,8 @@ block_count = 0
 strong_vs = Array[int]([0])
 weak_vs = Array[int]([3])
 role = "마법사 · 갑옷을 녹이는 범위 공격"
-frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
-frame_time = 0.3
+frames = Array[Texture2D]([ExtResource("f0"), ExtResource("f1"), ExtResource("f2"), ExtResource("f3")])
+frame_time = 0.18
 attack = 2
 element = 0
 radius = 26.0

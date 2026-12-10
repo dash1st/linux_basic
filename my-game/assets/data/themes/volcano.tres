@@ -1,20 +1,22 @@
 [gd_resource type="Resource" script_class="StageTheme" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/sprites/gemini/bg_volcano.png" id="bg"]
 [ext_resource type="Script" path="res://src/stage/stage_theme.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/cartoon/basalt_plain.svg" id="2"]
 [ext_resource type="Texture2D" path="res://assets/sprites/cartoon/basalt_a.svg" id="3"]
 [ext_resource type="Texture2D" path="res://assets/sprites/cartoon/basalt_b.svg" id="4"]
 [ext_resource type="Texture2D" path="res://assets/sprites/cartoon/path_ash_a.svg" id="5"]
 [ext_resource type="Texture2D" path="res://assets/sprites/cartoon/path_ash_b.svg" id="6"]
-[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/lava_crack.svg" id="7"]
-[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/ember_stone.svg" id="8"]
-[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/dead_stump.svg" id="9"]
-[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/smoke_vent.svg" id="10"]
+[ext_resource type="Texture2D" path="res://assets/sprites/grok/deco_vent.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/grok/deco_ash_rocks.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/sprites/grok/deco_mud.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/sprites/grok/deco_vent.png" id="10"]
 
 [resource]
 script = ExtResource("1")
 id = &"volcano"
 display_name = "화산"
+background_texture = ExtResource("bg")
 ground_textures = Array[Texture2D]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
 path_textures = Array[Texture2D]([ExtResource("5"), ExtResource("6")])
 decoration_textures = Array[Texture2D]([ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")])
