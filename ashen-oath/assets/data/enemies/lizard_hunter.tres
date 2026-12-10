@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "lizard_hunter"
+display_name = "도마뱀 추적자"
+sprite = "lizard_m"
+max_hp = 24.0
+speed = 40.0
+damage = 9.0
+xp = 4.0
+radius = 5.0
+mass = 1.1
+appear_after = 30.0
+weight = 0.25
+min_floor = 3
+tint = Color(0.85, 1.2, 0.85, 1)
+windup = 0.6
+attack_cooldown = 3.0
+ranged = true
+keep_distance = 145.0
+attack_range = 195.0
+projectile_speed = 95.0
+pattern = "homing"
+shots = 1
+spread_deg = 0.0
+proj_kind = "homing"

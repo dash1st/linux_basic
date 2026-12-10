@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "goblin_bomber"
+display_name = "고블린 폭탄병"
+sprite = "wogol"
+max_hp = 18.0
+speed = 36.0
+damage = 12.0
+xp = 3.5
+radius = 5.0
+mass = 1.1
+appear_after = 70.0
+weight = 0.3
+min_floor = 1
+tint = Color(1.25, 1.0, 0.75, 1)
+windup = 0.6
+attack_cooldown = 3.4
+ranged = true
+keep_distance = 115.0
+attack_range = 165.0
+projectile_speed = 0.0
+pattern = "lob"
+shots = 1
+spread_deg = 0.0
+proj_kind = "bomb"

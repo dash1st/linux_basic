@@ -142,7 +142,7 @@ func _run() -> void:
 	_check(not attacked, "은신 중 적이 공격 시작 못 함")
 	await _until(func(): return not p.stealth, 60)
 	await _frames(2)
-	_check(not p.stealth and p.speed_bonus == 1.0 and (not is_instance_valid(g) or g.hp < orc.max_hp * 1.0), "끝날 때 그림자 폭발 (피해)")
+	_check(not p.stealth and p.speed_bonus == 1.0 and (not is_instance_valid(g) or g.hp < g.spawn_hp), "끝날 때 그림자 폭발 (피해)")
 	_check(not is_instance_valid(g) or g.stun_t > 0.5, "폭발로 기절")
 
 	# 5) R 처형: 체력 30% 이하는 즉사, 무적

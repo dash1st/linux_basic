@@ -23,7 +23,8 @@ const TYPES := {
 const HERO_TYPE := {"knight": "physical", "elementalist": "magic", "shadow": "shadow", "cleric": "holy"}
 ## 적 id → 종족
 const RACE := {
-	"goblin": "beast", "spiderling": "beast", "spider_egg": "beast", "goblin_chief": "beast", "spider_queen": "beast",
+	"goblin": "beast", "goblin_bomber": "beast", "lizard_hunter": "beast", "skeleton_archer": "undead",
+	"dark_mage": "demon", "hex_priest": "demon", "spiderling": "beast", "spider_egg": "beast", "goblin_chief": "beast", "spider_queen": "beast",
 	"orc_warrior": "armored", "stone_golem": "armored", "fallen_knight": "armored",
 	"skeleton": "undead", "big_zombie": "undead", "rot_zombie": "undead", "phylactery": "undead", "lich": "undead",
 	"plague_giant": "undead",

@@ -106,10 +106,10 @@ func _host() -> void:
 	# 함께 효과: 가까이
 	main.player.global_position = main.dungeon.center()
 	await _sync(3)
-	_check(await _until(func(): return main.bond.active and main.stats.bond_regen > 0.0, 3.0), "성직자 곁: 방장 체력 회복 효과 (%s)" % main.bond_text())
+	_check(await _until(func(): return main.bond.active and main.stats.bond_heal > 0.0, 3.0), "성직자 곁: 방장 체력 회복 효과 (%s)" % main.bond_text())
 	await _sync(4)
 	main.player.global_position = main.dungeon.center() + Vector2(-300, 0)
-	_check(await _until(func(): return not main.bond.active and main.stats.bond_regen == 0.0, 3.0), "멀어지면 함께 효과 꺼짐")
+	_check(await _until(func(): return not main.bond.active and main.stats.bond_heal == 0.0, 3.0), "멀어지면 함께 효과 꺼짐")
 	await _sync(5)
 	# 방장 무기(방패 밀치기) 발사 → 손님 화면에 연출
 	main.player.global_position = main.dungeon.center()

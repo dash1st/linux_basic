@@ -12,6 +12,11 @@ const DEFS := [
 	preload("res://assets/data/enemies/orc_shaman.tres"),
 	preload("res://assets/data/enemies/imp.tres"),
 	preload("res://assets/data/enemies/big_zombie.tres"),
+	preload("res://assets/data/enemies/skeleton_archer.tres"),
+	preload("res://assets/data/enemies/goblin_bomber.tres"),
+	preload("res://assets/data/enemies/dark_mage.tres"),
+	preload("res://assets/data/enemies/hex_priest.tres"),
+	preload("res://assets/data/enemies/lizard_hunter.tres"),
 ]
 
 var config: GameConfig

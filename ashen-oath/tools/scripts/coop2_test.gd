@@ -108,7 +108,13 @@ func _host() -> void:
 	var xp_before := main.xp
 	gobs[0].take_damage(99999.0)
 	await _wait(0.3)
-	_check(main.xp > xp_before or main.level > 1, "처치 → 방장 경험치")
+	_check(main.xp > xp_before or main.level > 1, "내가 잡음 → 방장 경험치")
+	# 0.18: 경험치는 잡은 사람만 — 손님이 잡은 적은 손님 몫
+	var xp_mid := main.xp
+	var k_mid := main.kills
+	gobs[1].remote_hit(99999.0, Vector2.ZERO, 0.0, false, "")
+	await _wait(0.3)
+	_check(main.xp == xp_mid and main.kills == k_mid, "손님이 잡은 적 → 방장 경험치·처치 수 그대로")
 	await _sync(4)
 	# 4) 적이 손님을 때림: 오크를 손님 바로 옆에
 	for g in gobs:
@@ -126,10 +132,14 @@ func _host() -> void:
 	await _sync(6)
 	if is_instance_valid(o):
 		main.enemies.remove(o)
-	# 6) 카드 고르기 멈춤: 큰 경험치 적 처치 → 둘 다 레벨업
+	# 6) 카드 고르기 멈춤: 큰 경험치 적을 각자 처치 → 둘 다 레벨업
 	var big := main.enemies.spawn(goblin, main.player.global_position + Vector2(100, 0))
 	big.xp_mult = 200.0
 	big.take_damage(99999.0)
+	# 0.18: 경험치는 잡은 사람만 → 손님 몫 큰 적은 손님이 잡은 것으로
+	var big2 := main.enemies.spawn(goblin, main.player.global_position + Vector2(-100, 0))
+	big2.xp_mult = 200.0
+	big2.remote_hit(99999.0, Vector2.ZERO, 0.0, false, "")
 	var opened := await _until(func(): return main.level_up.visible, 2.0)
 	_check(opened and paused, "방장 레벨업 → 멈춤")
 	await _wait(0.4)
@@ -170,9 +180,10 @@ func _guest() -> void:
 	await _sync(3)
 	# 3) 처치 → 경험치·처치 수 공유, 적 하나 사라짐
 	# 처음 경험치는 0이므로 0보다 크면 받은 것 (방장 처치가 이 줄보다 먼저 올 수도 있어 시작값과 비교하지 않는다)
-	var shared := await _until(func(): return main.kills >= 1 and (main.xp > 0.0 or main.level > 1), 3.0)
-	_check(shared, "방장 쪽 처치 → 손님 경험치·처치 수")
-	_check(await _until(func(): return main.enemies.count() == 2, 2.0), "죽은 적이 손님 화면에서 사라짐")
+	var shared := await _until(func(): return main.kills == 1 and (main.xp > 0.0 or main.level > 1), 3.0)
+	await _wait(0.5)
+	_check(shared and main.kills == 1, "내가 잡은 것만 손님 경험치·처치 수 (방장 처치는 안 받음, %d)" % main.kills)
+	_check(await _until(func(): return main.enemies.count() == 1, 2.0), "죽은 적이 손님 화면에서 사라짐")
 	await _sync(4)
 	# 4) 맞기
 	main.player.hp = main.player.max_hp()

@@ -2,15 +2,15 @@ class_name BondLink
 extends Node2D
 ## 협동 "함께 효과": 동료와 RANGE 안에 있으면 동료 직업에 따라 내게 효과가 붙는다.
 ## 바닥에 둘을 잇는 빛줄기를 그린다 (붙어 있으면 밝게 흐르고, 조금 멀면 흐리게).
-##   방패기사 곁: 받는 피해 -20% / 원소술사 곁: 재사용 대기 -15% / 그림자 사냥꾼 곁: 치명타 +12% / 성직자 곁: 초당 체력 2 회복
+##   방패기사 곁: 받는 피해 -20% / 원소술사 곁: 재사용 대기 -15% / 그림자 사냥꾼 곁: 치명타 +12% / 성직자 곁: 받는 회복량 +40%
 
 const RANGE := 100.0
-## 직업 → [짧은 설명, 받는 피해 배율, 재사용 배율, 치명타 +, 초당 회복]
+## 직업 → [짧은 설명, 받는 피해 배율, 재사용 배율, 치명타 +, 받는 회복 +]
 const BONDS := {
 	"knight": ["받는 피해 -20%", 0.8, 1.0, 0.0, 0.0],
 	"elementalist": ["재사용 대기 -15%", 1.0, 0.85, 0.0, 0.0],
 	"shadow": ["치명타 +12%", 1.0, 1.0, 0.12, 0.0],
-	"cleric": ["체력 회복 초당 2", 1.0, 1.0, 0.0, 2.0],
+	"cleric": ["받는 회복 +40%", 1.0, 1.0, 0.0, 0.4],
 }
 
 var me: Node2D
@@ -30,7 +30,7 @@ func update(stats: PlayerStats, my_dead: bool, delta: float) -> bool:
 	stats.bond_guard = 1.0
 	stats.bond_cooldown = 1.0
 	stats.bond_crit = 0.0
-	stats.bond_regen = 0.0
+	stats.bond_heal = 0.0
 	var was := active
 	active = false
 	if me == null or partner == null or not is_instance_valid(partner):
@@ -45,7 +45,7 @@ func update(stats: PlayerStats, my_dead: bool, delta: float) -> bool:
 		stats.bond_guard = b[1]
 		stats.bond_cooldown = b[2]
 		stats.bond_crit = b[3]
-		stats.bond_regen = b[4]
+		stats.bond_heal = b[4]
 		if not was:
 			Fx.text(get_parent(), me.global_position - Vector2(0, 34), text_for(partner.hero.id), Color(color, 1.0), 8)
 	queue_redraw()

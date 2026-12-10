@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "skeleton_archer"
+display_name = "해골 궁수"
+sprite = "skelet"
+max_hp = 14.0
+speed = 38.0
+damage = 6.0
+xp = 2.5
+radius = 5.0
+mass = 1.1
+appear_after = 40.0
+weight = 0.35
+min_floor = 1
+tint = Color(0.8, 0.9, 1.25, 1)
+windup = 0.5
+attack_cooldown = 2.4
+ranged = true
+keep_distance = 125.0
+attack_range = 175.0
+projectile_speed = 220.0
+pattern = "burst"
+shots = 3
+spread_deg = 0.0
+proj_kind = "arrow"

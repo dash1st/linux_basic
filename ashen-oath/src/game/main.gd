@@ -162,6 +162,7 @@ func _ready() -> void:
 	add_child(enemies)
 	enemies.setup(config, player, actors)
 	enemies.world = fx_layer
+	enemies.floor_layer = floor_layer
 	enemies.dungeon = dungeon
 
 	spawner = WaveSpawner.new()
@@ -711,14 +712,17 @@ func _on_enemy_killed(e: Enemy) -> void:
 		_after_mini_death.call_deferred(e, e.global_position)
 	elif e is Boss:
 		_on_boss_killed(e as Boss)
-	kills += 1
-	rings.on_kill()
-	if Net.inst.active:
-		Net.inst.send(0, "xp", [e.def.xp * e.xp_mult])
-	hud.set_kills(kills)
-	if Net.inst.active:
-		add_xp(e.def.xp * e.xp_mult * stats.xp_mult)  # 협동: 보석 없이 바로 (둘 다 같은 양을 받는다)
+	if Net.inst.active and e._remote_hit:
+		Net.inst.send(0, "xp", [e.def.xp * e.xp_mult])  # 협동: 동료(손님)가 잡음 → 손님만 경험치
+	elif Net.inst.active and Net.inst.is_host():
+		coop_xp(e.def.xp * e.xp_mult)  # 내가 잡음 → 나만 (보석 없이 바로)
+	elif Net.inst.active:
+		pass  # 손님 화면 꼭두각시 죽음: 경험치는 방장이 보내는 "xp"로만
 	else:
+		kills += 1
+		rings.on_kill()
+		hud.set_kills(kills)
+		skills.add_rage(config.rage_per_kill)
 		gems.drop(e.global_position - Vector2(0, 4), e.def.xp * e.xp_mult)
 	if e.elite:
 		elite_kills += 1
@@ -727,7 +731,6 @@ func _on_enemy_killed(e: Enemy) -> void:
 		Fx.text(fx_layer, e.body_center() - Vector2(0, 12), "엘리트 처치!", UiKit.GOLD)
 		Fx.ring(fx_layer, e.body_center(), 30.0, Color(2.0, 1.6, 0.6), 0.4)
 		camera.shake(3.0)
-	skills.add_rage(config.rage_per_kill)
 
 
 func _on_evolved(w: Weapon) -> void:
@@ -1010,7 +1013,7 @@ func coop_continue() -> void:
 	get_tree().paused = false
 
 
-## 협동 손님: 방장 쪽 처치 하나 (경험치·처치 수·분노·흡혈 반지)
+## 협동: 내가 잡은 처치 하나 (경험치·처치 수·분노·흡혈 반지) — 동료 처치는 동료 몫
 func coop_xp(amount: float) -> void:
 	kills += 1
 	hud.set_kills(kills)

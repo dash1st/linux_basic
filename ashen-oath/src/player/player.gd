@@ -300,6 +300,8 @@ func give_shield(seconds: float, mult: float) -> void:
 func heal(amount: float) -> void:
 	if dead:
 		return
+	if stats != null:
+		amount *= stats.heal_mult + stats.bond_heal
 	hp = minf(max_hp(), hp + amount)
 	hp_changed.emit(hp, max_hp())
 
@@ -314,8 +316,6 @@ func _physics_process(delta: float) -> void:
 			press_parry()
 	_tick_buffer(delta)
 	_tick_timers(delta)
-	if stats.regen + stats.bond_regen > 0.0 and hp < max_hp():
-		heal((stats.regen + stats.bond_regen) * delta)
 	if shield_t > 0.0:
 		shield_t -= delta
 		if shield_t <= 0.0 and is_instance_valid(_shield_fx):

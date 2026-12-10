@@ -99,8 +99,8 @@ extends Resource
 @export var final_floor: int = 6
 ## 층이 오를 때마다 적 체력·피해 증가 비율 (2층 = 1 + 값)
 ## 모든 층 적 체력·공격 기본 배율 (0.17 난이도 상향)
-@export var enemy_hp_base: float = 1.3
-@export var enemy_dmg_base: float = 1.25
+@export var enemy_hp_base: float = 1.45
+@export var enemy_dmg_base: float = 1.35
 @export var floor_hp_scale: float = 0.6
 @export var floor_dmg_scale: float = 0.25
 ## 층이 오를 때마다 웨이브를 이만큼 앞당긴다 (초) — 센 적이 일찍 나옴

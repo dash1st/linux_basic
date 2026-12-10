@@ -169,16 +169,18 @@ func _run() -> void:
 	p.hurt(10.0)
 	_check(is_equal_approx(hp0 - p.hp, 7.0), "철갑: 피해 10 → %.1f" % (hp0 - p.hp))
 	p.hp = 50.0
-	main.stats.apply("regen", 2.0)
 	await _frames(60)
-	_check(p.hp > 51.5, "재생: 1초에 체력 %.1f 회복" % (p.hp - 50.0))
+	_check(p.hp == 50.0, "자동 재생 없음 (%.1f)" % p.hp)
+	main.stats.apply("heal", 0.5)
+	p.heal(10.0)
+	_check(is_equal_approx(p.hp, 65.0), "축복의 성배: 회복 10 → %.1f" % (p.hp - 50.0))
 	main.skills.rage = 0.0
 	main.stats.apply("rage", 1.0)
 	p.hp = p.max_hp()
 	main.skills.add_rage(10.0)
 	_check(is_equal_approx(main.skills.rage, 20.0), "광전사: 분노 충전 2배 (%.0f)" % main.skills.rage)
 	var regen_def: PassiveDef = Registry.PASSIVES["regen"]
-	_check(regen_def.desc().contains("0.4"), "설명 소수점 표시: " + regen_def.desc())
+	_check(regen_def.desc().contains("15"), "성배 설명: " + regen_def.desc())
 	_check(Registry.WEAPONS.size() + Registry.PASSIVES.size() >= 13, "카드 종류 %d" % (Registry.WEAPONS.size() + Registry.PASSIVES.size()))
 
 	var args := OS.get_cmdline_user_args()

@@ -72,6 +72,8 @@ func roll_choices(n: int = 3) -> Array[Dictionary]:
 	for id: String in Registry.PASSIVES:
 		var pd: PassiveDef = Registry.PASSIVES[id]
 		var lv: int = passives.get(id, 0)
+		if pd.stat == "pickup" and Net.inst.active:
+			continue  # 협동은 경험치가 바로 들어와 자석이 쓸모없음
 		if lv < pd.max_level:
 			pool.append({kind = "passive", id = id, title = pd.display_name,
 				desc = pd.desc(), icon = pd.icon, level = lv + 1})

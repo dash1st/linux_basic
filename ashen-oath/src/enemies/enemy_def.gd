@@ -38,6 +38,14 @@ extends Resource
 ## 이 거리 안이면 공격 예고 시작 (px)
 @export var attack_range: float = 150.0
 @export var projectile_speed: float = 110.0
+## 쏘는 방식: aimed 한 발 / spread 부채꼴 / burst 연사 / ring 사방 / lob 포물선 폭탄(바닥 예고) / homing 유도
+@export var pattern: String = "aimed"
+## spread·burst·ring 발 수
+@export var shots: int = 1
+## spread 한 발 사이 각도
+@export var spread_deg: float = 15.0
+## 투사체 모양 (EnemyProjectile.kind): "" 마법구 / arrow / bomb / hex / homing
+@export var proj_kind: String = ""
 
 ## true면 움직이지도 공격하지도 않는다 (알, 성물함)
 @export var stationary: bool = false

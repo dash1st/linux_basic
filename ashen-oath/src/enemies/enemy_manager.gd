@@ -25,6 +25,8 @@ var actors: Node2D
 var enemies: Array[Enemy] = []
 ## 투사체를 붙일 곳·벽 판정 (Main이 넣어줌, 없으면 원거리 공격 안 함)
 var world: Node2D
+## 바닥 예고를 그릴 곳 (폭탄병)
+var floor_layer: Node2D
 var dungeon: DungeonFloor
 
 ## 층 배율 (Main이 층마다 바꾼다): 새로 생기는 적의 체력·피해
@@ -256,16 +258,69 @@ func _hatch(egg: Enemy) -> void:
 func _shoot(e: Enemy, tgt: Player = null) -> void:
 	if tgt == null:
 		tgt = player
+	var aim := (tgt.body_center() - e.body_center()).normalized()
+	var d := e.def
+	match d.pattern:
+		"spread":
+			for i in d.shots:
+				_proj(e, tgt, aim.rotated(deg_to_rad(d.spread_deg) * (i - (d.shots - 1) / 2.0)))
+		"ring":
+			var a0 := randf() * TAU
+			for i in d.shots:
+				_proj(e, tgt, Vector2.from_angle(a0 + TAU * i / d.shots))
+		"burst":
+			_proj(e, tgt, aim)
+			for i in range(1, d.shots):
+				get_tree().create_timer(0.13 * i, false).timeout.connect(func():
+					if is_instance_valid(e) and not e.dead and e.stun_t <= 0.0 and is_instance_valid(tgt):
+						_proj(e, tgt, (tgt.body_center() - e.body_center()).normalized()))
+		"lob":
+			_lob(e, tgt)
+		"homing":
+			var b := _proj(e, tgt, aim)
+			b.homing = 2.4
+			b.lifetime = 3.5
+		_:
+			_proj(e, tgt, aim)
+	Sfx.play("fireball")
+
+
+func _proj(e: Enemy, tgt: Player, dir: Vector2) -> EnemyProjectile:
 	var b := EnemyProjectile.new()
-	var from := e.body_center()
-	b.position = from
-	b.velocity = (tgt.body_center() - from).normalized() * e.def.projectile_speed
+	b.position = e.body_center()
+	b.velocity = dir * e.def.projectile_speed
 	b.damage = e.def.damage * e.damage_mult
+	b.kind = e.def.proj_kind
 	b.player = tgt
 	b.enemies = self
 	b.dungeon = dungeon
+	b.source = e
+	if b.kind == "arrow":
+		b.hit_radius = 5.0
 	world.add_child(b)
-	Sfx.play("fireball")
+	return b
+
+
+## 포물선 폭탄: 플레이어가 갈 곳(조금 앞)에 바닥 예고 → 날아가 터짐 (구르기로 피하기)
+func _lob(e: Enemy, tgt: Player) -> void:
+	var lead := tgt.velocity * 0.4 if "velocity" in tgt else Vector2.ZERO
+	var to := tgt.global_position + lead.limit_length(50.0)
+	if dungeon != null and dungeon.is_blocked(to):
+		to = tgt.global_position
+	var b := EnemyProjectile.new()
+	b.position = e.body_center()
+	b.kind = "bomb"
+	b.lob_from = b.position
+	b.lob_to = to
+	b.lob_time = EnemyProjectile.LOB_TIME
+	b.velocity = (to - b.position) / b.lob_time
+	b.damage = e.def.damage * e.damage_mult
+	b.player = tgt
+	b.enemies = self
+	b.source = e
+	world.add_child(b)
+	var fl: Node = floor_layer if floor_layer != null else world
+	Telegraph.circle(fl, to, EnemyProjectile.BOMB_RADIUS, b.lob_time, Color(2.0, 0.9, 0.3))
 
 
 func _key(p: Vector2) -> Vector2i:

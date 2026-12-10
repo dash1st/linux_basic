@@ -14,7 +14,8 @@ var armor := 0.0
 ## 분노 충전 배율
 var rage_mult := 1.0
 ## 초당 체력 회복
-var regen := 0.0
+## 받는 회복량 배율 (자동 재생은 없앰: 회복은 성직자·반지·물약 몫)
+var heal_mult := 1.0
 ## 패링 판정 추가 시간 (초)
 var parry_bonus := 0.0
 ## 무기 치명타 확률 (0~1)
@@ -25,7 +26,7 @@ var xp_mult := 1.0
 var bond_guard := 1.0
 var bond_cooldown := 1.0
 var bond_crit := 0.0
-var bond_regen := 0.0
+var bond_heal := 0.0
 
 
 ## PassiveDef.stat 이름으로 한 단계 올린다.
@@ -40,7 +41,7 @@ func apply(stat: String, amount: float) -> void:
 		"amount": amount_bonus += int(amount)
 		"armor": armor = minf(0.6, armor + amount)
 		"rage": rage_mult += amount
-		"regen": regen += amount
+		"heal": heal_mult += amount
 		"parry": parry_bonus += amount
 		"crit": crit_chance = minf(0.75, crit_chance + amount)
 		"xp": xp_mult += amount

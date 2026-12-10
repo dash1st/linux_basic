@@ -16,7 +16,7 @@ extends Node
 const DEF_IDS := ["goblin", "skeleton", "orc_warrior", "orc_shaman", "imp", "big_zombie", "spiderling", "spider_egg",
 	"phylactery", "rot_zombie", "goblin_chief", "shadow_assassin", "flame_spirit", "spider_queen", "stone_golem", "lich",
 	"fallen_knight", "plague_giant", "ashen_lord", "arbiter"]
-const KINDS := ["", "web", "rock", "fire", "slash"]
+const KINDS := ["", "web", "rock", "fire", "slash", "arrow", "bomb", "hex", "homing"]
 const SNAP_HZ := 15.0
 ## 2명일 때 적 체력·생성 배율
 const COOP_SCALE := 1.4
