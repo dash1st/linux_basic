@@ -360,6 +360,9 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 			var ev: Enemy = main.enemies.by_id.get(int(args[0]))
 			if ev != null and is_instance_valid(ev):
 				ev.expose(args[1])
+		"shock":
+			# 손님이 패링: 방장 적에 충격파
+			ParryFeedback.shockwave(main, args[0], args[1])
 		"stun":
 			var en2: Enemy = main.enemies.by_id.get(int(args[0]))
 			if en2 != null and is_instance_valid(en2):

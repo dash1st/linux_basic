@@ -40,6 +40,7 @@ var skills: SkillSet
 var time_fx: TimeFx
 var screen_fx: ScreenFx
 var sfx: Sfx
+var ambience: Ambience
 var interactions: Interactions
 ## 바닥에 깔리는 것 (함정 가시) — actors 아래
 var floor_layer: Node2D
@@ -111,6 +112,8 @@ func _ready() -> void:
 	sfx = Sfx.new()
 	sfx.name = "Sfx"
 	add_child(sfx)
+	ambience = Ambience.new()
+	add_child(ambience)
 	time_fx = TimeFx.new()
 	time_fx.name = "TimeFx"
 	add_child(time_fx)
@@ -265,6 +268,8 @@ func _ready() -> void:
 	hud.set_floor(floor_num)
 	if config.floor_ambient.size() > 0:
 		_ambient.color = config.floor_ambient[0]
+	ambience.player = player
+	ambience.set_floor(1)
 
 
 ## 휴대폰에서 앱을 내리거나 창이 포커스를 잃으면 자동 일시정지
@@ -625,6 +630,7 @@ func _build_floor(n: int) -> void:
 	spawner.floor_num = n
 	if not config.floor_ambient.is_empty():
 		_ambient.color = config.floor_ambient[mini(n - 1, config.floor_ambient.size() - 1)]
+	ambience.set_floor(n)
 	hud.set_floor(n)
 
 
@@ -747,13 +753,7 @@ func _on_parried(attacker: Node) -> void:
 			target = b.source  # 바위는 던진 석상에게 되돌아간다
 		var dir := (target.body_center() - b.global_position) if target != null else -b.velocity
 		b.reflect(dir, b.damage * config.reflect_damage_mult * stats.damage_mult)
-	time_fx.hitstop_then_slowmo(config.parry_hitstop, config.parry_slowmo, config.parry_slowmo_scale)
-	screen_fx.flash(Color(1, 1, 1, 0.55), 0.15)
-	camera.punch(1.06)
-	camera.shake(2.0)
-	Fx.ring(fx_layer, player.body_center(), 22.0, Color(1.8, 1.8, 2.2), 0.2)
-	Fx.text(fx_layer, player.body_center() - Vector2(0, 20), "패링!", Color("bfe3ff"))
-	Sfx.play("parry")
+	ParryFeedback.play(self, attacker)
 	skills.on_parried()
 	rings.on_parried(attacker)
 

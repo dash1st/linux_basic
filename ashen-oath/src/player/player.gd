@@ -37,6 +37,9 @@ var rolling := 0.0
 var roll_charges := 1
 ## 패링 판정 남은 시간
 var parry_window := 0.0
+## 선입력 남은 시간 (못 쓰는 순간 누른 구르기·패링을 기억)
+var buf_roll := 0.0
+var buf_parry := 0.0
 ## 패링을 다시 누를 수 있을 때까지
 var parry_lock := 0.0
 var blocking := false
@@ -162,11 +165,29 @@ func try_roll() -> bool:
 	return true
 
 
+## 키를 누름: 지금 못 구르면 선입력으로 기억
+func press_roll() -> void:
+	buf_parry = 0.0
+	buf_roll = 0.0 if try_roll() else config.input_buffer
+
+
+func press_parry() -> void:
+	buf_roll = 0.0
+	buf_parry = 0.0 if try_parry() else config.input_buffer
+
+
+func _tick_buffer(delta: float) -> void:
+	if buf_roll > 0.0:
+		buf_roll = 0.0 if try_roll() else maxf(0.0, buf_roll - delta)
+	if buf_parry > 0.0:
+		buf_parry = 0.0 if try_parry() else maxf(0.0, buf_parry - delta)
+
+
 ## 패링: 이 순간부터 parry_window 안에 맞으면 패링
 func try_parry() -> bool:
 	if dead or rolling > 0.0 or _dash_t > 0.0 or parry_lock > 0.0:
 		return false
-	parry_window = hero.parry_window + stats.parry_bonus
+	parry_window = hero.parry_window + stats.parry_bonus + (config.touch_parry_bonus if UiKit.is_touch() else 0.0)
 	parry_lock = parry_window + config.parry_whiff_lock
 	return true
 
@@ -288,9 +309,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if input_enabled:
 		if Input.is_action_just_pressed("dodge"):
-			try_roll()
+			press_roll()
 		if Input.is_action_just_pressed("parry"):
-			try_parry()
+			press_parry()
+	_tick_buffer(delta)
 	_tick_timers(delta)
 	if stats.regen + stats.bond_regen > 0.0 and hp < max_hp():
 		heal((stats.regen + stats.bond_regen) * delta)

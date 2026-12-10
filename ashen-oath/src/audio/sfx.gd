@@ -27,6 +27,8 @@ const SOUNDS := {
 	"ring": [-6.0, 200, 0.0],
 	"thunder": [-9.0, 90, 0.1],
 	"stairs": [-5.0, 300, 0.0],
+	"parry_ring": [-9.0, 60, 0.03],
+	"parry_thump": [-3.0, 60, 0.05],
 }
 
 static var _inst: Sfx

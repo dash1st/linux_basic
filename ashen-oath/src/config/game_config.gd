@@ -33,6 +33,16 @@ extends Resource
 @export var block_move_mult: float = 0.5
 ## 패링으로 반사한 투사체 피해 배율 (원래 피해 기준)
 @export var reflect_damage_mult: float = 3.0
+## 패링 손맛 (0.18): 줌 펀치 배율·시간(실제 초), 충격파 반경·기절·미는 힘 (일반 적만 — 보스·미니보스 제외)
+@export var parry_zoom: float = 1.08
+@export var parry_zoom_time: float = 0.15
+@export var parry_shock_radius: float = 90.0
+@export var parry_shock_stun: float = 0.5
+@export var parry_shock_force: float = 260.0
+## 터치 화면(휴대폰)에서 패링 판정 시간 보정
+@export var touch_parry_bonus: float = 0.05
+## 선입력: 구르기·패링을 못 쓰는 순간 누르면 이 시간(초) 안에 가능해지는 즉시 실행
+@export var input_buffer: float = 0.12
 
 @export_group("Rage")
 ## 분노 게이지 (궁극기). 가득 차면 R

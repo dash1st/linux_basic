@@ -140,6 +140,16 @@ func _host() -> void:
 	_check(up and main.player.hp >= main.player.max_hp() * 0.45, "부활의 기적으로 먼 곳에서 일어남 (체력 %.0f)" % main.player.hp)
 	gob.take_damage(1e7)
 	await _sync(10)
+	# 0.18: 손님이 패링 → 방장 쪽 적에 충격파 (기절)
+	var g2 := Enemy.new()
+	main.enemies.spawn(load("res://assets/data/enemies/goblin.tres"), proxy.global_position + Vector2(24, 0), g2)
+	g2.hp = 1e6
+	g2.spawn_hp = 1e6
+	g2.stun_t = 0.0
+	await _sync(11)
+	_check(await _until(func(): return g2.stun_t > 0.0, 3.0), "손님 패링 충격파가 방장 적을 기절시킴")
+	g2.take_damage(1e7)
+	await _sync(12)
 
 
 func _guest() -> void:
@@ -171,3 +181,7 @@ func _guest() -> void:
 	_check(main.skills.try_use(SkillSet.ULT), "손님 부활의 기적 (멀리서)")
 	_check(not main.partner_downed, "동료 쓰러짐 풀림")
 	await _sync(10)
+	await _sync(11)
+	ParryFeedback.play(main, null)
+	_check(true, "손님 패링 연출 (충격파는 방장에게 보냄)")
+	await _sync(12)
