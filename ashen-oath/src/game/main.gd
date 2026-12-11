@@ -353,31 +353,10 @@ func _setup_coop() -> void:
 	coop.name = "CoopSync"
 	add_child(coop)
 	coop.setup(self)
-	var ids: Array = Net.inst.order()
-	var my_index := ids.find(Net.inst.my_id())
-	player.global_position = dungeon.center() + Vector2(-16 + 32 * my_index, 0)
+	player.global_position = dungeon.center() + Vector2(-16 + 32 * Net.inst.order().find(Net.inst.my_id()), 0)
 	enemies.targets = [player]
 	for id in Net.inst.others():
-		var info: Dictionary = Net.inst.players[id]
-		var hero := Registry.hero(str(info.get("hero", "knight")))
-		var label := "P%d" % (ids.find(id) + 1)
-		var start := dungeon.center() + Vector2(-16 + 32 * ids.find(id), 0)
-		if host:
-			var pp := ProxyPlayer.new()
-			pp.name = "Proxy%d" % id
-			pp.position = start
-			actors.add_child(pp)
-			pp.setup_proxy(config, hero, id, label)
-			enemies.targets.append(pp)
-			remotes[id] = pp
-			Enemy.remote_hero = hero.id
-		else:
-			var rp := RemotePlayer.new()
-			rp.name = "Remote%d" % id
-			rp.setup(id, hero, label)
-			rp.position = start
-			actors.add_child(rp)
-			remotes[id] = rp
+		coop.add_partner(id)
 	if host:
 		spawner.rate_mult = CoopSync.COOP_SCALE
 		enemies.hp_mult *= CoopSync.COOP_SCALE
@@ -385,20 +364,10 @@ func _setup_coop() -> void:
 		spawner.enabled = false
 		enemies.puppet = true
 		pass
-	var partner := partner_node()
-	if partner != null:
-		partner_panel = PartnerPanel.new()
-		partner_panel.name = "PartnerPanel"
-		hud.add_child(partner_panel)
-		partner_panel.setup(self, partner, "P%d" % (ids.find(remotes.keys()[0]) + 1))
-		UiKit.place(partner_panel, Vector2(0, 0), Vector2(6, 44), Vector2(110, 40))
-		bond = BondLink.new()
-		bond.name = "BondLink"
-		bond.me = player
-		bond.partner = partner
-		floor_layer.add_child(bond)
+	coop.attach_partner_ui()
 	Net.inst.state_received.connect(_on_remote_state)
 	Net.inst.peer_left.connect(_on_peer_left)
+	Net.inst.peer_joined.connect(coop.on_rejoin)
 	Net.inst.host_left.connect(_on_host_left)
 	Net.inst.status_changed.connect(_on_net_status)
 	screen_fx.cutin("함께하기", Color("8fe3ff"), 0.6)

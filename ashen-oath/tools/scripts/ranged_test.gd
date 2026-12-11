@@ -146,6 +146,27 @@ func _run() -> void:
 		seen[sp.pick_def().id] = true
 	_check(seen.has("dark_mage") and seen.has("hex_priest") and seen.has("lizard_hunter"), "3층: 원거리 적 5종 모두 나옴")
 
+	# 협동 어그로: 적은 둘 중 한 사람 둘레에 번갈아 생긴다 (예전엔 방장 둘레에만 → 늘 방장 쪽으로 몰림)
+	p.global_position = main.dungeon.center() + Vector2(-200, 0)
+	var proxy := ProxyPlayer.new()
+	proxy.position = main.dungeon.center() + Vector2(200, 0)
+	main.actors.add_child(proxy)
+	proxy.setup_proxy(main.config, Registry.hero("cleric"), 99, "P2")
+	main.enemies.targets = [p, proxy]
+	await _frames(2)
+	var near_proxy := 0
+	var total := 0
+	for i in 200:
+		var sp_pt := main.spawner.find_spawn_point()
+		if sp_pt == Vector2.INF:
+			continue
+		total += 1
+		if sp_pt.distance_to(proxy.global_position) < sp_pt.distance_to(p.global_position):
+			near_proxy += 1
+	_check(total > 100 and near_proxy > total * 0.3 and near_proxy < total * 0.7, "협동: 적이 두 사람 둘레에 고르게 생김 (손님 쪽 %d/%d)" % [near_proxy, total])
+	var e_near := main.enemies.spawn(load("res://assets/data/enemies/goblin.tres"), proxy.global_position + Vector2(30, 0))
+	_check(main.enemies.target_for(e_near.global_position) == proxy, "가까운 사람을 노림 (손님 옆 적 → 손님)")
+
 	main.queue_free()
 	print("RESULT: %s (%d fail)" % ["PASS" if _fails == 0 else "FAIL", _fails])
 	quit(1 if _fails > 0 else 0)

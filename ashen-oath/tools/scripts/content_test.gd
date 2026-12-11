@@ -179,6 +179,11 @@ func _run() -> void:
 	p.hp = p.max_hp()
 	main.skills.add_rage(10.0)
 	_check(is_equal_approx(main.skills.rage, 20.0), "광전사: 분노 충전 2배 (%.0f)" % main.skills.rage)
+	var missing := WaveSpawner.DEFS.filter(func(d): return not CoopSync.DEF_IDS.has(d.id)).map(func(d): return d.id)
+	for e: Array in Codex.ENEMIES + Codex.MINIBOSSES + Codex.BOSSES:
+		if not CoopSync.DEF_IDS.has(e[0]):
+			missing.append(e[0])
+	_check(missing.is_empty(), "모든 적이 협동 동기화 목록에 (없으면 손님 화면에 안 보임): %s" % [missing])
 	var regen_def: PassiveDef = Registry.PASSIVES["regen"]
 	_check(regen_def.desc().contains("15"), "성배 설명: " + regen_def.desc())
 	_check(Registry.WEAPONS.size() + Registry.PASSIVES.size() >= 13, "카드 종류 %d" % (Registry.WEAPONS.size() + Registry.PASSIVES.size()))

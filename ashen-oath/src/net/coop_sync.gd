@@ -15,7 +15,8 @@ extends Node
 
 const DEF_IDS := ["goblin", "skeleton", "orc_warrior", "orc_shaman", "imp", "big_zombie", "spiderling", "spider_egg",
 	"phylactery", "rot_zombie", "goblin_chief", "shadow_assassin", "flame_spirit", "spider_queen", "stone_golem", "lich",
-	"fallen_knight", "plague_giant", "ashen_lord", "arbiter"]
+	"fallen_knight", "plague_giant", "ashen_lord", "arbiter",
+	"skeleton_archer", "goblin_bomber", "dark_mage", "hex_priest", "lizard_hunter"]  # 새 적은 꼭 여기에 (없으면 손님 화면에 안 보임)
 const KINDS := ["", "web", "rock", "fire", "slash", "arrow", "bomb", "hex", "homing"]
 const SNAP_HZ := 15.0
 ## 2명일 때 적 체력·생성 배율
@@ -55,6 +56,8 @@ func setup(m: Main) -> void:
 		Telegraph.on_lock = func(id, pos, secs): Net.inst.send(0, "fx_lock", [id, pos, secs])
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Net.inst.event.connect(_on_event)
+	if not host:
+		Net.inst.send(Net.inst.host_id, "hello")  # 판 도중 다시 들어왔으면 방장이 지금 층을 알려 줌
 	var layer := CanvasLayer.new()
 	layer.layer = 9
 	add_child(layer)
@@ -63,6 +66,65 @@ func setup(m: Main) -> void:
 	_hold.visible = false
 	layer.add_child(_hold)
 	UiKit.wide(_hold, 120.0, 16.0)
+
+
+## 동료 하나 만들기 (방장: 적이 노리는 대역 ProxyPlayer, 손님: 받은 대로 움직이는 RemotePlayer)
+func add_partner(id: int) -> Node2D:
+	var ids: Array = Net.inst.order()
+	var info: Dictionary = Net.inst.players.get(id, {})
+	var hero := Registry.hero(str(info.get("hero", "knight")))
+	var label := "P%d" % (ids.find(id) + 1)
+	var start := main.player.global_position + Vector2(32 if ids.find(id) > 0 else -32, 0)
+	var node: Node2D
+	if host:
+		var pp := ProxyPlayer.new()
+		pp.name = "Proxy%d" % id
+		pp.position = start
+		main.actors.add_child(pp)
+		pp.setup_proxy(main.config, hero, id, label)
+		main.enemies.targets.append(pp)
+		Enemy.remote_hero = hero.id
+		node = pp
+	else:
+		var rp := RemotePlayer.new()
+		rp.name = "Remote%d" % id
+		rp.setup(id, hero, label)
+		rp.position = start
+		main.actors.add_child(rp)
+		node = rp
+	main.remotes[id] = node
+	return node
+
+
+## 왼쪽 위 동료 칸 + 함께 효과 빛줄기 (다시 들어오면 새로)
+func attach_partner_ui() -> void:
+	var partner := main.partner_node()
+	if partner == null:
+		return
+	if is_instance_valid(main.partner_panel):
+		main.partner_panel.queue_free()
+	main.partner_panel = PartnerPanel.new()
+	main.partner_panel.name = "PartnerPanel"
+	main.hud.add_child(main.partner_panel)
+	main.partner_panel.setup(main, partner, "P%d" % (Net.inst.order().find(main.remotes.keys()[0]) + 1))
+	UiKit.place(main.partner_panel, Vector2(0, 0), Vector2(6, 44), Vector2(110, 40))
+	if not is_instance_valid(main.bond):
+		main.bond = BondLink.new()
+		main.bond.name = "BondLink"
+		main.bond.me = main.player
+		main.floor_layer.add_child(main.bond)
+	main.bond.partner = partner
+
+
+## 판 중에 동료가 다시 들어옴 (중계 서버가 알려 줌): 새 캐릭터로 합류. 방장은 지금 층을 알려 준다
+func on_rejoin(id: int) -> void:
+	if main.remotes.has(id):
+		return
+	add_partner(id)
+	attach_partner_ui()
+	main.partner_downed = false
+	Fx.text(main.fx_layer, main.player.body_center() - Vector2(0, 24), "친구가 다시 들어왔다", Color("8fe3ff"))
+	# 층은 손님 화면이 다 만들어진 뒤 손님이 "hello"로 물어보면 알려 준다
 
 
 func _physics_process(delta: float) -> void:
@@ -270,8 +332,9 @@ func _apply_snap(args: Array) -> void:
 	while i + 6 < pr.size():
 		var pid := int(pr[i])
 		pseen[pid] = true
-		var b: EnemyProjectile = _projs.get(pid)
-		if b == null or not is_instance_valid(b):
+		var got: Variant = _projs.get(pid)  # 층 이동 등으로 이미 지워졌을 수 있다 (타입 변수에 넣으면 오류)
+		var b: EnemyProjectile = got if got != null and is_instance_valid(got) else null
+		if b == null:
 			b = EnemyProjectile.new()
 			b.puppet = true
 			b.net_id = pid
@@ -368,8 +431,9 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 			if not host:
 				_build_fx(args[0])
 		"fx_lock":
-			var tg: Telegraph = _fx.get(int(args[0]))
-			if tg != null and is_instance_valid(tg):
+			var tgv: Variant = _fx.get(int(args[0]))
+			if tgv != null and is_instance_valid(tgv):
+				var tg: Telegraph = tgv
 				tg.global_position = args[1]
 				tg.lock(args[2])
 		"hit":
@@ -414,6 +478,9 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 		"it_add":
 			if not host:
 				main.interactions.spawn_kind(args[0], args[1], int(args[2]))
+		"hello":
+			if host and main.floor_num > 1:
+				Net.inst.send(from_id, "floor", [main.floor_num])
 		"floor":
 			if not host:
 				main.coop_goto_floor(int(args[0]))

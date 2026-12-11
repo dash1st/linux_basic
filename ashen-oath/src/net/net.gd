@@ -12,6 +12,8 @@ signal players_changed
 signal game_started
 signal state_received(peer_id: int, data: Dictionary)
 signal peer_left(peer_id: int)
+## 판 중에 누가 다시 들어옴 (방장 화면: 동료를 다시 만든다)
+signal peer_joined(peer_id: int)
 ## 판 중에 방장이 나감 (손님은 판을 이어갈 수 없다 — 판은 방장 화면에서 돌아가므로)
 signal host_left
 ## "connecting" / "connected" / "failed" / "closed"
@@ -26,6 +28,12 @@ const PORT := 8061
 ## https 페이지에서는 같은 주소의 이 경로로 (Tailscale serve가 중계 서버로 넘긴다)
 const WSS_PATH := "/mp"
 const MAX_PLAYERS := 2
+## 살아 있음 신호 간격 / 이만큼 아무 소식이 없으면 중계 서버가 내보낸다 (휴대폰 화면이 꺼지거나 탭이 잠들면
+## 웹소켓이 Tailscale 중계 뒤에서 닫히지 않고 남아, 방이 "가득 참"으로 막히던 문제)
+const HEARTBEAT := 2.0
+const TIMEOUT := 20.0
+## 방이 가득일 때 이만큼 조용한 사람은 바로 내보내고 새 사람을 받는다
+const STALE_ON_JOIN := 6.0
 
 ## 협동 판 진행 중
 var active := false
@@ -35,10 +43,19 @@ var status := "closed"
 var players := {}
 var host_id := 0
 var seed_value := 0
+## 중계 서버: 판이 진행 중인가 (중간에 다시 들어오면 바로 판으로), 사람마다 마지막 소식 시각(ms)
+var game_on := false
+var _seen := {}
+## 살아 있음 신호를 보내는 사람 (0.18.1부터). 예전 단계 빌드는 신호가 없어 시간 초과로 내보내지 않는다
+var _hb_ok := {}
+var _hb_t := 0.0
+## 시간 초과 (테스트에서 줄일 수 있게)
+var timeout_s := TIMEOUT
 
 
 func _enter_tree() -> void:
 	inst = self
+	process_mode = Node.PROCESS_MODE_ALWAYS  # 카드 고르기 등으로 판이 멈춰도 살아 있음 신호는 계속
 
 
 func my_id() -> int:
@@ -94,11 +111,54 @@ func start_relay(port: int = PORT) -> int:
 
 
 func _on_relay_peer_left(id: int) -> void:
+	_seen.erase(id)
+	_hb_ok.erase(id)
+	if not players.has(id):
+		return  # 이미 내보냄 (시간 초과 → 끊김 신호가 뒤늦게 또 옴)
 	players.erase(id)
 	if host_id == id:
 		host_id = players.keys().min() if not players.is_empty() else 0
-	_left.rpc(id)
+	if players.is_empty():
+		game_on = false  # 모두 나가면 방도 없어진다 (다음 사람은 새 대기실)
+		host_id = 0
+	for pid in players:
+		_left.rpc_id(pid, id)  # 남은 사람에게만 (끊기는 사람에게 보내면 오류)
 	_broadcast_lobby()
+
+
+## 중계 서버: 소식이 끊긴 사람 내보내기
+func _kick(id: int) -> void:
+	_on_relay_peer_left(id)  # 남은 사람에게 먼저 알리고
+	var peer := multiplayer.multiplayer_peer as WebSocketMultiplayerPeer
+	if peer != null:
+		peer.disconnect_peer(id)
+
+
+func _touch() -> void:
+	if is_relay:
+		_seen[multiplayer.get_remote_sender_id()] = Time.get_ticks_msec()
+
+
+func _process(delta: float) -> void:
+	_hb_t -= delta
+	if _hb_t > 0.0:
+		return
+	_hb_t = HEARTBEAT if not is_relay else 1.0
+	if is_relay:
+		var now := Time.get_ticks_msec()
+		for id in players.keys():
+			if _hb_ok.has(id) and now - int(_seen.get(id, now)) > timeout_s * 1000.0:
+				print("소식 없음 → 내보냄 %d" % id)
+				_kick(id)
+	elif connected() and multiplayer.has_multiplayer_peer():
+		_hb.rpc_id(1)
+
+
+@rpc("any_peer", "unreliable")
+func _hb() -> void:
+	_touch()
+	if is_relay:
+		_hb_ok[multiplayer.get_remote_sender_id()] = true
 
 
 @rpc("any_peer", "reliable")
@@ -106,23 +166,41 @@ func _register(hero: String, nick: String) -> void:
 	if not is_relay:
 		return
 	var id := multiplayer.get_remote_sender_id()
+	_touch()
+	if players.size() >= MAX_PLAYERS and not players.has(id):
+		# 가득이면 조용한 사람(잠든 휴대폰)부터 정리
+		var now := Time.get_ticks_msec()
+		for old in players.keys():
+			if _hb_ok.has(old) and now - int(_seen.get(old, 0)) > STALE_ON_JOIN * 1000.0:
+				print("가득 — 조용한 사람 내보냄 %d" % old)
+				_kick(old)
 	if players.size() >= MAX_PLAYERS and not players.has(id):
 		_full.rpc_id(id)
 		return
+	var rejoin := game_on and not players.has(id)
 	players[id] = {"hero": hero, "name": nick}
 	if host_id == 0 or not players.has(host_id):
 		host_id = id
 	_broadcast_lobby()
+	if rejoin:
+		# 판 진행 중에 들어옴 → 바로 그 판으로 (방장이 층을 알려 준다)
+		_begin.rpc_id(id, players, host_id, seed_value)
+		_joined.rpc(id)
 
 
 @rpc("any_peer", "reliable")
 func _start_request() -> void:
+	_touch()
 	if is_relay and multiplayer.get_remote_sender_id() == host_id:
-		_begin.rpc(players, host_id, randi())
+		seed_value = randi()
+		game_on = true
+		for pid in players:
+			_begin.rpc_id(pid, players, host_id, seed_value)  # 방이 가득이라 못 들어온 사람은 빼고
 
 
 func _broadcast_lobby() -> void:
-	_lobby.rpc(players, host_id)
+	for pid in players:
+		_lobby.rpc_id(pid, players, host_id)
 
 
 # ─── 손님 (휴대폰) ───
@@ -138,6 +216,8 @@ func join(url: String, hero: String, nick: String = "") -> int:
 	_set_status("connecting")
 	multiplayer.connected_to_server.connect(func():
 		_set_status("connected")
+		_hb.rpc_id(1)  # 바로 한 번 (중계 서버가 "신호 보내는 판"으로 알게)
+		_hb_t = HEARTBEAT
 		_register.rpc_id(1, hero, nick), CONNECT_ONE_SHOT)
 	multiplayer.connection_failed.connect(func(): _set_status("failed"), CONNECT_ONE_SHOT)
 	multiplayer.server_disconnected.connect(func():
@@ -200,6 +280,12 @@ func _left(id: int) -> void:
 
 
 @rpc("authority", "reliable")
+func _joined(id: int) -> void:
+	if id != my_id() and active:
+		peer_joined.emit(id)
+
+
+@rpc("authority", "reliable")
 func _full() -> void:
 	_set_status("full")
 
@@ -232,12 +318,14 @@ func send_stun(id: int, seconds: float) -> void:
 
 @rpc("any_peer", "reliable")
 func _ev(kind: String, args: Array) -> void:
+	_touch()
 	if not is_relay:
 		event.emit(multiplayer.get_remote_sender_id(), kind, args)
 
 
 @rpc("any_peer", "unreliable_ordered")
 func _evu(kind: String, args: Array) -> void:
+	_touch()
 	if not is_relay:
 		event.emit(multiplayer.get_remote_sender_id(), kind, args)
 
@@ -250,6 +338,7 @@ func send_state(data: Dictionary) -> void:
 
 @rpc("any_peer", "unreliable_ordered")
 func _state(data: Dictionary) -> void:
+	_touch()
 	if is_relay:
 		return
 	state_received.emit(multiplayer.get_remote_sender_id(), data)

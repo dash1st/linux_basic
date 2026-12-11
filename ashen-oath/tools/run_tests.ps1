@@ -42,6 +42,22 @@ foreach ($ct in @("coop_test", "coop2_test", "coop3_test", "coop4_test", "coop5_
     $outB | Set-Content "build/test-logs/$ct-b.log" -Encoding utf8
     $port += 1
 }
+# 방 관리: 세 사람 (a 방장, b 잠듦, c 나중에 합류) + 중계 서버 시간 초과 10초
+$relay = Start-Process -FilePath $godot -ArgumentList "--headless", "--path", ".", "-s", "res://tools/net/relay.gd", "--", "$port", "10" -PassThru -WindowStyle Hidden
+Start-Sleep -Seconds 3
+$jobs = @{}
+foreach ($r in @("a", "b", "c")) {
+    $jobs[$r] = Start-Job -ScriptBlock { param($g, $d, $p, $role) Set-Location $d; & $g --headless --path . -s "res://tools/scripts/coop6_test.gd" -- $role $p 2>&1 | Out-String } -ArgumentList $godot, (Get-Location).Path, $port, $r
+    Start-Sleep -Seconds 4
+}
+foreach ($r in @("a", "b", "c")) {
+    $null = Wait-Job -Job $jobs[$r] -Timeout 200
+    $out = Receive-Job -Job $jobs[$r]
+    Remove-Job -Job $jobs[$r] -Force
+    $pairs += ,@("coop6_test ($r)", "$out")
+    "$out" | Set-Content "build/test-logs/coop6_test-$r.log" -Encoding utf8
+}
+Stop-Process -Id $relay.Id -Force -ErrorAction SilentlyContinue
 foreach ($pair in $pairs) {
     $line = ($pair[1] -split "`n" | Where-Object { $_ -match "RESULT" } | Select-Object -Last 1)
     if (-not $line) { $line = "RESULT: 실행 실패" }

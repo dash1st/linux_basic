@@ -113,13 +113,18 @@ func spawn_one() -> Enemy:
 ## 플레이어 둘레 spawn_distance의 원 위, 바닥 안·장애물 밖인 점. 못 찾으면 INF.
 func find_spawn_point() -> Vector2:
 	var floor_r := dungeon.floor_rect().grow(-8.0)
+	# 협동: 둘 중 한 사람 둘레에 번갈아 (예전엔 방장 둘레에만 생겨 적이 늘 방장 쪽으로 몰렸다)
+	var center := player
+	var alive: Array = manager.targets.filter(func(t): return is_instance_valid(t) and not t.dead) if manager != null else []
+	if alive.size() > 1:
+		center = alive[_rng.randi() % alive.size()]
 	for i in 12:
 		var a := _rng.randf() * TAU
-		var p := player.global_position + Vector2.from_angle(a) * config.spawn_distance
+		var p := center.global_position + Vector2.from_angle(a) * config.spawn_distance
 		p.x = clampf(p.x, floor_r.position.x, floor_r.end.x)
 		p.y = clampf(p.y, floor_r.position.y, floor_r.end.y)
-		if p.distance_to(player.global_position) < config.spawn_distance * 0.6:
-			continue  # 벽에 눌려 너무 가까워지면 다시
+		if p.distance_to(player.global_position) < config.spawn_distance * 0.6 or alive.any(func(t): return p.distance_to(t.global_position) < config.spawn_distance * 0.6):
+			continue  # 벽에 눌려 너무 가까워지면 다시 (협동이면 둘 다에게서)
 		if dungeon.is_blocked(p):
 			continue
 		return p

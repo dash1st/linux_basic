@@ -16,6 +16,8 @@ func _run() -> void:
 		push_error("NetLink 자동 로드가 없다")
 		quit(1)
 		return
+	if args.size() > 1:
+		net.timeout_s = float(args[1])  # 테스트: 소식 없음 시간 초과를 짧게
 	var err: int = net.start_relay(port)
 	if err != OK:
 		print("중계 서버 시작 실패 (포트 %d, 오류 %d)" % [port, err])
