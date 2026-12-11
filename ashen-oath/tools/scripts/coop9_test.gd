@@ -142,13 +142,19 @@ func _run() -> void:
 		_check(who != null and who.get_children().any(func(c): return c is ShieldFx), "b의 방패가 a 화면에도")
 		# 지뢰 밟기 (방장 적)
 		var mine_at := main.dungeon.center() + Vector2(-60, 40)
+		for c in main.floor_layer.get_children():
+			if c is ItemEffects.Mine:
+				mine_at = c.global_position  # 실제로 놓인 자리 (지도에 따라 달라짐)
 		var g := main.enemies.spawn(load("res://assets/data/enemies/goblin.tres"), mine_at + Vector2(4, 0))
 		g.hp = 1e5
 	if role == "b":
 		await _until(func(): return not main.enemies.enemies.is_empty(), 3.0)
 		await _wait(4.0)
 	if role == "a":
-		_check(await _until(func(): return not main.floor_layer.get_children().any(func(c): return c is ItemEffects.Mine and c.visual_only), 8.0), "지뢰가 터지면 a 화면 지뢰도 사라짐")
+		var gone := await _until(func(): return not main.floor_layer.get_children().any(func(c): return c is ItemEffects.Mine and c.visual_only), 8.0)
+		var ms := main.floor_layer.get_children().filter(func(c): return c is ItemEffects.Mine).map(func(c): return c.global_position)
+		var es := main.enemies.enemies.map(func(e): return e.global_position)
+		_check(gone, "지뢰가 터지면 a 화면 지뢰도 사라짐 (지뢰 %s, 적 %s)" % [ms, es])
 		main.enemies.clear()
 	await _sync(6)
 
@@ -191,6 +197,28 @@ func _run() -> void:
 		main.kills = 150
 		_check(Meta.settle(main) > 0, "더 잡으면 그만큼 더")
 	await _sync(8)
+
+	# 7) 상점에서 동료에게 잿불 보내기
+	Meta.add_embers(200 - Meta.embers())
+	await _sync(9)
+	if role == "a":
+		main.items.open_shop()
+		var shop := main.items.shop
+		_check(shop.gift_to == other, "받을 사람 = 동료")
+		var e0 := Meta.embers()
+		_check(shop.gift(50) and Meta.embers() == e0 - 50, "잿불 50 보냄")
+		Meta.add_embers(-Meta.embers() + 5)
+		_check(not shop.gift(10) and Meta.embers() == 5, "모자라면 못 보냄")
+		shop.close()
+	if role == "b":
+		_check(await _until(func(): return Meta.embers() == 250, 3.0), "동료에게서 잿불 50 받음 (%d)" % Meta.embers())
+	await _sync(10)
+
+	# 8) 협동 인원 배율은 층이 바뀌어도 그대로 (예전엔 2층부터 보스전 배율이 곱해져 적이 약했음)
+	if role == "a":
+		main.spawner.reset(0.0)
+		_check(is_equal_approx(main.spawner.party_mult, CoopParty.scale_for(2)) and is_equal_approx(main.spawner.rate_mult, main.spawner.party_mult * main.spawner.layout_mult), "층이 바뀌어도 2인 배율 x%.2f 유지" % main.spawner.rate_mult)
+	await _sync(11)
 
 	print("[%s] RESULT: %s (%d fail)" % [role, "PASS" if _fails == 0 else "FAIL", _fails])
 	await _wait(0.5)

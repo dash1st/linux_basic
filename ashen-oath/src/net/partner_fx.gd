@@ -94,7 +94,7 @@ static func weapon(world: Node2D, enemies: EnemyManager, who: Node2D, args: Arra
 				var d := aim.rotated(0.0 if n == 1 else lerpf(-0.45, 0.45, float(i) / (n - 1)))
 				HolyLance.BeamFx.spawn(world, body, d, HolyLance.LENGTH, area)
 		"longbow":
-			Longbow.shoot(world, enemies, body, aim, n, 0.0, 0.0, 99 if sp == "pierce" else 2, 380.0, true)
+			Longbow.shoot(world, enemies, body, aim, n, 0.0, 0.0, Longbow.PIERCE_BRANCH if sp == "pierce" else 1, 380.0, true)
 		"snare":
 			for p in pts:
 				var tr := SnareTrap.Trap.new()

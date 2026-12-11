@@ -29,6 +29,8 @@ extends Resource
 @export var roll_cooldown: float = 1.2
 @export var roll_charges: int = 1
 @export var roll_spin: bool = true
+## 받는 피해 배율 (0.19.5: 방패기사 0.85 — 앞에서 버티는 직업)
+@export var damage_taken: float = 1.0
 
 @export_group("Skills")
 @export var skill_defs: Array = []

@@ -228,7 +228,7 @@ func hurt(amount: float, from: Vector2 = Vector2.INF, attacker: Node = null) -> 
 	if _iframes > 0.0:
 		return Hit.NONE
 	var result := Hit.TAKEN
-	var amt := amount * damage_taken_mult * stats.taken_mult * (1.0 - stats.armor) * stats.bond_guard * (shield_mult if shield_t > 0.0 else 1.0)
+	var amt := amount * hero.damage_taken * damage_taken_mult * stats.taken_mult * (1.0 - stats.armor) * stats.bond_guard * (shield_mult if shield_t > 0.0 else 1.0)
 	var knock_force := 120.0
 	if blocking and from != Vector2.INF:
 		var to_from := (from - global_position).normalized()

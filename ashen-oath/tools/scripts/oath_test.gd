@@ -81,7 +81,7 @@ func _run() -> void:
 	p._iframes = 0.0
 	p.hp = p.max_hp()
 	p.hurt(10.0)
-	_check(is_equal_approx(p.max_hp() - p.hp, 13.0), "받는 피해 10 → %.1f" % (p.max_hp() - p.hp))
+	_check(is_equal_approx(p.max_hp() - p.hp, 13.0 * p.hero.damage_taken), "받는 피해 10 → %.1f" % (p.max_hp() - p.hp))
 	_check(main.oath._label.visible, "HUD에 서약 표시")
 
 	# 3층: 풀리고 잿불, 거절

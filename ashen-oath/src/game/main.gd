@@ -20,6 +20,8 @@ var COOP_FINAL := [preload("res://assets/data/enemies/arbiter.tres"), Arbiter, 2
 enum Phase { WAVES, BOSS, CLEARED }
 
 @export var config: GameConfig
+## 판마다 지도 시드를 새로 뽑나 (테스트는 끄고 고정 시드)
+static var random_maps := true
 
 var dungeon: DungeonFloor
 ## 발 위치 기준으로 앞뒤가 정렬되는 층 (플레이어·적·기둥·상자)
@@ -108,9 +110,14 @@ var _ambient: CanvasModulate
 func _ready() -> void:
 	if config == null:
 		config = load(CONFIG_PATH) as GameConfig
+	config = config.duplicate()  # 판마다 바꾸는 값(시드·휴대폰 적 수)은 복사본에 (원본 데이터는 그대로)
 	if UiKit.is_touch() and config.max_enemies > config.max_enemies_touch:
-		config = config.duplicate()  # 휴대폰: 동시 적 수를 줄인다 (원본 데이터는 그대로)
 		config.max_enemies = config.max_enemies_touch
+	# 0.19.5: 판마다 다른 지도 (예전엔 시드가 늘 7이라 매번 같은 지도). 협동은 중계 서버가 정한 같은 시드
+	if Net.inst != null and Net.inst.active:
+		config.arena_seed = Net.inst.seed_value % 1000000
+	elif random_maps and DisplayServer.get_name() != "headless":  # 화면 없는 테스트는 고정 시드
+		config.arena_seed = randi() % 1000000
 	RenderingServer.set_default_clear_color(Color("0d0b10"))
 
 	var ambient := CanvasModulate.new()
@@ -373,8 +380,9 @@ func _setup_coop() -> void:
 	for id in Net.inst.others():
 		coop.add_partner(id)
 	if host:
-		spawner.rate_mult = CoopParty.scale_for(Net.inst.players.size())
-		enemies.hp_mult *= spawner.rate_mult
+		spawner.party_mult = CoopParty.scale_for(Net.inst.players.size())
+		spawner.rate_mult = spawner.party_mult * spawner.layout_mult
+		enemies.hp_mult *= spawner.party_mult
 	else:
 		spawner.enabled = false
 		enemies.puppet = true
@@ -631,6 +639,7 @@ func _build_floor(n: int) -> void:
 			c.queue_free()
 	var seed_value := config.arena_seed + n * 1000
 	dungeon.rebuild(seed_value, FloorLayout.kind_for(n, seed_value))
+	spawner.layout_mult = FloorLayout.SPAWN.get(dungeon.layout, 1.0)
 	interactions.reset(seed_value)
 	terrain.populate(seed_value)
 	camera.setup(config, player, dungeon.floor_rect())
@@ -638,7 +647,7 @@ func _build_floor(n: int) -> void:
 	if coop != null:
 		player.global_position += Vector2(-16 + 32 * Net.inst.order().find(Net.inst.my_id()), 0)
 		if not is_coop_guest():
-			enemies.hp_mult *= spawner.rate_mult
+			enemies.hp_mult *= spawner.party_mult  # 예전엔 rate_mult(보스전 뒤라 줄어 있음)를 곱해 2층부터 적이 약했음
 	player.velocity = Vector2.ZERO
 	player.heal(player.max_hp() * config.floor_heal)
 	spawner.reset((n - 1) * config.floor_wave_head_start)

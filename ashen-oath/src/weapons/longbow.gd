@@ -1,9 +1,11 @@
 class_name Longbow
 extends Weapon
-## 장궁 (레인저 시작 무기): 가장 가까운 적에게 화살 — 적 2명을 꿰뚫는다. 여러 발이면 부채꼴.
-## 갈래: 관통 화살(끝까지 꿰뚫음) / 연사(+2발, 패링 성공 시 즉시).
+## 장궁 (레인저 시작 무기): 가장 가까운 적에게 화살 — 적 1명을 더 꿰뚫는다. 여러 발이면 부채꼴.
+## 갈래: 관통 화살(4명까지) / 연사(+1발, 패링 성공 시 즉시).
 
 const RANGE := 230.0
+## 0.19.5 밸런스: 관통 갈래도 끝까지가 아니라 4명까지 (후반에 너무 셌음)
+const PIERCE_BRANCH := 4
 
 
 func fire() -> bool:
@@ -11,7 +13,7 @@ func fire() -> bool:
 	if t == null:
 		return false
 	aim = (t.body_center() - player.body_center()).normalized()
-	shoot(world, enemies, player.body_center(), aim, amount(), damage(), knockback(), 99 if has("pierce") else 2, def.stat("speed", level))
+	shoot(world, enemies, player.body_center(), aim, amount(), damage(), knockback(), PIERCE_BRANCH if has("pierce") else 1, def.stat("speed", level))
 	Sfx.play("swing")
 	return true
 

@@ -7,6 +7,9 @@ extends CanvasLayer
 
 signal closed
 
+## 협동: 동료에게 잿불 보내기 (0.19 피드백 — 많이 번 사람이 모자란 사람에게). 한 번에 보내는 양
+const GIFTS := [10, 50]
+
 ## 협동: 이 초가 지나면 모두 함께 나감 (테스트에서 줄임)
 static var auto_close := 40.0
 const CARD := Vector2(150, 50)
@@ -19,6 +22,11 @@ var _cards: Array[Button] = []
 var _leave: Button
 var _t := 0.0
 var _left := false
+## 잿불 받을 동료 번호 (협동)
+var gift_to := 0
+var _gift_target: Button
+var _gift_btns: Array[Button] = []
+var _gift_note: Label
 ## 방장: 나가기를 누른 사람
 var _done := {}
 
@@ -126,15 +134,98 @@ func _build() -> void:
 	_status = UiKit.label("", 9, Color("8fe3ff"))
 	_status.position = Vector2(90, 222)
 	_root.add_child(_status)
+	_build_gift()
 	_refresh()
 	if not _cards.is_empty():
 		_cards[0].grab_focus.call_deferred()
+
+
+## 협동: 맨 아래 줄 "동료에게 잿불 [P2 ▶] [10 보내기] [50 보내기]"
+func _build_gift() -> void:
+	_gift_btns.clear()
+	_gift_target = null
+	_gift_note = null
+	var ids := _partner_ids()
+	if ids.is_empty():
+		return
+	if not gift_to in ids:
+		gift_to = ids[0]
+	var l := UiKit.label("동료에게 잿불 보내기", 8, UiKit.DIM)
+	l.position = Vector2(10, 250)
+	_root.add_child(l)
+	_gift_target = _small_btn("", Vector2(104, 246), 70.0)
+	_gift_target.pressed.connect(cycle_gift_target)
+	for i in GIFTS.size():
+		var n: int = GIFTS[i]
+		var b := _small_btn("%d 보내기" % n, Vector2(180 + i * 70, 246), 64.0)
+		b.pressed.connect(func(): gift(n))
+		_gift_btns.append(b)
+	_gift_note = UiKit.label("", 8, Color("ffb36b"))
+	_gift_note.position = Vector2(322, 250)
+	_root.add_child(_gift_note)
+
+
+func _small_btn(text: String, at: Vector2, w: float) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	UiKit.apply_font(b, 9)
+	b.position = at
+	b.size = Vector2(w, 18)
+	b.add_theme_stylebox_override("normal", UiKit.panel_style(Color("ff9a4d")))
+	b.add_theme_stylebox_override("hover", UiKit.panel_style(Color.WHITE))
+	b.add_theme_stylebox_override("pressed", UiKit.panel_style(Color.WHITE))
+	b.add_theme_color_override("font_color", Color("ffb36b"))
+	_root.add_child(b)
+	return b
+
+
+func _partner_ids() -> Array:
+	var m := _main()
+	if m.coop == null:
+		return []
+	return Net.inst.order().filter(func(id): return id != Net.inst.my_id() and m.remotes.has(id))
+
+
+func cycle_gift_target() -> void:
+	var ids := _partner_ids()
+	if ids.is_empty():
+		return
+	gift_to = ids[(ids.find(gift_to) + 1) % ids.size()]
+	_refresh()
+
+
+## 잿불 n을 고른 동료에게. 모자라면 false
+func gift(n: int) -> bool:
+	if not gift_to in _partner_ids() or not Meta.spend(n):
+		Sfx.play("hurt")
+		return false
+	Net.inst.send(gift_to, "gift", [n])
+	Sfx.play("gem")
+	_gift_note.text = "%s에게 %d 보냄" % [CoopParty.tag(gift_to), n]
+	_refresh()
+	return true
+
+
+## 동료가 보낸 잿불 받기
+static func receive_gift(m: Main, from_id: int, n: int) -> void:
+	Meta.add_embers(n)
+	Sfx.play("gem")
+	Fx.text(m.fx_layer, m.player.global_position - Vector2(0, 30), "%s가 잿불 %d 보냄!" % [CoopParty.tag(from_id), n], Color("ffb36b"), 10)
+	if m.items.shop.visible and m.items.shop._gift_note != null:
+		m.items.shop._gift_note.text = "%s에게서 %d 받음" % [CoopParty.tag(from_id), n]
+		m.items.shop._refresh()
 
 
 func _refresh() -> void:
 	if _wallet == null:
 		return
 	_wallet.text = "잿불 %d" % Meta.embers()
+	if _gift_target != null:
+		var who: Node2D = _main().remotes.get(gift_to)
+		_gift_target.text = "%s %s ▶" % [CoopParty.tag(gift_to), who.hero.display_name if who != null and is_instance_valid(who) and who.get("hero") != null else ""]
+		for i in _gift_btns.size():
+			_gift_btns[i].disabled = Meta.embers() < GIFTS[i]
 	for i in _cards.size():
 		var id: String = ItemDefs.ORDER[i]
 		_cards[i].disabled = _left or Meta.embers() < ItemDefs.price(id) or not bag.can_add(id)

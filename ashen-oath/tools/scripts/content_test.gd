@@ -167,7 +167,7 @@ func _run() -> void:
 	var hp0 := p.hp
 	main.stats.apply("armor", 0.3)
 	p.hurt(10.0)
-	_check(is_equal_approx(hp0 - p.hp, 7.0), "철갑: 피해 10 → %.1f" % (hp0 - p.hp))
+	_check(is_equal_approx(hp0 - p.hp, 7.0 * p.hero.damage_taken), "철갑: 피해 10 → %.1f" % (hp0 - p.hp))
 	p.hp = 50.0
 	await _frames(60)
 	_check(p.hp == 50.0, "자동 재생 없음 (%.1f)" % p.hp)

@@ -248,7 +248,7 @@ func _run() -> void:
 	l.force("tide")
 	await _until(func(): return l.state == AshenLord.S.TIDE, 30)
 	await _until(func(): return l.state != AshenLord.S.TIDE, 200)
-	_check(p.hp < p.max_hp() * 0.6, "트인 곳이면 큰 피해 (%.0f)" % (p.max_hp() - p.hp))
+	_check(p.max_hp() - p.hp > 30.0, "트인 곳이면 큰 피해 (%.0f)" % (p.max_hp() - p.hp))
 	# 13) 2위상 숨결 두 번
 	await _calm(l, Vector2(80, 0))
 	l.take_damage(l.hp - l.max_hp_value * 0.49)

@@ -77,7 +77,8 @@ func _run() -> void:
 
 	# 2) 강화 적용 + 맹세의 선물
 	await _start()
-	_check(is_equal_approx(p.max_hp(), 108.0) and is_equal_approx(p.hp, 108.0), "최대 체력 108 (100 + 8)")
+	var hp_base := p.hero.max_hp
+	_check(is_equal_approx(p.max_hp(), hp_base + 8.0) and is_equal_approx(p.hp, hp_base + 8.0), "최대 체력 %d (%d + 8)" % [hp_base + 8.0, hp_base])
 	_check(is_equal_approx(main.stats.damage_mult, 1.06) and is_equal_approx(main.stats.move_mult, 1.04), "피해 x1.06, 이동 x1.04")
 	var gift := await _until_proc(func(): return main.level_up.visible, 10)
 	_check(gift and paused and _labels(main.level_up).has("맹세의 선물"), "시작하자마자 '맹세의 선물' 카드")

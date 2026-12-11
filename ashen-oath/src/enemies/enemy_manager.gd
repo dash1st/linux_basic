@@ -166,8 +166,8 @@ func _physics_process(delta: float) -> void:
 		var dir := to_player / maxf(dist, 0.001)
 		if flow != null and dist > 28.0:
 			var fd := flow.dir_at(e.global_position)
-			if fd != Vector2.ZERO and fd.dot(dir) < 0.85:
-				dir = fd  # 곧장 못 가면 길을 따라 돈다
+			if fd != Vector2.ZERO and (fd.dot(dir) < 0.85 or not flow.clear_line(e.global_position, tgt.global_position)):
+				dir = fd  # 곧장 못 가면 길을 따라 돈다 (방향은 비슷해도 사이에 벽이 있으면 — 넓은 동굴·방에서 벽에 붙어 멈추던 것)
 		var desired := Vector2.ZERO
 		if e.stun_t <= 0.0 and e.windup_t <= 0.0:
 			if e.def.ranged:

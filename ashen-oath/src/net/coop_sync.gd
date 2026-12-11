@@ -451,6 +451,8 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 			ItemEffects.play_remote(main, args[0], args[1], args[2], main.remotes.get(from_id))
 		"timestop":
 			ItemEffects.time_stop(main, args[0])
+		"gift":
+			ShopScreen.receive_gift(main, from_id, int(args[0]))
 		"shop_done":
 			if host:
 				main.items.shop.mark_done(from_id)

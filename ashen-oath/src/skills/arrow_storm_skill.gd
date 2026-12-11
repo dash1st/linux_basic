@@ -7,7 +7,7 @@ var _timer := 0.0
 
 
 func _activate() -> void:
-	_left = int(def.value) + kit.stats.amount_bonus * 3
+	_left = int(def.value) + kit.stats.amount_bonus
 	_gap = def.duration / maxf(_left, 1.0)
 	_timer = 0.0
 	kit.time_fx.hitstop(0.08)

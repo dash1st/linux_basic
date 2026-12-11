@@ -72,7 +72,7 @@ class Trap extends Node2D:
 			if poison:
 				e.expose(4.0)
 			RunStats.src = "snare"
-			e.take_damage(damage * (1.5 if poison else 1.0), Vector2.ZERO, 0.0)
+			e.take_damage(damage * (1.3 if poison else 1.0), Vector2.ZERO, 0.0)
 		Fx.ring(get_parent(), global_position, radius * (1.6 if burst else 0.8), Color(1.6, 1.4, 0.8), 0.25)
 		Sfx.play("parry_thump")
 

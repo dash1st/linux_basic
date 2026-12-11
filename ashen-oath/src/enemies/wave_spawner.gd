@@ -31,6 +31,10 @@ var floor_num := 1
 ## 생성 속도 배율 (보스전 중 줄임), 엘리트 등장 여부
 var rate_mult := 1.0
 var elites := true
+## 협동 인원 배율 (사람이 늘면 더 많이) — 층이 바뀌어도 유지
+var party_mult := 1.0
+## 층 모양 배율 (꾸불꾸불한 층은 적이 오는 길이 좁아 쉬워서 더 많이, FloorLayout.SPAWN)
+var layout_mult := 1.0
 
 var _budget := 0.0
 var _next_elite := -1.0
@@ -67,7 +71,7 @@ func reset(start_elapsed: float) -> void:
 	elapsed = start_elapsed
 	_budget = 0.0
 	_next_elite = start_elapsed + config.elite_start
-	rate_mult = 1.0
+	rate_mult = party_mult * layout_mult
 	elites = true
 	enabled = true
 
@@ -118,9 +122,11 @@ func find_spawn_point() -> Vector2:
 	var alive: Array = manager.targets.filter(func(t): return is_instance_valid(t) and not t.dead) if manager != null else []
 	if alive.size() > 1:
 		center = alive[_rng.randi() % alive.size()]
-	for i in 12:
+	# 벽이 많은 층은 원 위의 점이 막혀 있기 쉬워 (예전엔 12번 실패하면 그 적은 안 생김 → 꾸불꾸불한 층이 쉬웠음)
+	# 더 여러 번, 반지름도 조금씩 바꿔 가며 찾는다
+	for i in 40:
 		var a := _rng.randf() * TAU
-		var p := center.global_position + Vector2.from_angle(a) * config.spawn_distance
+		var p := center.global_position + Vector2.from_angle(a) * config.spawn_distance * (1.0 if i < 12 else _rng.randf_range(0.75, 1.35))
 		p.x = clampf(p.x, floor_r.position.x, floor_r.end.x)
 		p.y = clampf(p.y, floor_r.position.y, floor_r.end.y)
 		if p.distance_to(player.global_position) < config.spawn_distance * 0.6 or alive.any(func(t): return p.distance_to(t.global_position) < config.spawn_distance * 0.6):

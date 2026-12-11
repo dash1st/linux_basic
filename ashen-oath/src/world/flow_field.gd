@@ -19,8 +19,8 @@ const NB := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
 
 func setup(d: DungeonFloor) -> void:
 	dungeon = d
-	w = d.config.arena_tiles.x
-	h = d.config.arena_tiles.y
+	w = d.tiles.x
+	h = d.tiles.y
 	t = float(d.config.tile_size)
 	open.resize(w * h)
 	for i in w * h:
@@ -99,3 +99,18 @@ func dir_at(p: Vector2) -> Vector2:
 	# 칸 가운데를 향해 (벽 모서리에 걸리지 않게)
 	var goal := (Vector2(x + bd.x, y + bd.y) + Vector2(0.5, 0.5)) * t
 	return (goal - p).normalized()
+
+
+## a에서 b까지 곧게 가도 벽·장애물에 안 막히나 (12px마다, 최대 24번 살핌 — 그보다 멀면 길 따르기)
+func clear_line(a: Vector2, b: Vector2) -> bool:
+	var d := a.distance_to(b)
+	var n := int(d / 12.0)
+	if n > 24:
+		return false
+	for i in range(1, n + 1):
+		var p := a.lerp(b, float(i) / (n + 1))
+		var x := int(p.x / t)
+		var y := int(p.y / t)
+		if x < 0 or y < 0 or x >= w or y >= h or open[y * w + x] == 0:
+			return false
+	return true

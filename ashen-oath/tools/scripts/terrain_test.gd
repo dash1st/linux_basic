@@ -66,12 +66,16 @@ func _run() -> void:
 		(w as Weapon).set_physics_process(false)
 	p = main.player
 	p._iframes = 9999.0
-	var W := main.config.arena_tiles.x
-	var H := main.config.arena_tiles.y
+	var W := main.dungeon.tiles.x
+	var H := main.dungeon.tiles.y
 	_check(W * H >= 80 * 60 * 1.5, "맵이 넓어짐 (%dx%d)" % [W, H])
 
-	# 모양 4가지
+	# 모양 4가지 (0.19.5: 크기가 모양마다 다름, 동굴이 가장 넓음)
+	var base_t := main.config.arena_tiles
+	_check(FloorLayout.size_for("cave", base_t).x * FloorLayout.size_for("cave", base_t).y > base_t.x * base_t.y * 2.5, "동굴은 훨씬 넓음 (%s)" % FloorLayout.size_for("cave", base_t))
 	for kind in FloorLayout.KINDS:
+		W = FloorLayout.size_for(kind, base_t).x
+		H = FloorLayout.size_for(kind, base_t).y
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 4242
 		var g := FloorLayout.generate(kind, W, H, rng)
@@ -84,6 +88,16 @@ func _run() -> void:
 		_check(_connected(g, W, H), "%s: 모든 바닥이 이어짐" % kind)
 		_check(g[(H / 2) * W + W / 2] == FloorLayout.FLOOR and g[(H / 2) * W + W / 2 + 5] == FloorLayout.FLOOR, "%s: 가운데 비움" % kind)
 		_check(g == FloorLayout.generate(kind, W, H, rng2), "%s: 같은 시드 같은 모양 (협동)" % kind)
+		# 랜덤: 시드가 다르면 모양이 다르고, 그래도 늘 다 이어짐
+		var all_linked := true
+		var distinct := {}
+		for sd in [11, 222, 3333, 44444, 555555]:
+			var r3 := RandomNumberGenerator.new()
+			r3.seed = sd
+			var g3 := FloorLayout.generate(kind, W, H, r3)
+			distinct[g3.hex_encode().md5_text()] = true
+			all_linked = all_linked and _connected(g3, W, H)
+		_check(all_linked and distinct.size() == 5, "%s: 시드 5개 모두 다른 모양, 모두 이어짐" % kind)
 		_check(counts[0] + counts[3] > W * H * (0.25 if kind == "islands" else 0.3), "%s: 바닥 %d%%, 벽 %d%%, 낭떠러지 %d%%, 용암 %d칸" % [kind, counts[0] * 100 / (W * H), counts[1] * 100 / (W * H), counts[2] * 100 / (W * H), counts[3]])
 		if kind == "islands":
 			_check(counts[2] > W * H * 0.3, "섬: 낭떠러지가 많음")
@@ -102,11 +116,24 @@ func _run() -> void:
 		prev = k
 	_check(seen.size() == 4 and differ, "층마다 모양이 바뀜 (%d가지, 연속 같은 모양 없음)" % seen.size())
 
-	# 길 찾기: 십자 회랑 구석 방의 적이 찾아옴
-	await _layout("cross", 9001)
-	_check(main.enemies.flow != null, "회랑: 길 찾기 켜짐")
-	var start := Vector2(6.5, 6.5) * 16.0
-	_check(not main.dungeon.is_blocked(start, 4.0), "구석 방 자리는 바닥")
+	# 길 찾기: 미궁 방에서 벽 너머 먼 방의 적이 찾아옴
+	await _layout("rooms", 9001)
+	_check(main.enemies.flow != null, "미궁 방: 길 찾기 켜짐")
+	var start := Vector2.INF
+	var cc := main.dungeon.center()
+	await _frames(25)  # 길 지도가 한 번 만들어지게
+	var fl := main.enemies.flow
+	for y in main.dungeon.tiles.y:
+		for x in main.dungeon.tiles.x:
+			var q := (Vector2(x, y) + Vector2(0.5, 0.5)) * 16.0
+			var dd := q.distance_to(cc)
+			var steps := fl.dist[y * fl.w + x]
+			if dd > 200.0 and steps > 25 and steps < 70 and not main.dungeon.is_blocked(q, 6.0) and main.dungeon.is_wall(cc.lerp(q, 0.5)):
+				start = q
+				break
+		if start != Vector2.INF:
+			break
+	_check(start != Vector2.INF, "벽 너머 먼 방 자리 있음")
 	var g1 := _foe("goblin", start)
 	g1.hp = 1e6
 	g1.def = g1.def.duplicate()

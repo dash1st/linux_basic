@@ -34,6 +34,8 @@ var layout := "hall"
 ## 칸 → FloorLayout.FLOOR/WALL/PIT/LAVA
 var grid := PackedByteArray()
 var lava_cells: Array[Vector2i] = []
+## 이 층 크기 (칸). 0.19.5: 모양마다 다름 — 동굴은 훨씬 넓게 (FloorLayout.size_for)
+var tiles := Vector2i(100, 76)
 var _anim: Node2D
 var _map_tex: ImageTexture
 
@@ -50,11 +52,12 @@ func setup(cfg: GameConfig, sort_parent: Node2D, seed_value: int = -1, kind: Str
 	rng.seed = seed_used
 	layout = kind
 	_map_tex = null
-	grid = FloorLayout.generate(kind, cfg.arena_tiles.x, cfg.arena_tiles.y, rng)
+	tiles = FloorLayout.size_for(kind, cfg.arena_tiles)
+	grid = FloorLayout.generate(kind, tiles.x, tiles.y, rng)
 	lava_cells.clear()
 	for i in grid.size():
 		if grid[i] == FloorLayout.LAVA:
-			lava_cells.append(Vector2i(i % cfg.arena_tiles.x, i / cfg.arena_tiles.x))
+			lava_cells.append(Vector2i(i % tiles.x, i / tiles.x))
 	_roll_floor(rng)
 	_roll_wall_decor(rng)
 	_build_walls()
@@ -83,7 +86,7 @@ func rebuild(seed_value: int, kind: String = "hall") -> void:
 
 ## 바닥 영역 (월드 좌표)
 func floor_rect() -> Rect2:
-	return Rect2(Vector2.ZERO, Vector2(config.arena_tiles * config.tile_size))
+	return Rect2(Vector2.ZERO, Vector2(tiles * config.tile_size))
 
 
 func center() -> Vector2:
@@ -93,8 +96,8 @@ func center() -> Vector2:
 ## 미니맵용 한 칸 = 한 픽셀 그림 (벽 회색·낭떠러지 검정·용암 주황, 바닥은 비움)
 func map_texture() -> ImageTexture:
 	if _map_tex == null:
-		var w := config.arena_tiles.x
-		var img := Image.create(w, config.arena_tiles.y, false, Image.FORMAT_RGBA8)
+		var w := tiles.x
+		var img := Image.create(w, tiles.y, false, Image.FORMAT_RGBA8)
 		for i in grid.size():
 			var col := Color(0, 0, 0, 0)
 			match grid[i]:
@@ -111,15 +114,15 @@ func cell_at(p: Vector2) -> int:
 	var t := float(config.tile_size)
 	var x := int(floorf(p.x / t))
 	var y := int(floorf(p.y / t))
-	if x < 0 or y < 0 or x >= config.arena_tiles.x or y >= config.arena_tiles.y:
+	if x < 0 or y < 0 or x >= tiles.x or y >= tiles.y:
 		return FloorLayout.WALL
-	return grid[y * config.arena_tiles.x + x]
+	return grid[y * tiles.x + x]
 
 
 func cell(c: Vector2i) -> int:
-	if c.x < 0 or c.y < 0 or c.x >= config.arena_tiles.x or c.y >= config.arena_tiles.y:
+	if c.x < 0 or c.y < 0 or c.x >= tiles.x or c.y >= tiles.y:
 		return FloorLayout.WALL
-	return grid[c.y * config.arena_tiles.x + c.x]
+	return grid[c.y * tiles.x + c.x]
 
 
 ## 벽인가 (투사체용 — 낭떠러지·용암 위로는 날아간다)
@@ -161,7 +164,7 @@ func _roll_floor(rng: RandomNumberGenerator) -> void:
 	var total := 0
 	for k in FLOOR_WEIGHTS:
 		total += FLOOR_WEIGHTS[k]
-	var n := config.arena_tiles.x * config.arena_tiles.y
+	var n := tiles.x * tiles.y
 	_floor_tiles.resize(n)
 	for i in n:
 		var r := rng.randi_range(1, total)
@@ -174,7 +177,7 @@ func _roll_floor(rng: RandomNumberGenerator) -> void:
 
 func _roll_wall_decor(rng: RandomNumberGenerator) -> void:
 	var x := 3
-	while x < config.arena_tiles.x - 3:
+	while x < tiles.x - 3:
 		if grid[x] != FloorLayout.FLOOR:
 			x += 1
 			continue
@@ -216,8 +219,8 @@ func _build_walls() -> void:
 
 func _add_runs(body: StaticBody2D, v: int) -> void:
 	var t := float(config.tile_size)
-	var w := config.arena_tiles.x
-	for y in config.arena_tiles.y:
+	var w := tiles.x
+	for y in tiles.y:
 		var x := 0
 		while x < w:
 			if grid[y * w + x] != v:
@@ -248,7 +251,7 @@ func _build_obstacles(rng: RandomNumberGenerator, sort_parent: Node2D) -> void:
 		var tries := 0
 		while placed < item[1] and tries < 800:
 			tries += 1
-			var cell := Vector2i(rng.randi_range(1, config.arena_tiles.x - 2), rng.randi_range(2, config.arena_tiles.y - 2))
+			var cell := Vector2i(rng.randi_range(1, tiles.x - 2), rng.randi_range(2, tiles.y - 2))
 			var foot := Rect2(Vector2(cell * t), Vector2(t, t))
 			var gap := t * (3 if item[0] == "column" else 1)
 			if foot.intersects(safe) or _overlaps(foot.grow(gap)) or not _clear_around(cell, 1):
@@ -359,8 +362,8 @@ func _tile(name: String, cell: Vector2i) -> void:
 func _draw() -> void:
 	if config == null:
 		return
-	var w := config.arena_tiles.x
-	var h := config.arena_tiles.y
+	var w := tiles.x
+	var h := tiles.y
 	var t := float(config.tile_size)
 	for y in h:
 		for x in w:
