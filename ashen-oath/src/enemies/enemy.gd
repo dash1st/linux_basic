@@ -83,6 +83,9 @@ var _flash := 0.0
 var _sprite_y := 0.0
 ## 그림 자체 배율 (BossArt 큰 그림은 보스 크기 배율을 되돌려 원래 픽셀 크기로)
 var art_scale := 1.0
+## 떠다니는 큰 그림 보스 (BossArt "lift"): 자세마다 정한 높이로 천천히 오르내리고 위아래로 흔들림
+var _lift := {}
+var _float_h := 0.0
 
 
 func setup(d: EnemyDef) -> void:
@@ -114,6 +117,7 @@ func setup(d: EnemyDef) -> void:
 	elif BossArt.has(d.sprite):
 		sprite.sprite_frames = BossArt.frames(d.sprite)
 		art_scale = BossArt.art_scale(d.sprite)
+		_lift = BossArt.lift(d.sprite)
 	else:
 		# 달리기 그림이 없는 것(강령술사)은 하나뿐인 애니메이션을 쓴다
 		var anim := d.sprite + "_run_anim" if SpriteAtlas.has(d.sprite + "_run_anim_f0") else d.sprite + "_anim"
@@ -375,6 +379,19 @@ func _update_visual(delta: float) -> void:
 		c = Color(4, 4, 4)
 	sprite.modulate = c
 	sprite.scale = squash * _base_scale * art_scale
+	if not _lift.is_empty():
+		_hover_visual(delta)
+
+
+func _hover_visual(delta: float) -> void:
+	var target: float = _lift.get(sprite.animation, 0.0)
+	# 올라갈 땐 빨리, 내려앉을 땐 조금 더 빨리 (공격 자세로 바로 내려와 보이게)
+	_float_h = move_toward(_float_h, target, delta * (40.0 if target > _float_h else 60.0))
+	var bob := sin(Time.get_ticks_msec() * 0.0036) * 2.0 * clampf(_float_h / 7.0, 0.0, 1.0)
+	sprite.position = Vector2(0, _sprite_y * _base_scale - _float_h - bob)
+	var k := clampf(1.0 - (_float_h + bob) / 40.0, 0.55, 1.0)
+	_shadow.scale = Vector2.ONE * (radius / 5.0) * k
+	_shadow.modulate.a = 0.45 * k
 
 
 func _enrage() -> void:

@@ -10,6 +10,8 @@ const SHEETS := {
 		"poses": ["run", "ready", "smash", "roar", "dead"],
 		## 보스 크기 배율(1.8)을 되돌려 화면에 원래 픽셀 크기로 (흐려지지 않게)
 		"art_scale": 1.0 / 1.8,
+		## 날개 달린 보스: 걷기 그림 대신 떠다닌다. 자세마다 떠 있는 높이(px, 화면 기준)
+		"lift": {"run": 7.0, "ready": 2.0, "roar": 3.0, "smash": 16.0, "dead": 0.0},
 	},
 }
 
@@ -18,6 +20,11 @@ static var _cache := {}
 
 static func has(kind: String) -> bool:
 	return SHEETS.has(kind)
+
+
+## 자세별 떠 있는 높이 (없으면 빈 사전 = 안 뜸)
+static func lift(kind: String) -> Dictionary:
+	return SHEETS[kind].get("lift", {}) if SHEETS.has(kind) else {}
 
 
 static func art_scale(kind: String) -> float:

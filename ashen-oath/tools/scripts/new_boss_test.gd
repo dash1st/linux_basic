@@ -198,6 +198,9 @@ func _run() -> void:
 	_check(l != null and l.boss_name == "잿빛 군주", "6층 보스 = 잿빛 군주")
 	# 새 그림 (제미나이 컨셉 시트에서 자른 64x72): 화면에선 원래 픽셀 크기
 	_check(l.sprite.sprite_frames == BossArt.frames("ashen_lord") and absf(l.sprite.scale.y - 1.0) < 0.15, "잿빛 군주 새 그림, 크기 1:1 (%.2f)" % l.sprite.scale.y)
+	# 걷기 그림 대신 떠다님: 쫓을 땐 7px 떠서 흔들림, 그림자는 작아짐
+	await _frames(40)
+	_check(l.state == AshenLord.S.CHASE and l._float_h > 5.0 and l.sprite.position.y < l._sprite_y * l._base_scale - 4.0 and l._shadow.scale.x < l.radius / 5.0, "쫓아올 땐 떠다님 (높이 %.1f)" % l._float_h)
 	# 9) 할퀴기 패링
 	await _calm(l, Vector2(22, 0))
 	l.force("claw")
@@ -237,6 +240,8 @@ func _run() -> void:
 	await _frames(3)
 	_check(l.state == AshenLord.S.TIDE and l.untargetable, "날아올라 해일 예고 (공격 안 받음)")
 	_check(l.sprite.animation == "smash", "해일 = 날개 자세")
+	await _frames(30)
+	_check(l._float_h > 12.0, "해일 땐 높이 솟구침 (%.1f)" % l._float_h)
 	_check(main.floor_layer.get_children().any(func(c): return c is AshenLord.TideZone), "맵 전체 예고 + 그림자 안전지대 그림")
 	p.global_position = hide
 	await _until(func(): return l.state != AshenLord.S.TIDE, 200)

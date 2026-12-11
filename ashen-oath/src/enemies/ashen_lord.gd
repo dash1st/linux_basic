@@ -100,6 +100,8 @@ func think(delta: float) -> void:
 			if _state_t <= 0.0:
 				_tide_hit()
 	if state == S.TIDE:
+		if not _lift.is_empty():
+			_hover_visual(delta)  # 해일 중엔 step을 안 불러 높이만 따로 (날아오르는 모습)
 		return
 	step(delta, desired)
 
