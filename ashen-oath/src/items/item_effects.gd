@@ -26,6 +26,7 @@ static func cast(main: Main, id: String) -> void:
 			Fx.ring(main.fx_layer, p.body_center(), 18.0, Color(2.0, 0.6, 0.7), 0.3)
 			Fx.text(main.fx_layer, at - Vector2(0, 26), "기력 회복!", Color("ff8a9a"), 9)
 			Sfx.play("gem")
+			_send_fx(main, "potion", at, Vector2.ZERO)
 		"bomb":
 			var b := Bomb.new()
 			b.main = main
@@ -35,25 +36,30 @@ static func cast(main: Main, id: String) -> void:
 				b.to = at + dir * 20.0
 			main.fx_layer.add_child(b)
 			Sfx.play("swing")
+			_send_fx(main, "bomb", b.to, b.from)
 		"mine":
 			var mines := main.floor_layer.get_children().filter(func(c): return c is Mine)
 			if mines.size() >= MAX_MINES:
+				_send_fx(main, "mine_off", mines[0].global_position, Vector2.ZERO)
 				mines[0].queue_free()
 			var m := Mine.new()
 			m.main = main
 			m.position = at
 			main.floor_layer.add_child(m)
 			Sfx.play("charge")
+			_send_fx(main, "mine", at, Vector2.ZERO)
 		"s_shield":
 			p.give_shield(8.0, 0.4)
 			main.shield_partner(8.0, 0.4, 140.0)
 			Fx.ring(main.fx_layer, p.body_center(), 140.0, Color(0.8, 1.6, 2.4, 0.8), 0.5)
+			_send_fx(main, "shield", at, Vector2.ZERO)
 		"s_spirit":
 			for k in 2:
 				var s := Spirit.new()
 				s.main = main
 				s.phase = k * PI
 				main.fx_layer.add_child(s)
+			_send_fx(main, "spirit", at, Vector2.ZERO)
 		"s_fire":
 			for k in 8:
 				var q := at + Vector2.from_angle(TAU * k / 8.0) * 70.0
@@ -149,13 +155,50 @@ static func _send_fx(main: Main, kind: String, at: Vector2, dir: Vector2) -> voi
 		Net.inst.send(0, "item_fx", [kind, at, dir])
 
 
-## 다른 사람이 쓴 아이템 연출 (피해는 쓴 사람이 넣는다)
-static func play_remote(main: Main, kind: String, at: Vector2, dir: Vector2) -> void:
+## 다른 사람이 쓴 아이템 연출 (피해는 쓴 사람이 넣는다). who = 쓴 사람 캐릭터 (정령이 따라다님)
+## 0.19 피드백: 예전엔 불기둥·폭발·수룡·바람만 보이고 물약·폭탄 날아감·지뢰·방패·정령은 쓴 사람에게만 보였음
+static func play_remote(main: Main, kind: String, at: Vector2, dir: Vector2, who: Node2D = null) -> void:
+	var has_who := who != null and is_instance_valid(who)
 	match kind:
+		"potion":
+			var c := (who.global_position - Vector2(0, 8)) if has_who else at
+			Fx.ring(main.fx_layer, c, 18.0, Color(2.0, 0.6, 0.7), 0.3)
+			Fx.text(main.fx_layer, c - Vector2(0, 18), "기력 회복!", Color("ff8a9a"), 9)
+		"bomb":
+			var b := Bomb.new()
+			b.main = main
+			b.from = dir  # 던진 자리 (dir 칸에 실어 보냄)
+			b.to = at
+			b.visual_only = true
+			main.fx_layer.add_child(b)
+		"mine":
+			var m := Mine.new()
+			m.main = main
+			m.position = at
+			m.visual_only = true
+			main.floor_layer.add_child(m)
+		"mine_off":
+			_drop_ghost_mine(main, at)
+		"shield":
+			if has_who:
+				Fx.ring(main.fx_layer, who.global_position - Vector2(0, 8), 140.0, Color(0.8, 1.6, 2.4, 0.8), 0.5)
+				var fx := ShieldFx.new()
+				who.add_child(fx)
+				main.get_tree().create_timer(8.0, false).timeout.connect(func(): if is_instance_valid(fx): fx.queue_free())
+		"spirit":
+			if has_who:
+				for k in 2:
+					var s := Spirit.new()
+					s.main = main
+					s.phase = k * PI
+					s.follow = who
+					s.visual_only = true
+					main.fx_layer.add_child(s)
 		"fire":
 			Fx.ring(main.fx_layer, at, 26.0, Color(2.6, 1.0, 0.3), 0.4)
 			Fx.death_puff(main.fx_layer, at)
 		"boom":
+			_drop_ghost_mine(main, at)
 			Fx.ring(main.fx_layer, at, BOMB_R, Color(2.4, 1.2, 0.4), 0.35)
 			Fx.death_puff(main.fx_layer, at)
 			Sfx.play("explode")
@@ -170,6 +213,13 @@ static func play_remote(main: Main, kind: String, at: Vector2, dir: Vector2) -> 
 			var w := Whirl.new()
 			w.position = at
 			main.fx_layer.add_child(w)
+
+
+static func _drop_ghost_mine(main: Main, at: Vector2) -> void:
+	for c in main.floor_layer.get_children():
+		if c is Mine and c.visual_only and c.global_position.distance_to(at) < 6.0:
+			c.queue_free()
+			return
 
 
 ## 타임 스톱 동안 켜짐 (투사체가 멈춤 — 모든 화면)
@@ -202,6 +252,8 @@ class Bomb extends Node2D:
 	var main: Main
 	var from := Vector2.ZERO
 	var to := Vector2.ZERO
+	## 다른 사람 화면용 (날아가는 모습만 — 폭발은 쓴 사람이 "boom"으로 알림)
+	var visual_only := false
 	var _t := 0.0
 
 	func _process(delta: float) -> void:
@@ -209,6 +261,9 @@ class Bomb extends Node2D:
 		var k := clampf(_t / 0.45, 0.0, 1.0)
 		position = from.lerp(to, k) - Vector2(0, sin(k * PI) * 26.0)
 		queue_redraw()
+		if _t >= 1.0 and visual_only:
+			queue_free()
+			return
 		if _t >= 1.0:
 			Fx.ring(main.fx_layer, to, BOMB_R, Color(2.4, 1.2, 0.4), 0.35)
 			Fx.ring(main.fx_layer, to, BOMB_R * 0.5, Color(2.6, 2.0, 0.8), 0.25)
@@ -228,6 +283,8 @@ class Bomb extends Node2D:
 ## 지뢰: 바닥에 두고 적이 가까이 오면 터짐 (60초)
 class Mine extends Node2D:
 	var main: Main
+	## 다른 사람 화면용 (그림만 — 터지면 쓴 사람이 "boom"으로 알려 지움)
+	var visual_only := false
 	var _t := 0.0
 	var _armed := 0.6
 
@@ -238,7 +295,7 @@ class Mine extends Node2D:
 		if _t > 60.0:
 			queue_free()
 			return
-		if _armed > 0.0:
+		if _armed > 0.0 or visual_only:
 			return
 		for e: Enemy in main.enemies.in_radius(global_position, 14.0):
 			if e.def.prop == "" and not e.def.hover:
@@ -262,16 +319,21 @@ class Mine extends Node2D:
 class Spirit extends Node2D:
 	var main: Main
 	var phase := 0.0
+	## 따라다닐 캐릭터 (없으면 나). visual_only = 다른 사람 화면용 (빛 화살 그림만, 피해 없음)
+	var follow: Node2D
+	var visual_only := false
 	var _t := 0.0
 	var _cd := 0.3
 
 	func _process(delta: float) -> void:
 		_t += delta
-		if _t > 15.0 or not is_instance_valid(main) or main.player.dead:
+		var owner_gone := (follow != null and not is_instance_valid(follow)) or (follow == null and main.player.dead)
+		if _t > 15.0 or not is_instance_valid(main) or owner_gone:
 			queue_free()
 			return
 		var a := phase + _t * 2.4
-		position = main.player.body_center() + Vector2(cos(a) * 22.0, sin(a) * 12.0 - 6.0)
+		var c := (follow.global_position - Vector2(0, 8)) if follow != null else main.player.body_center()
+		position = c + Vector2(cos(a) * 22.0, sin(a) * 12.0 - 6.0)
 		queue_redraw()
 		_cd -= delta
 		if _cd > 0.0:
@@ -281,6 +343,8 @@ class Spirit extends Node2D:
 			return
 		_cd = 0.45
 		Fx.bolt(main.fx_layer, global_position, e.body_center(), Color(1.4, 2.4, 1.2))
+		if visual_only:
+			return
 		RunStats.src = "item"
 		e.take_damage(14.0 * ItemEffects.power(main), e.body_center() - global_position, 40.0, false, false)
 		RunStats.src = ""

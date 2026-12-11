@@ -98,6 +98,10 @@ func on_rejoin(id: int) -> void:
 	add_partner(id)
 	main.party.downed.erase(id)
 	main.party.rebuild_ui()
+	# 들어온 사람은 누가 고르는 중인지 모른다 → 내가 고르는 중이면 알려 줌
+	if main.level_up.visible or main.stage_stats.visible or main.items.busy():
+		Net.inst.send(id, "choosing", [true])
+
 	Fx.text(main.fx_layer, main.player.body_center() - Vector2(0, 24), "친구가 다시 들어왔다", Color("8fe3ff"))
 	# 층은 손님 화면이 다 만들어진 뒤 손님이 "hello"로 물어보면 알려 준다
 
@@ -444,7 +448,7 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 		"bigcut":  # 동료가 주문서를 씀: 같은 컷인 (멈춤은 "choosing"으로)
 			main.items.show_cutin(args[0], args[1])
 		"item_fx":
-			ItemEffects.play_remote(main, args[0], args[1], args[2])
+			ItemEffects.play_remote(main, args[0], args[1], args[2], main.remotes.get(from_id))
 		"timestop":
 			ItemEffects.time_stop(main, args[0])
 		"shop_done":
@@ -475,9 +479,16 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 		"hello":
 			if host and main.floor_num > 1:
 				Net.inst.send(from_id, "floor", [main.floor_num])
+			# 방장: 늦게 들어온 사람은 모두의 평균 레벨까지 따라잡게 (화면이 다 만들어진 뒤라 여기서)
+			if host:
+				var lv := main.party.catchup_level(from_id)
+				if lv > 1:
+					Net.inst.send(from_id, "catchup", [lv])
 		"floor":
 			if not host:
 				main.coop_goto_floor(int(args[0]))
+		"catchup":
+			LateJoin.catch_up(main, int(args[0]))
 		"downed":
 			main.party.on_downed(from_id)
 		"revive":
@@ -514,7 +525,11 @@ func _apply_use(id: int, by: int) -> void:
 
 func show_hold(on: bool) -> void:
 	_hold.visible = on and not ScrollCutin.active  # 동료 주문서 컷인 중엔 컷인만
-	_hold.text = "%s이(가) 카드를 고르는 중..." % ("P2" if host else "P1")
+	# 누가 고르는지 실제 번호로 (예전엔 방장 화면은 늘 P2, 손님 화면은 늘 P1이라고 나왔음)
+	var names := []
+	for id in main.party.choosing_ids():
+		names.append(CoopParty.tag(id))
+	_hold.text = "%s 고르는 중..." % (", ".join(names) if not names.is_empty() else "동료")
 
 
 ## 손님 쪽에서 투사체를 패링할 때 Player.hurt에 넘기는 표시 (어떤 투사체였는지)

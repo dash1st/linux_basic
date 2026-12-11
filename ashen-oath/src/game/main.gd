@@ -592,6 +592,7 @@ func next_floor() -> void:
 	var done := StageStatsScreen.summary(self, true)
 	await screen_fx.fade_out(0.4)
 	_build_floor(floor_num + 1)
+	Meta.settle(self)
 	await screen_fx.fade_in(0.4)
 	await _floor_stats(done)
 	player.input_enabled = true
@@ -951,13 +952,18 @@ func coop_game_over() -> void:
 func coop_goto_floor(n: int) -> void:
 	player.input_enabled = false
 	var done := StageStatsScreen.summary(self, true)
+	# 판 도중 들어와 층을 건너뛰면 층 결과 없이 (기다리는 동안 따라잡기로 레벨이 올라도 결과 화면이 떠 모두를 멈추지 않게 미리 정함)
+	var jumped := n > floor_num + 1
+	var show: bool = not jumped and n > 1 and (not done["src"].is_empty() or int(done["kills"]) > 0 or level > 1)
 	await screen_fx.fade_out(0.4)
 	_build_floor(n)
+	Meta.settle(self, not jumped)
 	await screen_fx.fade_in(0.4)
-	await _floor_stats(done, n == floor_num and n > 1 and (not done["src"].is_empty() or int(done["kills"]) > 0 or level > 1))
+	await _floor_stats(done, show)
 	player.input_enabled = true
 	screen_fx.cutin("%d층 · %s" % [floor_num, FloorLayout.NAMES[dungeon.layout]], UiKit.GOLD, 0.8)
-	oath.offer(floor_num)
+	if not jumped:  # 다시 들어온 사람에게 서약 카드를 띄우면 고를 때까지 모두 멈춰 있었음
+		oath.offer(floor_num)
 
 
 ## 손님: 방장이 정복 뒤 "더 깊이"를 눌렀다
@@ -982,7 +988,8 @@ func coop_update_hold() -> void:
 	if coop == null:
 		return
 	var mine := level_up.visible or stage_stats.visible or items.busy()
-	get_tree().paused = mine or party.any_choosing()
+	party._was_choosing = party.any_choosing()
+	get_tree().paused = mine or party._was_choosing
 	coop.show_hold(party.any_choosing() and not mine)
 
 

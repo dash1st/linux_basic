@@ -43,15 +43,21 @@ static func weapon(world: Node2D, enemies: EnemyManager, who: Node2D, args: Arra
 				axe.radius = area
 				world.add_child(axe)
 		"dagger":
-			# 연달아 던지는 단검: 뒤로 간격을 두고 한꺼번에 만든다 (같은 줄로 날아간다)
+			# 연달아 던지는 단검: 던진 사람 몸에서 GAP초 간격으로 하나씩 (예전엔 한꺼번에 만들어 뒤에서부터 날아왔음)
 			for i in n:
-				var k := DaggerWeapon.Knife.new()
-				k.ghost = true
-				k.enemies = enemies
-				var v := aim.rotated(randf_range(-0.08, 0.08)) * 320.0
-				k.velocity = v
-				k.position = body - v * DaggerWeapon.GAP * i
-				world.add_child(k)
+				var throw := func() -> void:
+					if not is_instance_valid(world):
+						return
+					var k := DaggerWeapon.Knife.new()
+					k.ghost = true
+					k.enemies = enemies
+					k.velocity = aim.rotated(randf_range(-0.08, 0.08)) * 320.0
+					k.position = (who.global_position - Vector2(0, 8)) if is_instance_valid(who) else body
+					world.add_child(k)
+				if i == 0:
+					throw.call()
+				else:
+					world.get_tree().create_timer(DaggerWeapon.GAP * i, false).timeout.connect(throw)
 		"shield_bash":
 			var fx := SwooshFx.new()
 			fx.position = body

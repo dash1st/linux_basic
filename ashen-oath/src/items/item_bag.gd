@@ -172,6 +172,7 @@ func _physics_process(delta: float) -> void:
 func open_shop() -> void:
 	if shop.visible:
 		return
+	Meta.settle(main)  # 지금까지 번 잿불을 먼저 받고 (판 끝까지 기다리지 않게)
 	shop.open()
 
 

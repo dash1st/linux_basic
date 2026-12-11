@@ -12,6 +12,8 @@ const REVIVE_RANGE := 26.0
 const PANEL_STEP := 36.0
 ## 사람이 한 명 늘 때마다 적 체력·생성 +40%
 const SCALE_PER := 0.4
+## 이만큼 넘게 "고르는 중"이면 무시 (휴대폰이 잠들어 연결만 남은 사람 때문에 모두 멈추지 않게)
+const CHOOSE_MAX := 45.0
 
 var main: Main
 ## 쓰러진 동료 (번호 → true)
@@ -34,6 +36,37 @@ func setup(m: Main) -> void:
 	main = m
 	name = "CoopParty"
 	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+var _hold_check := 0.0
+var _was_choosing := false
+
+
+## 멈춤 다시 보기: 오래 고르는 사람이 무시되기 시작하면 바로 풀리게 (0.5초마다)
+func _process(delta: float) -> void:
+	_hold_check -= delta
+	if _hold_check > 0.0:
+		return
+	_hold_check = 0.5
+	var now := any_choosing()
+	if now != _was_choosing:
+		_was_choosing = now
+		main.coop_update_hold()
+
+
+## 지금 카드·상점 등으로 고르는 동료 번호들 (나간 사람·너무 오래된 것은 뺌)
+func choosing_ids() -> Array:
+	var out := []
+	var t := Time.get_ticks_msec()
+	for id in choosing:
+		if main.remotes.has(id) and t - int(choosing[id]) < CHOOSE_MAX * 1000.0:
+			out.append(id)
+	return out
+
+
+## 화면에 쓰는 이름 "P2"
+static func tag(id: int) -> String:
+	return "P%d" % (Net.inst.order().find(id) + 1)
 
 
 ## 살아 있는 동료 노드들
@@ -221,13 +254,25 @@ func on_stats(id: int, key: int, s: Dictionary) -> void:
 
 func set_choosing(id: int, on: bool) -> void:
 	if on:
-		choosing[id] = true
+		choosing[id] = Time.get_ticks_msec()
 	else:
 		choosing.erase(id)
 
 
 func any_choosing() -> bool:
-	return not choosing.is_empty()
+	return not choosing_ids().is_empty()
+
+
+## 판 도중 들어온 사람이 따라잡을 레벨: 나(방장)와 다른 동료 레벨의 평균 (들어온 사람 빼고)
+func catchup_level(new_id: int) -> int:
+	var sum := main.level
+	var n := 1
+	for id in main.remotes:
+		if id == new_id or not is_instance_valid(main.remotes[id]):
+			continue
+		sum += int(main.remotes[id].net_level)
+		n += 1
+	return roundi(float(sum) / n)
 
 
 # ─── 관전 ───
