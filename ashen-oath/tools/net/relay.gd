@@ -18,6 +18,8 @@ func _run() -> void:
 		return
 	if args.size() > 1:
 		net.timeout_s = float(args[1])  # 테스트: 소식 없음 시간 초과를 짧게
+	if args.size() > 2:
+		net.max_players = int(args[2])  # 테스트: 최대 인원을 줄여 "가득"을 만든다
 	var err: int = net.start_relay(port)
 	if err != OK:
 		print("중계 서버 시작 실패 (포트 %d, 오류 %d)" % [port, err])

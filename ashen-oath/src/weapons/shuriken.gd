@@ -60,6 +60,7 @@ class Star extends Node2D:
 		var to := target.body_center() - global_position
 		if to.length() < 6.0:
 			_hit[target] = true
+			RunStats.src = "shuriken"
 			target.take_damage(damage, to, knockback)
 			if mark:
 				target.expose(3.0)

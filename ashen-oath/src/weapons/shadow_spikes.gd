@@ -25,6 +25,7 @@ func fire() -> bool:
 func _erupt(at: Vector2) -> void:
 	var healed := 0
 	for e in enemies.in_radius(at, area()):
+		RunStats.src = "shadow_spikes"
 		e.take_damage(damage(), e.global_position - at, knockback())
 		e.slow_t = maxf(e.slow_t, 1.2)
 		healed += 1

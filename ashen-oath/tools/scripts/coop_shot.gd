@@ -27,7 +27,7 @@ func _run() -> void:
 	UiKit.place(main.partner_panel, Vector2(0, 0), Vector2(6, 44), Vector2(110, 40))
 	main.bond = BondLink.new()
 	main.bond.me = main.player
-	main.bond.partner = rp
+	main.bond.partners = [rp]
 	main.floor_layer.add_child(main.bond)
 	var gob := load("res://assets/data/enemies/goblin.tres")
 	for i in 8:

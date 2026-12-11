@@ -236,6 +236,7 @@ func hurt(amount: float, from: Vector2 = Vector2.INF, attacker: Node = null) -> 
 			amt *= 1.0 - config.block_reduction
 			knock_force = 50.0
 			result = Hit.BLOCKED
+	RunStats.taken += minf(amt, hp)
 	hp = maxf(0.0, hp - amt)
 	_iframes = config.player_iframes
 	if from != Vector2.INF:
@@ -302,6 +303,7 @@ func heal(amount: float) -> void:
 		return
 	if stats != null:
 		amount *= stats.heal_mult + stats.bond_heal
+	RunStats.healed += maxf(0.0, minf(max_hp(), hp + amount) - hp)
 	hp = minf(max_hp(), hp + amount)
 	hp_changed.emit(hp, max_hp())
 

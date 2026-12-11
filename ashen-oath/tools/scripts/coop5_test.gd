@@ -42,7 +42,7 @@ func _wait(seconds: float) -> void:
 
 func _sync(step: int, data: Array = []) -> void:
 	if main != null:
-		print("[%s] step %d: dead=%s hp=%.0f downed=%s pdown=%s paused=%s partner_hp=%s" % [role, step, main.player.dead, main.player.hp, main.downed, main.partner_downed, paused, main.partner_node().hp if main.partner_node() else -1])
+		print("[%s] step %d: dead=%s hp=%.0f downed=%s pdown=%s paused=%s partner_hp=%s" % [role, step, main.player.dead, main.player.hp, main.downed, main.party.any_downed(), paused, main.party.partners()[0].hp if not main.party.partners().is_empty() else -1])
 	Net.inst.send(0, "test_step", [step, data])
 	await _until(func(): return _peer_step >= step, 20.0)
 

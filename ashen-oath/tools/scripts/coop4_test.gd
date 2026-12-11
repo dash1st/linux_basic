@@ -42,7 +42,7 @@ func _wait(seconds: float) -> void:
 
 func _sync(step: int, data: Array = []) -> void:
 	if main != null:
-		print("[%s] step %d: dead=%s hp=%.0f downed=%s pdown=%s paused=%s partner_hp=%s" % [role, step, main.player.dead, main.player.hp, main.downed, main.partner_downed, paused, main.partner_node().hp if main.partner_node() else -1])
+		print("[%s] step %d: dead=%s hp=%.0f downed=%s pdown=%s paused=%s partner_hp=%s" % [role, step, main.player.dead, main.player.hp, main.downed, main.party.any_downed(), paused, main.party.partners()[0].hp if not main.party.partners().is_empty() else -1])
 	Net.inst.send(0, "test_step", [step, data])
 	await _until(func(): return _peer_step >= step, 20.0)
 
@@ -106,7 +106,7 @@ func _host() -> void:
 	# 함께 효과: 가까이
 	main.player.global_position = main.dungeon.center()
 	await _sync(3)
-	_check(await _until(func(): return main.bond.active and main.stats.bond_heal > 0.0, 3.0), "성직자 곁: 방장 체력 회복 효과 (%s)" % main.bond_text())
+	_check(await _until(func(): return main.bond.active and main.stats.bond_heal > 0.0, 3.0), "성직자 곁: 방장 체력 회복 효과 (%s)" % main.bond.text_with(main.party.partners()[0]))
 	await _sync(4)
 	main.player.global_position = main.dungeon.center() + Vector2(-300, 0)
 	_check(await _until(func(): return not main.bond.active and main.stats.bond_heal == 0.0, 3.0), "멀어지면 함께 효과 꺼짐")
@@ -175,11 +175,11 @@ func _guest() -> void:
 	_check(main.skills.try_use(1) and main.player.shield_t > 0.0, "손님 신성한 방패 (나도)")
 	main.player.global_position = main.dungeon.center() + Vector2(400, 200)
 	await _sync(9)
-	_check(await _until(func(): return main.partner_downed, 3.0), "방장 쓰러짐을 받음")
+	_check(await _until(func(): return main.party.any_downed(), 3.0), "방장 쓰러짐을 받음")
 	main.skills.rage = main.config.rage_max
 	main.skills.skills[SkillSet.ULT].cd = 0.0
 	_check(main.skills.try_use(SkillSet.ULT), "손님 부활의 기적 (멀리서)")
-	_check(not main.partner_downed, "동료 쓰러짐 풀림")
+	_check(not main.party.any_downed(), "동료 쓰러짐 풀림")
 	await _sync(10)
 	await _sync(11)
 	ParryFeedback.play(main, null)

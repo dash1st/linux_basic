@@ -22,6 +22,7 @@ func fire() -> bool:
 
 func _slam(at: Vector2, r: float, dmg: float) -> void:
 	for e in enemies.in_radius(at, r):
+		RunStats.src = "war_hammer"
 		e.take_damage(dmg, e.global_position - at, knockback())
 		if not e.is_boss_unit():  # 자동 무기 기절은 보스 제외
 			e.stun(0.4)

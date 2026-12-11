@@ -105,12 +105,12 @@ func _host() -> void:
 	var c2 := main.interactions.spawn_chest(main.dungeon.center() + Vector2(0, 60))
 	await _sync(5, [c2.net_id])
 	# 쓰러짐 → 방장이 손님 옆에 서서 일으키기
-	await _until(func(): return main.partner_downed, 5.0)
-	_check(main.partner_downed, "손님 쓰러짐을 받음")
+	await _until(func(): return main.party.any_downed(), 5.0)
+	_check(main.party.any_downed(), "손님 쓰러짐을 받음")
 	var proxy := _proxy() as ProxyPlayer
 	_check(proxy.dead and not main.enemies.targets.filter(func(t): return not t.dead).has(proxy), "쓰러진 손님은 적이 안 노림")
 	main.player.global_position = proxy.global_position + Vector2(10, 0)
-	var revived := await _until(func(): return not main.partner_downed and not proxy.dead, 6.0)
+	var revived := await _until(func(): return not main.party.any_downed() and not proxy.dead, 6.0)
 	_check(revived, "옆에 서 있으면 손님을 일으킴")
 	await _sync(6)
 	# 계단 → 2층 (손님도)

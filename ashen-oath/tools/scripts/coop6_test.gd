@@ -80,7 +80,7 @@ func _run() -> void:
 		_check(await _until(func(): return left[0] >= 1 and not main.remotes.has(b_id), 30.0), "잠든 손님이 정리됨 → 동료 사라짐")
 		# c가 판 도중에 합류
 		_check(await _until(func(): return main.remotes.size() == 1 and main.enemies.targets.size() == 2, 40.0), "새 사람이 판 도중에 합류 (적이 노릴 대상 2명)")
-		_check(main.partner_panel != null and is_instance_valid(main.partner_panel) and main.bond.partner == main.partner_node(), "동료 칸·함께 효과도 새 동료로")
+		_check(main.partner_panel != null and is_instance_valid(main.partner_panel) and main.bond.partners.has(main.party.partners()[0]), "동료 칸·함께 효과도 새 동료로")
 		await _sync(2)
 		await _sync(3)
 		net.leave()

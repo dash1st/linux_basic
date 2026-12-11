@@ -20,6 +20,7 @@ func _activate() -> void:
 	p.grant_iframes(0.2)
 	var c := from - Vector2(0, 6)
 	for e in kit.enemies.in_radius(c, area()):
+		RunStats.src = "skill"
 		e.take_damage(dmg(), e.body_center() - c, def.knockback, crit)
 	Fx.ring(kit.world, c, area(), col, 0.3)
 	Fx.ring(kit.world, to - Vector2(0, 6), 10.0, col, 0.2)

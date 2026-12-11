@@ -27,7 +27,9 @@ static var inst: Net
 const PORT := 8061
 ## https 페이지에서는 같은 주소의 이 경로로 (Tailscale serve가 중계 서버로 넘긴다)
 const WSS_PATH := "/mp"
-const MAX_PLAYERS := 2
+const MAX_PLAYERS := 4
+## 중계 서버가 받는 최대 인원 (테스트는 줄여서 "가득"을 만든다)
+var max_players := MAX_PLAYERS
 ## 살아 있음 신호 간격 / 이만큼 아무 소식이 없으면 중계 서버가 내보낸다 (휴대폰 화면이 꺼지거나 탭이 잠들면
 ## 웹소켓이 Tailscale 중계 뒤에서 닫히지 않고 남아, 방이 "가득 참"으로 막히던 문제)
 const HEARTBEAT := 2.0
@@ -167,14 +169,14 @@ func _register(hero: String, nick: String) -> void:
 		return
 	var id := multiplayer.get_remote_sender_id()
 	_touch()
-	if players.size() >= MAX_PLAYERS and not players.has(id):
+	if players.size() >= max_players and not players.has(id):
 		# 가득이면 조용한 사람(잠든 휴대폰)부터 정리
 		var now := Time.get_ticks_msec()
 		for old in players.keys():
 			if _hb_ok.has(old) and now - int(_seen.get(old, 0)) > STALE_ON_JOIN * 1000.0:
 				print("가득 — 조용한 사람 내보냄 %d" % old)
 				_kick(old)
-	if players.size() >= MAX_PLAYERS and not players.has(id):
+	if players.size() >= max_players and not players.has(id):
 		_full.rpc_id(id)
 		return
 	var rejoin := game_on and not players.has(id)

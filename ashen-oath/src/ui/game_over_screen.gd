@@ -5,6 +5,8 @@ extends CanvasLayer
 signal restart_requested
 ## 정복 뒤 계속 내려가기 (무한 모드)
 signal continue_requested
+## 이번 판 통계 보기 (받은 능력·무기별 피해·동료 비교)
+signal stats_requested
 
 const TITLE_SCENE := "res://src/game/title.tscn"
 
@@ -85,6 +87,8 @@ func open(r: Dictionary) -> void:
 		var cont := _button("더 깊이 내려가기" if touch else "더 깊이 (C)", func(): continue_requested.emit())
 		cont.add_theme_color_override("font_color", Color("ff9a4d"))
 		UiKit.place(cont, Vector2(0.5, 0), Vector2(-50, 232), Vector2(100, 22))
+	var st := _button("통계" if touch else "통계 (S)", func(): stats_requested.emit())
+	UiKit.place(st, Vector2(1, 0), Vector2(-78, 8), Vector2(70, 20))
 	visible = true
 	again.grab_focus()
 
@@ -122,6 +126,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	match (event as InputEventKey).physical_keycode:
 		KEY_R:
 			restart_requested.emit()
+		KEY_S:
+			stats_requested.emit()
 		KEY_T:
 			_to_title()
 		KEY_C:

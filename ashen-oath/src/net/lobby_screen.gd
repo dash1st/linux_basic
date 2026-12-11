@@ -28,10 +28,10 @@ func _ready() -> void:
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_status)
 	UiKit.wide(_status, 50.0, 16.0)
-	_list = UiKit.label("", 12, UiKit.GOLD)
+	_list = UiKit.label("", 10, UiKit.GOLD)  # 4명까지 (줄이 넘치지 않게 작게)
 	_list.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_list)
-	UiKit.wide(_list, 82.0, 60.0)
+	UiKit.wide(_list, 74.0, 60.0)
 	_addr = UiKit.label("", 10, UiKit.DIM)
 	_addr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_addr)
@@ -83,10 +83,11 @@ func _refresh() -> void:
 	match Net.inst.status:
 		"connecting": _status.text = "접속 중..."
 		"failed": _status.text = "접속 실패 — PC에서 중계 서버가 켜져 있는지 확인하세요"
-		"full": _status.text = "방이 가득 찼습니다 (2명)"
+		"full": _status.text = "방이 가득 찼습니다 (%d명)" % Net.MAX_PLAYERS
 		"closed": _status.text = "연결이 끊겼습니다"
 		_:
-			_status.text = "기다리는 중... (%d/2)" % Net.inst.players.size() if Net.inst.players.size() < 2 else "모두 모였습니다!"
+			var n := Net.inst.players.size()
+			_status.text = "모였습니다 (%d/%d) — 방장이 시작하면 출발" % [n, Net.MAX_PLAYERS] if n > 1 else "기다리는 중... (1/%d)" % Net.MAX_PLAYERS
 	var lines := PackedStringArray()
 	var ids: Array = Net.inst.order()
 	for i in ids.size():

@@ -51,6 +51,7 @@ func _tick(delta: float) -> void:
 	if not (e is Boss) and e.hp <= e.spawn_hp * def.value:
 		amount = maxf(amount, e.hp + 1.0)
 		Fx.text(kit.world, e.body_center() - Vector2(0, 14), "처형!", Color("ff6b9a"), 10)
+	RunStats.src = "skill"
 	e.take_damage(amount, side, def.knockback, true)
 	kit.time_fx.hitstop_then_slowmo(0.03, 0.05, 0.6)
 	kit.camera.shake(1.5)

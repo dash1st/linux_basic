@@ -9,6 +9,7 @@ func _activate() -> void:
 	p.give_shield(def.duration, def.value)
 	for e in kit.enemies.in_radius(c, area() * 0.6):
 		e.stun(def.stun)
+		RunStats.src = "skill"
 		e.take_damage(dmg(), e.body_center() - c, def.knockback, crit)
 	Fx.ring(kit.world, c, area(), Color(1.4, 2.2, 1.6), 0.35)
 	kit.camera.shake(1.5)

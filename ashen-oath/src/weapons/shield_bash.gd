@@ -14,6 +14,7 @@ func fire() -> bool:
 	aim = dir
 	var half := PI if is_max() or has("full") else HALF_ANGLE
 	for e in enemies.in_arc(origin, dir, r, half):
+		RunStats.src = "shield_bash"
 		e.take_damage(damage(), e.body_center() - origin, knockback())
 		if has("stun") and not e.is_boss_unit():  # 자동 무기 기절은 보스 제외
 			e.stun(0.6)

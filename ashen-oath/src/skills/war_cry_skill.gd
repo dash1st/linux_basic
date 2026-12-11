@@ -10,6 +10,7 @@ func _activate() -> void:
 	var c := p.body_center()
 	for e in kit.enemies.in_radius(c, area()):
 		e.stun(def.stun)
+		RunStats.src = "skill"
 		e.take_damage(dmg(), e.body_center() - c, def.knockback, crit)
 	p.damage_taken_mult = 1.0 - def.value
 	Fx.ring(kit.world, c, area(), Color(2.0, 0.9, 0.5), 0.35)

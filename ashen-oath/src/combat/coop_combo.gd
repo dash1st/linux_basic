@@ -94,6 +94,7 @@ static func trigger(idx: int, pos: Vector2, target: Enemy = null) -> void:
 			6:  # 그림자 강타: 대상 기절
 				if e == target and not e.is_boss_unit():
 					e.stun(0.8)
+		RunStats.src = "combo"
 		e.take_damage(d, e.global_position - pos, 60.0, idx == 6, false)
 	if idx == 3:  # 정화의 불꽃: 둘 다 회복
 		m.player.heal(8.0)

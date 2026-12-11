@@ -157,7 +157,7 @@ func _process(_delta: float) -> void:
 	var paused := get_tree().paused
 	if paused and (not _held.is_empty() or stick_index != -1):
 		release_all()  # 레벨업·일시정지 화면이 뜨면 손을 뗀 것으로
-	visible = not paused and player != null and not player.dead
+	visible = not paused and player != null and (not player.dead or Spectate.active)  # 관전 중엔 막대로 화면을 움직이고 회피로 동료 바꾸기
 	if not visible or skills == null:
 		return
 	for b in buttons:

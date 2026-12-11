@@ -13,6 +13,7 @@ var _status: Label
 var _bond: Label
 var _t := 0.0
 var _tag := ""
+var _id := 0
 
 
 static func max_hp_of(n: Node2D) -> float:
@@ -21,8 +22,9 @@ static func max_hp_of(n: Node2D) -> float:
 	return n.max_hp
 
 
-func setup(m: Main, partner: Node2D, label: String) -> void:
+func setup(m: Main, partner: Node2D, label: String, peer_id: int = 0) -> void:
 	main = m
+	_id = peer_id
 	who = partner
 	_tag = label
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -68,7 +70,7 @@ func _process(delta: float) -> void:
 	_rage.value = who.net_rage
 	_name.text = "%s %s Lv%d" % [_tag, who.hero.display_name, who.net_level]
 	var down: bool = who.hp <= 0.0
-	var choosing := main.coop != null and main.coop.peer_choosing
+	var choosing := main.party != null and main.party.choosing.has(_id)
 	if down:
 		_status.text = "쓰러짐! 가까이 가서 일으켜라" if fmod(_t, 0.8) < 0.55 else ""
 	elif choosing:
@@ -79,7 +81,7 @@ func _process(delta: float) -> void:
 	if down:
 		_status.add_theme_color_override("font_color", Color("ff6b6b"))
 	_bond.visible = _status.text == ""
-	_bond.text = main.bond_text() if main.has_method("bond_text") else ""
+	_bond.text = main.bond.text_with(who) if is_instance_valid(main.bond) else ""
 
 
 ## 동료 머리 위 체력 막대

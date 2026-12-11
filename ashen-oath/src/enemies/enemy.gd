@@ -56,6 +56,8 @@ var net_dealt := 0.0
 var vuln_t := 0.0
 var net_dealt_crit := false
 var _remote_hit := false
+## 협동 방장 화면: 마지막으로 때린 손님 번호 (경험치를 그 사람에게)
+var _remote_peer := 0
 ## 손님 화면: 방장 쪽 보스·미니보스의 꼭두각시 (꼭두각시는 Boss 클래스가 아니라서 따로 표시)
 var boss_puppet := false
 var _remote_elem := ""
@@ -186,9 +188,12 @@ func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: 
 		Fx.damage_number(get_parent(), body_center(), amount, col, crit or aff > 1.01)
 		Sfx.play("hit_heavy" if crit else "hit")
 		Net.inst.send_hit(net_id, amount, knock_dir, knock_force, crit, element if proc else "")
+		RunStats.dealt(minf(amount, maxf(hp, 0.0)), false)  # 손님: 처치는 방장이 정하므로 피해만
 		return
 	if proc and element != "":
 		_apply_element(amount)
+	if not _remote_hit:
+		RunStats.dealt(minf(amount, maxf(hp, 0.0)), hp - amount <= 0.0)
 	hp -= amount
 	if not _remote_hit:
 		net_dealt += amount
@@ -220,9 +225,10 @@ func src_mult(_hero_id: String) -> float:
 
 
 ## 방장 화면: 손님이 보낸 피해 (치명타·원소는 손님 쪽 것)
-func remote_hit(amount: float, knock_dir: Vector2, knock_force: float, crit: bool, elem: String) -> void:
+func remote_hit(amount: float, knock_dir: Vector2, knock_force: float, crit: bool, elem: String, peer: int = 0) -> void:
 	if dead:
 		return
+	_remote_peer = peer
 	if elem != "":
 		_apply_element(amount, elem)
 	_remote_hit = true

@@ -36,6 +36,7 @@ var camera: FollowCamera
 var hud: Hud
 var level_up: LevelUpScreen
 var game_over: GameOverScreen
+var stage_stats: StageStatsScreen
 var skills: SkillSet
 var time_fx: TimeFx
 var screen_fx: ScreenFx
@@ -90,8 +91,8 @@ var remotes := {}
 var coop: CoopSync
 ## 협동: 쓰러짐(부활 대기)·상대 쓰러짐·부활 진행
 var downed := false
-var partner_downed := false
-var _revive_t := 0.0
+## 협동 동료 여럿 (쓰러짐·일으키기·성직자·카드 고르기·관전)
+var party: CoopParty
 var _send_t := 0.0
 ## 도감에 더할 것 (판 끝·층 이동 때 저장)
 var codex_pending := {}
@@ -234,6 +235,11 @@ func _ready() -> void:
 	game_over = GameOverScreen.new()
 	game_over.name = "GameOver"
 	add_child(game_over)
+	stage_stats = StageStatsScreen.new()
+	stage_stats.name = "StageStats"
+	stage_stats.main = self
+	add_child(stage_stats)
+	game_over.stats_requested.connect(func(): stage_stats.open_run(StageStatsScreen.summary(self, false)))
 
 	enemies.enemy_killed.connect(_on_enemy_killed)
 	gems.collected.connect(func(x: float): add_xp(x * stats.xp_mult))
@@ -260,6 +266,8 @@ func _ready() -> void:
 	Enemy.local_hero = player.hero.id
 	Enemy.remote_hero = ""
 	Arbiter.guest_immune = ""
+	Spectate.active = false
+	RunStats.reset()
 	CoopCombo.main = null
 	enemies.hp_mult = config.enemy_hp_base
 	enemies.dmg_mult = config.enemy_dmg_base
@@ -307,7 +315,7 @@ func _physics_process(delta: float) -> void:
 				"r": player.is_rolling(), "st": player.stealth, "hp": player.hp, "mhp": player.max_hp(),
 				"lv": level, "rg": skills.rage / maxf(config.rage_max, 1.0)})
 	if Net.inst.active:
-		_coop_revive_tick(delta)
+		party.tick(delta)
 		if bond != null:
 			bond.update(stats, player.dead or downed, delta)
 	Enemy.crit_chance = stats.crit_chance + stats.bond_crit
@@ -353,18 +361,21 @@ func _setup_coop() -> void:
 	coop.name = "CoopSync"
 	add_child(coop)
 	coop.setup(self)
+	party = CoopParty.new()
+	add_child(party)
+	party.setup(self)
 	player.global_position = dungeon.center() + Vector2(-16 + 32 * Net.inst.order().find(Net.inst.my_id()), 0)
 	enemies.targets = [player]
 	for id in Net.inst.others():
 		coop.add_partner(id)
 	if host:
-		spawner.rate_mult = CoopSync.COOP_SCALE
-		enemies.hp_mult *= CoopSync.COOP_SCALE
+		spawner.rate_mult = CoopParty.scale_for(Net.inst.players.size())
+		enemies.hp_mult *= spawner.rate_mult
 	else:
 		spawner.enabled = false
 		enemies.puppet = true
 		pass
-	coop.attach_partner_ui()
+	party.rebuild_ui()
 	Net.inst.state_received.connect(_on_remote_state)
 	Net.inst.peer_left.connect(_on_peer_left)
 	Net.inst.peer_joined.connect(coop.on_rejoin)
@@ -388,8 +399,8 @@ func _on_peer_left(id: int) -> void:
 			enemies.targets.erase(remotes[id])
 		remotes[id].queue_free()
 		remotes.erase(id)
-		if coop != null:
-			coop.peer_choosing = false
+		if party != null:
+			party.on_left(id)
 			coop_update_hold()
 		Fx.text(fx_layer, player.body_center() - Vector2(0, 24), "친구가 나갔다", Color("ffb36b"))
 
@@ -574,12 +585,23 @@ func next_floor() -> void:
 	if coop != null:
 		Net.inst.send(0, "floor", [floor_num + 1])
 	player.input_enabled = false
+	var done := StageStatsScreen.summary(self, true)
 	await screen_fx.fade_out(0.4)
 	_build_floor(floor_num + 1)
 	await screen_fx.fade_in(0.4)
+	await _floor_stats(done)
 	player.input_enabled = true
 	screen_fx.cutin("%d층" % floor_num, UiKit.GOLD, 0.8)
 	oath.offer(floor_num)
+
+
+## 끝낸 층 결과 (협동이면 모두에게 내 몫을 나눠 주고, 화면이 있으면 보여 줌)
+func _floor_stats(done: Dictionary, show: bool = true) -> void:
+	if party != null:
+		party.share_stats(floor_num - 1, done)
+	if show and StageStatsScreen.enabled():  # 판 도중 들어와 아직 한 게 없으면 건너뜀
+		stage_stats.open_floor(floor_num - 1, done)
+		await stage_stats.closed
 
 
 func _build_floor(n: int) -> void:
@@ -610,13 +632,14 @@ func _build_floor(n: int) -> void:
 	if coop != null:
 		player.global_position += Vector2(-16 + 32 * Net.inst.order().find(Net.inst.my_id()), 0)
 		if not is_coop_guest():
-			enemies.hp_mult *= CoopSync.COOP_SCALE
+			enemies.hp_mult *= spawner.rate_mult
 	player.velocity = Vector2.ZERO
 	player.heal(player.max_hp() * config.floor_heal)
 	spawner.reset((n - 1) * config.floor_wave_head_start)
 	if is_coop_guest():
 		spawner.enabled = false
 	spawner.floor_num = n
+	RunStats.begin_floor(parries, kills)
 	if not config.floor_ambient.is_empty():
 		_ambient.color = config.floor_ambient[mini(n - 1, config.floor_ambient.size() - 1)]
 	ambience.set_floor(n)
@@ -648,6 +671,8 @@ func _finish(victory: bool) -> Dictionary:
 	Meta.add_embers(now)
 	r["embers"] = now
 	r["embers_total"] = Meta.embers()
+	if party != null:
+		party.share_stats(0, StageStatsScreen.summary(self, false))
 	return r
 
 
@@ -689,7 +714,7 @@ func _on_enemy_killed(e: Enemy) -> void:
 	elif e is Boss:
 		_on_boss_killed(e as Boss)
 	if Net.inst.active and e._remote_hit:
-		Net.inst.send(0, "xp", [e.def.xp * e.xp_mult])  # 협동: 동료(손님)가 잡음 → 손님만 경험치
+		Net.inst.send(e._remote_peer, "xp", [e.def.xp * e.xp_mult])  # 협동: 동료(손님)가 잡음 → 잡은 손님만 경험치
 	elif Net.inst.active and Net.inst.is_host():
 		coop_xp(e.def.xp * e.xp_mult)  # 내가 잡음 → 나만 (보석 없이 바로)
 	elif Net.inst.active:
@@ -852,7 +877,8 @@ func _on_player_died() -> void:
 		downed = true
 		Net.inst.send(0, "downed", [])
 		screen_fx.cutin("쓰러졌다 — 동료가 일으켜 줄 때까지", Color("ff6b6b"), 1.0)
-		coop_check_all_down()
+		party.start_spectate()
+		party.check_all_down()
 		return
 	spawner.enabled = false
 	await get_tree().create_timer(0.8).timeout
@@ -880,77 +906,19 @@ func _revive() -> void:
 	Sfx.play("wall")
 
 
-## 협동: 쓰러진 동료 옆에 2.5초 서 있으면 일으킨다
-func _coop_revive_tick(delta: float) -> void:
-	if not partner_downed or player.dead or remotes.is_empty():
-		_revive_t = 0.0
-		return
-	var r: Node2D = remotes.values()[0]
-	if not is_instance_valid(r) or r.global_position.distance_to(player.global_position) > 26.0:
-		_revive_t = maxf(0.0, _revive_t - delta)
-		return
-	_revive_t += delta
-	if int(_revive_t * 10.0) % 5 == 0:
-		Fx.text(fx_layer, r.global_position - Vector2(0, 30), "일으키는 중 %d%%" % int(_revive_t / 2.5 * 100.0), Color("8fe3ff"), 8)
-	if _revive_t >= 2.5:
-		_revive_t = 0.0
-		partner_downed = false
-		Net.inst.send(remotes.keys()[0], "revive", [])
-		Fx.ring(fx_layer, r.global_position - Vector2(0, 8), 30.0, Color(1.2, 1.8, 2.2), 0.4)
-
-
-## 협동: 동료 캐릭터 (없으면 null)
-func partner_node() -> Node2D:
-	for rp in remotes.values():
-		if is_instance_valid(rp):
-			return rp
-	return null
-
-
-func bond_text() -> String:
-	if bond == null or not bond.active or partner_node() == null:
-		return ""
-	return BondLink.text_for(partner_node().hero.id)
-
-
-## 성직자: 동료 치료 (radius < 0이면 거리 상관없이). 치료했으면 true
+## 성직자 기술이 부름 (동료 여럿 → CoopParty)
 func heal_partner(amount: float, radius: float = -1.0, quiet: bool = false) -> bool:
-	var p := partner_node()
-	if p == null or p.hp <= 0.0:
-		return false
-	if radius >= 0.0 and p.global_position.distance_to(player.global_position) > radius:
-		return false
-	Net.inst.send(remotes.find_key(p), "heal", [amount, quiet])
-	if not quiet:
-		Fx.text(fx_layer, p.global_position - Vector2(0, 34), "+%d" % roundi(amount), Color("7dffa0"), 10)
-		Fx.ring(fx_layer, p.global_position - Vector2(0, 8), 16.0, Color(1.0, 2.2, 1.2), 0.3)
-	return true
+	return party != null and party.heal(amount, radius, quiet)
 
 
-## 성직자: 동료에게 신성한 방패
 func shield_partner(seconds: float, mult: float, radius: float) -> void:
-	var p := partner_node()
-	if p == null or p.hp <= 0.0 or p.global_position.distance_to(player.global_position) > radius:
-		return
-	Net.inst.send(remotes.find_key(p), "buff", ["shield", seconds, mult])
-	var fx := ShieldFx.new()
-	p.add_child(fx)  # 내 화면에서 보이는 모습 (방어 판정은 동료 쪽에서)
-	get_tree().create_timer(seconds, false).timeout.connect(func(): if is_instance_valid(fx): fx.queue_free())
+	if party != null:
+		party.shield(seconds, mult, radius)
 
 
-## 성직자 궁극기: 동료가 쓰러져 있으면 그 자리에서 일으키고, 아니면 최대 체력 frac만큼 치료
 func miracle_partner(frac: float) -> void:
-	var p := partner_node()
-	if p == null:
-		return
-	if partner_downed:
-		partner_downed = false
-		_revive_t = 0.0
-		Net.inst.send(remotes.find_key(p), "revive", [frac])
-		Fx.ring(fx_layer, p.global_position - Vector2(0, 8), 40.0, Color(1.2, 2.2, 1.4), 0.5)
-		Fx.text(fx_layer, p.global_position - Vector2(0, 34), "부활!", Color("7dffa0"), 12)
-	else:
-		heal_partner(PartnerPanel.max_hp_of(p) * frac)
+	if party != null:
+		party.miracle(frac)
 
 
 func coop_revived(frac: float = 0.4) -> void:
@@ -958,16 +926,10 @@ func coop_revived(frac: float = 0.4) -> void:
 		return
 	downed = false
 	player.revive(frac)
+	party.stop_spectate()
 	Net.inst.send(0, "revived", [])
 	screen_fx.cutin("다시 일어났다!", Color("8fe3ff"), 0.7)
 	Sfx.play("levelup")
-
-
-## 둘 다 쓰러졌으면 판 끝 (방장이 정해서 알린다)
-func coop_check_all_down() -> void:
-	if downed and partner_downed and not is_coop_guest():
-		Net.inst.send(0, "gameover", [])
-		coop_game_over()
 
 
 func coop_game_over() -> void:
@@ -982,9 +944,11 @@ func coop_game_over() -> void:
 ## 손님: 방장이 층을 옮겼다
 func coop_goto_floor(n: int) -> void:
 	player.input_enabled = false
+	var done := StageStatsScreen.summary(self, true)
 	await screen_fx.fade_out(0.4)
 	_build_floor(n)
 	await screen_fx.fade_in(0.4)
+	await _floor_stats(done, n == floor_num and n > 1 and (not done["src"].is_empty() or int(done["kills"]) > 0 or level > 1))
 	player.input_enabled = true
 	screen_fx.cutin("%d층" % floor_num, UiKit.GOLD, 0.8)
 	oath.offer(floor_num)
@@ -1011,9 +975,9 @@ func coop_xp(amount: float) -> void:
 func coop_update_hold() -> void:
 	if coop == null:
 		return
-	var mine := level_up.visible
-	get_tree().paused = mine or coop.peer_choosing
-	coop.show_hold(coop.peer_choosing and not mine)
+	var mine := level_up.visible or stage_stats.visible
+	get_tree().paused = mine or party.any_choosing()
+	coop.show_hold(party.any_choosing() and not mine)
 
 
 ## 카드를 다 골랐을 때 (혼자면 바로 재개, 협동이면 상대도 끝났을 때)

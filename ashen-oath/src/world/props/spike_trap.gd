@@ -60,6 +60,7 @@ func _physics_process(delta: float) -> void:
 		var r := Rect2(area_center - Vector2(half, half), Vector2(area_size, area_size))
 		for e in main.enemies.enemies.duplicate():
 			if r.has_point(e.global_position):
+				RunStats.src = "trap"
 				e.take_damage(DAMAGE, Vector2.ZERO, 0.0)
 	if active_t <= 0.0:
 		_spikes.up = false

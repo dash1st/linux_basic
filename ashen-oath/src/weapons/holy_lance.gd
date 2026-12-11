@@ -26,6 +26,7 @@ func fire() -> bool:
 			if along < 0.0 or along > LENGTH:
 				continue
 			if absf(rel.cross(dir)) <= w + e.radius:
+				RunStats.src = "holy_lance"
 				e.take_damage(damage(), dir, knockback())
 		BeamFx.spawn(world, origin, dir, LENGTH, w)
 	Sfx.play("thunder")

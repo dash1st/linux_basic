@@ -16,6 +16,7 @@ func fire() -> bool:
 		act_pts.append(at)
 		Fx.bolt(world, at + Vector2(randf_range(-10, 10), -90), at, Color(1.8, 1.8, 2.6))
 		for o in enemies.in_radius(at, area()):
+			RunStats.src = "lightning"
 			o.take_damage(damage(), o.body_center() - at, knockback())
 		Fx.ring(world, at, area(), Color(1.6, 1.7, 2.4), 0.15)
 		if has("chain"):
@@ -25,6 +26,7 @@ func fire() -> bool:
 					continue
 				jumps += 1
 				Fx.bolt(world, at, o.body_center(), Color(1.6, 1.8, 2.6))
+				RunStats.src = "lightning"
 				o.take_damage(damage() * 0.6, o.body_center() - at, 0.0)
 	Sfx.play("thunder")
 	return true

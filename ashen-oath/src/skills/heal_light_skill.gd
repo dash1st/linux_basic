@@ -10,6 +10,7 @@ func _activate() -> void:
 	p.heal(amount)
 	Fx.text(kit.world, c - Vector2(0, 20), "+%d" % roundi(amount), Color("7dffa0"), 10)
 	for e in kit.enemies.in_radius(c, area() * 0.5):
+		RunStats.src = "skill"
 		e.take_damage(dmg(), e.body_center() - c, def.knockback, crit)
 	Fx.ring(kit.world, c, area(), Color(1.0, 2.2, 1.2), 0.4)
 	Fx.ring(kit.world, c, area() * 0.5, Color(1.8, 2.2, 1.4), 0.25)

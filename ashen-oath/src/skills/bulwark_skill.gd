@@ -24,6 +24,7 @@ func _activate() -> void:
 	var c := p.global_position
 	for e in kit.enemies.in_radius(c, area() + 6.0):
 		var out := (e.global_position - c).normalized()
+		RunStats.src = "skill"
 		e.take_damage(dmg() * 2.0, out, def.knockback * 1.5, crit)
 		_touch[e] = TOUCH_INTERVAL
 	Fx.ring(kit.world, c - Vector2(0, 4), area() + 10.0, Color(2.0, 1.6, 0.7), 0.4)
@@ -44,6 +45,7 @@ func _tick(delta: float) -> void:
 		e.windup_t = 0.0
 		if not _touch.has(e):
 			_touch[e] = TOUCH_INTERVAL
+			RunStats.src = "skill"
 			e.take_damage(dmg(), Vector2.ZERO, 0.0, crit)
 	if is_instance_valid(_fx):
 		_fx.left = active_t / maxf(def.duration, 0.01)

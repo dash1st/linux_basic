@@ -3,7 +3,7 @@
 # Godot 경로는 GODOT 환경 변수 또는 PATH의 godot.
 $godot = if ($env:GODOT) { $env:GODOT } else { "godot" }
 $tests = @("smoke_test", "combat_test", "action_test", "content_test", "hero_test", "boss_test",
-           "floor_boss_test", "meta_test", "shadow_test", "mini_test", "polish_test", "evo_test", "new_boss_test", "tree_test", "feel_test", "combo_test", "ranged_test", "oath_test")
+           "floor_boss_test", "meta_test", "shadow_test", "mini_test", "polish_test", "evo_test", "new_boss_test", "tree_test", "feel_test", "combo_test", "ranged_test", "oath_test", "stats_test")
 $failed = 0
 # 스크립트 오류(SCRIPT ERROR)도 실패로 센다: 검사는 통과해도 매 프레임 오류가 쌓이면 웹에서 게임이 멈춘 듯 느려진다 (2026-12-06)
 function Test-One($name, $extra) {
@@ -42,8 +42,8 @@ foreach ($ct in @("coop_test", "coop2_test", "coop3_test", "coop4_test", "coop5_
     $outB | Set-Content "build/test-logs/$ct-b.log" -Encoding utf8
     $port += 1
 }
-# 방 관리: 세 사람 (a 방장, b 잠듦, c 나중에 합류) + 중계 서버 시간 초과 10초
-$relay = Start-Process -FilePath $godot -ArgumentList "--headless", "--path", ".", "-s", "res://tools/net/relay.gd", "--", "$port", "10" -PassThru -WindowStyle Hidden
+# 방 관리: 세 사람 (a 방장, b 잠듦, c 나중에 합류) + 중계 서버 시간 초과 10초, 최대 2명 (가득 만들기)
+$relay = Start-Process -FilePath $godot -ArgumentList "--headless", "--path", ".", "-s", "res://tools/net/relay.gd", "--", "$port", "10", "2" -PassThru -WindowStyle Hidden
 Start-Sleep -Seconds 3
 $jobs = @{}
 foreach ($r in @("a", "b", "c")) {
@@ -56,6 +56,23 @@ foreach ($r in @("a", "b", "c")) {
     Remove-Job -Job $jobs[$r] -Force
     $pairs += ,@("coop6_test ($r)", "$out")
     "$out" | Set-Content "build/test-logs/coop6_test-$r.log" -Encoding utf8
+}
+Stop-Process -Id $relay.Id -Force -ErrorAction SilentlyContinue
+# 4인 협동: 네 사람 (a 방장 기사, b 성직자, c 원소술사, d 그림자)
+$port += 1
+$relay = Start-Process -FilePath $godot -ArgumentList "--headless", "--path", ".", "-s", "res://tools/net/relay.gd", "--", "$port" -PassThru -WindowStyle Hidden
+Start-Sleep -Seconds 3
+$jobs = @{}
+foreach ($r in @("a", "b", "c", "d")) {
+    $jobs[$r] = Start-Job -ScriptBlock { param($g, $d, $p, $role) Set-Location $d; & $g --headless --path . -s "res://tools/scripts/coop7_test.gd" -- $role $p 2>&1 | Out-String } -ArgumentList $godot, (Get-Location).Path, $port, $r
+    Start-Sleep -Seconds 2
+}
+foreach ($r in @("a", "b", "c", "d")) {
+    $null = Wait-Job -Job $jobs[$r] -Timeout 200
+    $out = Receive-Job -Job $jobs[$r]
+    Remove-Job -Job $jobs[$r] -Force
+    $pairs += ,@("coop7_test ($r)", "$out")
+    "$out" | Set-Content "build/test-logs/coop7_test-$r.log" -Encoding utf8
 }
 Stop-Process -Id $relay.Id -Force -ErrorAction SilentlyContinue
 foreach ($pair in $pairs) {

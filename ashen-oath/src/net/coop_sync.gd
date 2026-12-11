@@ -1,6 +1,6 @@
 class_name CoopSync
 extends Node
-## 2인 협동 판 맞추기 (Main의 자식). 방장 = 판을 실제로 계산하는 쪽, 손님 = 받아서 보여 주는 쪽.
+## 협동(2~4명) 판 맞추기 (Main의 자식). 방장 = 판을 실제로 계산하는 쪽, 손님 = 받아서 보여 주는 쪽.
 ##
 ## 방장 → 손님
 ##   snap(초당 15번, 순서만 지키고 빠져도 됨): 적 [번호, 종류, x, y, 상태, 체력 비율, 크기]×n, 적 투사체 [번호, x, y, vx, vy, 종류, 아군]×m,
@@ -19,8 +19,6 @@ const DEF_IDS := ["goblin", "skeleton", "orc_warrior", "orc_shaman", "imp", "big
 	"skeleton_archer", "goblin_bomber", "dark_mage", "hex_priest", "lizard_hunter"]  # 새 적은 꼭 여기에 (없으면 손님 화면에 안 보임)
 const KINDS := ["", "web", "rock", "fire", "slash", "arrow", "bomb", "hex", "homing"]
 const SNAP_HZ := 15.0
-## 2명일 때 적 체력·생성 배율
-const COOP_SCALE := 1.4
 ## 동료가 넣은 피해 숫자 색 (내 숫자는 노란색)
 const PARTNER_NUM := Color("a8e6ff")
 const PARTNER_CRIT := Color("6fd0ff")
@@ -31,8 +29,6 @@ static var _proj_next := 1
 var arb_info: Array = []
 var main: Main
 var host := false
-## 상대가 카드를 고르는 중
-var peer_choosing := false
 var _t := 0.0
 var _defs := {}
 var _projs := {}
@@ -83,7 +79,6 @@ func add_partner(id: int) -> Node2D:
 		main.actors.add_child(pp)
 		pp.setup_proxy(main.config, hero, id, label)
 		main.enemies.targets.append(pp)
-		Enemy.remote_hero = hero.id
 		node = pp
 	else:
 		var rp := RemotePlayer.new()
@@ -96,33 +91,13 @@ func add_partner(id: int) -> Node2D:
 	return node
 
 
-## 왼쪽 위 동료 칸 + 함께 효과 빛줄기 (다시 들어오면 새로)
-func attach_partner_ui() -> void:
-	var partner := main.partner_node()
-	if partner == null:
-		return
-	if is_instance_valid(main.partner_panel):
-		main.partner_panel.queue_free()
-	main.partner_panel = PartnerPanel.new()
-	main.partner_panel.name = "PartnerPanel"
-	main.hud.add_child(main.partner_panel)
-	main.partner_panel.setup(main, partner, "P%d" % (Net.inst.order().find(main.remotes.keys()[0]) + 1))
-	UiKit.place(main.partner_panel, Vector2(0, 0), Vector2(6, 44), Vector2(110, 40))
-	if not is_instance_valid(main.bond):
-		main.bond = BondLink.new()
-		main.bond.name = "BondLink"
-		main.bond.me = main.player
-		main.floor_layer.add_child(main.bond)
-	main.bond.partner = partner
-
-
 ## 판 중에 동료가 다시 들어옴 (중계 서버가 알려 줌): 새 캐릭터로 합류. 방장은 지금 층을 알려 준다
 func on_rejoin(id: int) -> void:
 	if main.remotes.has(id):
 		return
 	add_partner(id)
-	attach_partner_ui()
-	main.partner_downed = false
+	main.party.downed.erase(id)
+	main.party.rebuild_ui()
 	Fx.text(main.fx_layer, main.player.body_center() - Vector2(0, 24), "친구가 다시 들어왔다", Color("8fe3ff"))
 	# 층은 손님 화면이 다 만들어진 뒤 손님이 "hello"로 물어보면 알려 준다
 
@@ -439,7 +414,9 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 		"hit":
 			var en: Enemy = main.enemies.by_id.get(int(args[0]))
 			if en != null and is_instance_valid(en):
-				en.remote_hit(args[1], args[2], args[3], args[4], args[5])
+				var who: Node2D = main.remotes.get(from_id)
+				Enemy.remote_hero = who.hero.id if who != null and is_instance_valid(who) else ""  # 때린 사람 직업 (상성·심판자·콤보)
+				en.remote_hit(args[1], args[2], args[3], args[4], args[5], from_id)
 		"vuln":
 			var ev: Enemy = main.enemies.by_id.get(int(args[0]))
 			if ev != null and is_instance_valid(ev):
@@ -464,8 +441,10 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 					var b := c as EnemyProjectile
 					b.reflect(args[1], b.damage * main.config.reflect_damage_mult)
 					break
+		"stats":
+			main.party.on_stats(from_id, int(args[0]), args[1])
 		"choosing":
-			peer_choosing = args[0]
+			main.party.set_choosing(from_id, args[0])
 			main.coop_update_hold()
 		"use":
 			if host:
@@ -485,17 +464,11 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 			if not host:
 				main.coop_goto_floor(int(args[0]))
 		"downed":
-			main.partner_downed = true
-			# 상태(체력) 갱신보다 먼저 올 수 있어 대역도 바로 쓰러뜨린다 (적이 더는 안 노리게)
-			if main.remotes.get(from_id) is ProxyPlayer:
-				var pp: ProxyPlayer = main.remotes[from_id]
-				pp.dead = true
-				pp.hp = 0.0
-			main.coop_check_all_down()
+			main.party.on_downed(from_id)
 		"revive":
 			main.coop_revived(args[0] if args.size() > 0 else 0.4)
 		"revived":
-			main.partner_downed = false
+			main.party.on_revived(from_id)
 		"gameover":
 			main.coop_game_over()
 		"win":

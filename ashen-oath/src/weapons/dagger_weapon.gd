@@ -63,6 +63,7 @@ class Knife extends Sprite2D:
 				continue
 			_hit[e] = true
 			if not ghost:
+				RunStats.src = "dagger"
 				e.take_damage(damage, velocity, knockback)
 			if pierce <= 0:
 				queue_free()

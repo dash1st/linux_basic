@@ -62,6 +62,7 @@ class Meteor extends Node2D:
 		_t += delta
 		if _t >= WARN:
 			for e in kit.enemies.in_radius(global_position, radius):
+				RunStats.src = "skill"
 				e.take_damage(damage, e.global_position - global_position, knockback, crit)
 			Fx.ring(get_parent(), global_position, radius, color, 0.3)
 			kit.camera.shake(1.5)

@@ -75,4 +75,5 @@ class AxeProjectile extends Sprite2D:
 			if _hit.has(e):
 				continue
 			_hit[e] = true
+			RunStats.src = "throwing_axe"
 			e.take_damage(damage, velocity, knockback)

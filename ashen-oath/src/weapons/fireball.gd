@@ -44,6 +44,7 @@ func _physics_process(delta: float) -> void:
 func explode() -> void:
 	if not ghost:
 		for e in enemies.in_radius(global_position, radius):
+			RunStats.src = "fireball"
 			e.take_damage(damage, e.body_center() - global_position, knockback)
 		Sfx.play("explode")
 	Fx.ring(get_parent(), global_position, radius, Color("ff9a4a"), 0.22)

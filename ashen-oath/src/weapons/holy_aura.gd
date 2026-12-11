@@ -15,6 +15,7 @@ func fire() -> bool:
 	_ring.radius = area()
 	_ring.pulse()
 	for e in enemies.in_radius(c, area()):
+		RunStats.src = "holy_aura"
 		e.take_damage(damage(), e.body_center() - c, knockback())
 	if has("bless"):
 		player.heal(1.5)

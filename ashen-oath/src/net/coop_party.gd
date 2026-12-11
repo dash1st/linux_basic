@@ -1,0 +1,245 @@
+class_name CoopParty
+extends Node
+## 협동 2~4명 (0.19): 동료 여럿을 다루는 일 — Main에서 떼어 냄.
+## - 동료 칸(왼쪽 위에 한 사람씩 쌓음), 함께 효과 대상
+## - 쓰러진 동료(누가 쓰러졌나), 가까이 서서 일으키기, 모두 쓰러지면 판 끝(방장이 정함)
+## - 성직자: 치료·방패는 범위 안 동료 모두, 기적은 쓰러진 동료 모두 일으킴
+## - 카드 고르는 사람 (한 명이라도 고르는 중이면 모두 멈춤)
+## - 쓰러져 있는 동안 관전 (Spectate)
+
+const REVIVE_TIME := 2.5
+const REVIVE_RANGE := 26.0
+const PANEL_STEP := 36.0
+## 사람이 한 명 늘 때마다 적 체력·생성 +40%
+const SCALE_PER := 0.4
+
+var main: Main
+## 쓰러진 동료 (번호 → true)
+var downed := {}
+## 카드 고르는 동료 (번호 → true)
+var choosing := {}
+var panels := {}
+## 동료가 보낸 통계 요약 (번호 → {층(판 전체는 0): 요약})
+var summaries := {}
+var spectate: Spectate
+var _revive_t := 0.0
+var _revive_id := 0
+
+
+static func scale_for(players: int) -> float:
+	return 1.0 + SCALE_PER * maxi(players - 1, 0)
+
+
+func setup(m: Main) -> void:
+	main = m
+	name = "CoopParty"
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+## 살아 있는 동료 노드들
+func partners() -> Array:
+	var out := []
+	for p in main.remotes.values():
+		if is_instance_valid(p):
+			out.append(p)
+	return out
+
+
+func id_of(p: Node2D) -> int:
+	var k: Variant = main.remotes.find_key(p)
+	return int(k) if k != null else 0
+
+
+## 동료 칸·함께 효과를 지금 동료들로 다시 맞춤 (들어오고 나갈 때)
+func rebuild_ui() -> void:
+	for id in panels.keys():
+		if not main.remotes.has(id) and is_instance_valid(panels[id]):
+			panels[id].queue_free()
+	var keep := {}
+	var ids: Array = Net.inst.order()
+	var row := 0
+	for id in ids:
+		if not main.remotes.has(id) or not is_instance_valid(main.remotes[id]):
+			continue
+		var pn: PartnerPanel = panels.get(id)
+		if pn == null or not is_instance_valid(pn):
+			pn = PartnerPanel.new()
+			pn.name = "PartnerPanel%d" % id
+			main.hud.add_child(pn)
+			pn.setup(main, main.remotes[id], "P%d" % (ids.find(id) + 1), id)
+		UiKit.place(pn, Vector2(0, 0), Vector2(6, 44 + PANEL_STEP * row), Vector2(110, 30))
+		keep[id] = pn
+		row += 1
+	panels = keep
+	main.partner_panel = panels.values()[0] if not panels.is_empty() else null
+	if not is_instance_valid(main.bond):
+		main.bond = BondLink.new()
+		main.bond.name = "BondLink"
+		main.bond.me = main.player
+		main.floor_layer.add_child(main.bond)
+	main.bond.partners = partners()
+
+
+func on_left(id: int) -> void:
+	downed.erase(id)
+	choosing.erase(id)
+	rebuild_ui()
+	if spectate != null:
+		spectate.on_partner_gone()
+	check_all_down()
+
+
+# ─── 쓰러짐·일으키기 ───
+
+func on_downed(id: int) -> void:
+	downed[id] = true
+	# 상태(체력) 갱신보다 먼저 올 수 있어 대역도 바로 쓰러뜨린다 (적이 더는 안 노리게)
+	if main.remotes.get(id) is ProxyPlayer:
+		var pp: ProxyPlayer = main.remotes[id]
+		pp.dead = true
+		pp.hp = 0.0
+	check_all_down()
+
+
+func on_revived(id: int) -> void:
+	downed.erase(id)
+
+
+func any_downed() -> bool:
+	return not downed.is_empty()
+
+
+## 방장: 나와 동료 모두 쓰러졌으면 판 끝
+func check_all_down() -> void:
+	if not main.downed or main.is_coop_guest():
+		return
+	for id in main.remotes:
+		if not downed.has(id):
+			return
+	Net.inst.send(0, "gameover", [])
+	main.coop_game_over()
+
+
+## 매 프레임: 쓰러진 동료 옆에 REVIVE_TIME초 서 있으면 일으킨다 (가장 가까운 한 명)
+func tick(delta: float) -> void:
+	if downed.is_empty() or main.player.dead:
+		_revive_t = 0.0
+		return
+	var best: Node2D = null
+	var best_id := 0
+	var best_d := REVIVE_RANGE
+	for id in downed:
+		var r: Node2D = main.remotes.get(id)
+		if r == null or not is_instance_valid(r):
+			continue
+		var d := r.global_position.distance_to(main.player.global_position)
+		if d <= best_d:
+			best_d = d
+			best = r
+			best_id = id
+	if best == null:
+		_revive_t = maxf(0.0, _revive_t - delta)
+		return
+	if best_id != _revive_id:
+		_revive_id = best_id
+		_revive_t = 0.0
+	_revive_t += delta
+	if int(_revive_t * 10.0) % 5 == 0:
+		Fx.text(main.fx_layer, best.global_position - Vector2(0, 30), "일으키는 중 %d%%" % int(_revive_t / REVIVE_TIME * 100.0), Color("8fe3ff"), 8)
+	if _revive_t >= REVIVE_TIME:
+		_revive_t = 0.0
+		revive(best_id)
+
+
+func revive(id: int, frac: float = -1.0) -> void:
+	var r: Node2D = main.remotes.get(id)
+	downed.erase(id)
+	Net.inst.send(id, "revive", [] if frac < 0.0 else [frac])
+	if r != null and is_instance_valid(r):
+		Fx.ring(main.fx_layer, r.global_position - Vector2(0, 8), 30.0 if frac < 0.0 else 40.0, Color(1.2, 2.2, 1.4), 0.4)
+		if frac >= 0.0:
+			Fx.text(main.fx_layer, r.global_position - Vector2(0, 34), "부활!", Color("7dffa0"), 12)
+
+
+# ─── 성직자 ───
+
+## 범위 안(radius < 0이면 어디든) 살아 있는 동료 모두 치료. 한 명이라도 치료했으면 true
+func heal(amount: float, radius: float = -1.0, quiet: bool = false) -> bool:
+	var any := false
+	for p: Node2D in partners():
+		if p.hp <= 0.0:
+			continue
+		if radius >= 0.0 and p.global_position.distance_to(main.player.global_position) > radius:
+			continue
+		any = true
+		Net.inst.send(id_of(p), "heal", [amount, quiet])
+		if not quiet:
+			Fx.text(main.fx_layer, p.global_position - Vector2(0, 34), "+%d" % roundi(amount), Color("7dffa0"), 10)
+			Fx.ring(main.fx_layer, p.global_position - Vector2(0, 8), 16.0, Color(1.0, 2.2, 1.2), 0.3)
+	return any
+
+
+func shield(seconds: float, mult: float, radius: float) -> void:
+	for p: Node2D in partners():
+		if p.hp <= 0.0 or p.global_position.distance_to(main.player.global_position) > radius:
+			continue
+		Net.inst.send(id_of(p), "buff", ["shield", seconds, mult])
+		var fx := ShieldFx.new()
+		p.add_child(fx)  # 내 화면에서 보이는 모습 (방어 판정은 동료 쪽에서)
+		get_tree().create_timer(seconds, false).timeout.connect(func(): if is_instance_valid(fx): fx.queue_free())
+
+
+## 궁극기: 쓰러진 동료는 모두 그 자리에서 일으키고, 서 있는 동료는 최대 체력 frac만큼 치료
+func miracle(frac: float) -> void:
+	for p: Node2D in partners():
+		var id := id_of(p)
+		if downed.has(id):
+			revive(id, frac)
+		elif p.hp > 0.0:
+			_heal_one(p, PartnerPanel.max_hp_of(p) * frac)
+
+
+func _heal_one(p: Node2D, amount: float) -> void:
+	Net.inst.send(id_of(p), "heal", [amount, false])
+	Fx.text(main.fx_layer, p.global_position - Vector2(0, 34), "+%d" % roundi(amount), Color("7dffa0"), 10)
+
+
+# ─── 통계 ───
+
+## 내 요약을 모두에게 (층 결과·판 통계 비교표)
+func share_stats(key: int, s: Dictionary) -> void:
+	Net.inst.send(0, "stats", [key, s])
+
+
+func on_stats(id: int, key: int, s: Dictionary) -> void:
+	if not summaries.has(id):
+		summaries[id] = {}
+	summaries[id][key] = s
+
+
+# ─── 카드 고르기 ───
+
+func set_choosing(id: int, on: bool) -> void:
+	if on:
+		choosing[id] = true
+	else:
+		choosing.erase(id)
+
+
+func any_choosing() -> bool:
+	return not choosing.is_empty()
+
+
+# ─── 관전 ───
+
+func start_spectate() -> void:
+	if spectate == null or not is_instance_valid(spectate):
+		spectate = Spectate.new()
+		main.fx_layer.add_child(spectate)
+		spectate.setup(main)
+
+
+func stop_spectate() -> void:
+	if spectate != null and is_instance_valid(spectate):
+		spectate.finish()
+	spectate = null

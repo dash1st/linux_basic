@@ -53,6 +53,7 @@ class Pool extends Node2D:
 			return
 		_tick = 0.5
 		for e in enemies.in_radius(global_position, radius):
+			RunStats.src = "holy_water"
 			e.take_damage(damage, Vector2.ZERO, 0.0)
 		if heal > 0.0 and player != null and not player.dead and player.global_position.distance_to(global_position) <= radius:
 			player.heal(heal)

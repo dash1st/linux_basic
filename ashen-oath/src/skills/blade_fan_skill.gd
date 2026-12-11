@@ -42,6 +42,7 @@ class Blade extends Node2D:
 			if _hit.has(e):
 				continue
 			_hit[e] = true
+			RunStats.src = "skill"
 			e.take_damage(damage, velocity, knockback, crit)
 			_pierce -= 1
 			if _pierce <= 0:
