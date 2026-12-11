@@ -5,11 +5,17 @@ extends Node
 
 const START_CHESTS := 4  # 0.19: 맵이 넓어져 하나 더
 const TRAPS := 3  # 0.19: 맵이 넓어져 하나 더
+## 상인이 나올 확률 (테스트에서 1 / 0으로 바꿈)
+static var merchant_chance := Merchant.CHANCE
 
 var main: Main
 var items: Array[Interactable] = []
 ## 지금 쓸 수 있는 가장 가까운 것 (없으면 null)
 var nearest: Interactable
+## F로 물건을 쓴 물리 프레임 (아이템 칸이 같은 F를 또 쓰지 않게)
+var used_frame := -1
+## 이번 층의 떠돌이 상인 (없으면 null)
+var merchant: Merchant
 var _label: Label
 var _rng := RandomNumberGenerator.new()
 var _next_id := 1
@@ -34,6 +40,7 @@ func reset(seed_value: int) -> void:
 			it.queue_free()
 	items.clear()
 	nearest = null
+	merchant = null
 	_next_id = 1
 	_rng.seed = seed_value + 101
 	_place()
@@ -55,6 +62,10 @@ func _do_place() -> void:
 		_add(trap, c + Vector2(36, 0))
 		trap.place_spikes(m.floor_layer, c)
 	_add(BloodAltar.new(), _free_spot(90.0))
+	# 떠돌이 상인 (시드로 정해져 협동도 모두 같은 자리에)
+	if main.floor_num >= Merchant.MIN_FLOOR and _rng.randf() < merchant_chance:
+		merchant = Merchant.new()
+		_add(merchant, _free_spot(140.0, 16.0))
 
 
 func spawn_stairs(pos: Vector2) -> Stairs:
@@ -159,6 +170,7 @@ func use_nearest() -> bool:
 		return false
 	var it := nearest
 	nearest = null
+	used_frame = Engine.get_physics_frames()
 	if main.coop != null:
 		main.coop.request_use(it)
 	else:

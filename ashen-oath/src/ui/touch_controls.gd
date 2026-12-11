@@ -177,8 +177,11 @@ func _process(_delta: float) -> void:
 					b.set_text("E " + skills.skills[1].current_name())
 			"interact":
 				# 가까이에 쓸 수 있는 물건이 있을 때만 보인다
-				b.visible = interactions != null and interactions.nearest != null
-				b.glow = b.visible
+				# (0.19: 아이템이 있으면 늘 보임 — 짧게 누르면 사용, 길게 누르면 칸 바꾸기)
+				var near := interactions != null and interactions.nearest != null
+				var bag: ItemBag = interactions.main.items if interactions != null and interactions.main != null else null
+				b.visible = near or (bag != null and not bag.is_empty())
+				b.glow = near
 			"ultimate":
 				var ult := skills.skills[SkillSet.ULT]
 				b.ratio = 0.0 if skills.rage_full() or ult.is_active() else 1.0 - skills.rage / skills.config.rage_max

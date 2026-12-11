@@ -81,6 +81,14 @@ static func buy(id: String) -> bool:
 	return true
 
 
+## 잿불 쓰기 (떠돌이 상인). 모자라면 false
+static func spend(n: int) -> bool:
+	if n < 0 or embers() < n:
+		return false
+	add_embers(-n)
+	return true
+
+
 static func add_embers(n: int) -> void:
 	var cfg := _cfg()
 	cfg.set_value("meta", "embers", embers() + n)

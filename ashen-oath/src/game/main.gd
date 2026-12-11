@@ -38,6 +38,7 @@ var level_up: LevelUpScreen
 var game_over: GameOverScreen
 var stage_stats: StageStatsScreen
 var terrain: Terrain  ## 지형지물·지형 사냥·길 찾기
+var items: ItemBag  ## 아이템 칸·떠돌이 상인
 var skills: SkillSet
 var time_fx: TimeFx
 var screen_fx: ScreenFx
@@ -212,6 +213,7 @@ func _ready() -> void:
 	add_child(interactions)
 	interactions.setup(self)
 	terrain = Terrain.attach(self)
+	items = ItemBag.attach(self)
 
 	rings = Rings.new()
 	rings.name = "Rings"
@@ -979,7 +981,7 @@ func coop_xp(amount: float) -> void:
 func coop_update_hold() -> void:
 	if coop == null:
 		return
-	var mine := level_up.visible or stage_stats.visible
+	var mine := level_up.visible or stage_stats.visible or items.busy()
 	get_tree().paused = mine or party.any_choosing()
 	coop.show_hold(party.any_choosing() and not mine)
 

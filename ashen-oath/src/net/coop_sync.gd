@@ -441,6 +441,18 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 					var b := c as EnemyProjectile
 					b.reflect(args[1], b.damage * main.config.reflect_damage_mult)
 					break
+		"bigcut":  # 동료가 주문서를 씀: 같은 컷인 (멈춤은 "choosing"으로)
+			main.items.show_cutin(args[0], args[1])
+		"item_fx":
+			ItemEffects.play_remote(main, args[0], args[1], args[2])
+		"timestop":
+			ItemEffects.time_stop(main, args[0])
+		"shop_done":
+			if host:
+				main.items.shop.mark_done(from_id)
+		"shop_close":
+			if not host:
+				main.items.shop.close()
 		"terrain_fx":
 			if not host:
 				main.terrain.play_fx(args[0], args[1], args[2])
@@ -501,7 +513,7 @@ func _apply_use(id: int, by: int) -> void:
 
 
 func show_hold(on: bool) -> void:
-	_hold.visible = on
+	_hold.visible = on and not ScrollCutin.active  # 동료 주문서 컷인 중엔 컷인만
 	_hold.text = "%s이(가) 카드를 고르는 중..." % ("P2" if host else "P1")
 
 

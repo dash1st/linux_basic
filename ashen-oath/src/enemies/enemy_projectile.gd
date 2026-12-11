@@ -57,6 +57,8 @@ func reflect(dir: Vector2, dmg: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if ItemEffects.TimeStop.active():
+		return  # 타임 스톱: 모든 화면에서 공중에 멈춤
 	_t += delta
 	if puppet:
 		global_position += velocity * delta
