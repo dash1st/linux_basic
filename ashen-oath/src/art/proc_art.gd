@@ -4,7 +4,11 @@ class_name ProcArt
 ##       "phylactery" (리치의 성물함 12x18, 4프레임 반짝임)
 ## 애니메이션 이름은 Enemy가 쓰는 "run".
 
-const KINDS := ["spider_queen", "spiderling", "spider_egg", "phylactery", "barrel", "cracked_pillar"]
+const KINDS := [
+	"spider_queen", "spiderling", "spider_egg",
+	"phylactery", "barrel", "cracked_pillar",
+	"ifrit", "ifrit_rage",
+]
 
 static var _cache := {}
 
@@ -21,6 +25,14 @@ const LEG := Color("1d1724")
 const EGG := Color("d8d2bf")
 const EGG_HI := Color("f4f0e2")
 const EGG_VEIN := Color("9c8f74")
+
+# 이프리트 팔레트 (어두운 화산석/그을음 몸체 + 강렬한 화염)
+const IFRIT_DARK := Color("241418")
+const IFRIT_SKIN := Color("5c1d1c")
+const IFRIT_CORE := Color("ff5a1f")
+const IFRIT_HOT := Color("ffb703")
+const IFRIT_WHITE := Color("fff3b0")
+const IFRIT_HORN := Color("3b2329")
 
 
 static func frames(kind: String) -> SpriteFrames:
@@ -50,11 +62,94 @@ static func frames(kind: String) -> SpriteFrames:
 			sf.set_animation_speed("run", 6.0)
 			for f in 4:
 				sf.add_frame("run", ImageTexture.create_from_image(_phylactery(f)))
+		"ifrit":
+			# 작은 불 정령 16x16, 4프레임
+			sf.set_animation_speed("run", 9.0)
+			for f in 4:
+				sf.add_frame("run", ImageTexture.create_from_image(_ifrit(16, 16, f, false)))
+		"ifrit_rage":
+			# 분노 상태 20x20, 6프레임 (더 크게 떨고 불꽃이 높음)
+			sf.set_animation_speed("run", 12.0)
+			for f in 6:
+				sf.add_frame("run", ImageTexture.create_from_image(_ifrit(20, 20, f, true)))
 		_:
 			sf.set_animation_speed("run", 1.0)
 			sf.add_frame("run", ImageTexture.create_from_image(_egg()))
 	_cache[kind] = sf
 	return sf
+
+
+## 작고 화난 이프리트 정령: 흔들리는 불꽃 머리, 찌푸린 눈, 타오르는 주먹/불티 (사용자 제공 그림 코드)
+static func _ifrit(w: int, h: int, frame: int, rage: bool) -> Image:
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var s := w / 16.0
+	var cx := w * 0.5
+	var f6 := frame % 6
+
+	# 화가 나서 부르르 떨리는 미세 진동 (프레임마다 좌우/상하 조금씩)
+	var jitter_x := float([-1, 1, -1, 0, 1, 0][f6]) * (0.8 if rage else 0.45) * s
+	var bob_y := float([0, -1, -1, 0, -1, 1][f6]) * 0.7 * s
+
+	var head := Vector2(cx + jitter_x, h * 0.44 + bob_y)
+	var torso := Vector2(cx + jitter_x * 0.6, h * 0.68 + bob_y * 0.5)
+
+	# 1) 머리 위로 솟구치는 화염 갈기 (프레임마다 불꽃 높이 변화)
+	var flame_h := (5.5 if rage else 4.0) + float([0.0, 1.5, 0.5, 2.0, -0.5, 1.0][f6]) * s
+	for k: int in [-2, -1, 0, 1, 2]:
+		var fx := head.x + k * 1.6 * s
+		var local_h := flame_h * (1.0 - absf(float(k)) * 0.22)
+		var col := IFRIT_HOT if absi(k) <= 1 else IFRIT_CORE
+		_line(img, Vector2(fx, head.y - 1.5 * s), Vector2(fx + k * 0.6 * s, head.y - 1.5 * s - local_h), col, 1)
+
+	# 뿔 (사선으로 뻗어 사나운 실루엣)
+	var horn_up := 1.0 if rage else 0.0
+	_line(img, head + Vector2(-2.5, -2.0) * s, head + Vector2(-5.0, -4.5 - horn_up) * s, IFRIT_HORN, 1)
+	_line(img, head + Vector2(2.5, -2.0) * s, head + Vector2(5.0, -4.5 - horn_up) * s, IFRIT_HORN, 1)
+
+	# 2) 몸통 & 가슴의 뜨거운 균열(코어)
+	_ellipse(img, torso, Vector2(3.6, 3.0) * s, IFRIT_SKIN)
+	_ellipse(img, torso + Vector2(0, -0.4 * s), Vector2(2.2, 1.8) * s, IFRIT_DARK)
+	var core_r := (1.5 if frame % 2 == 0 else 1.0) * s * (1.25 if rage else 1.0)
+	_ellipse(img, torso + Vector2(0, -0.4 * s), Vector2(core_r, core_r * 0.8), IFRIT_CORE)
+	_px(img, int(torso.x), int(torso.y - 0.4 * s), IFRIT_WHITE)
+
+	# 3) 머리 & 화난 눈 (바깥쪽이 높은 V자 눈썹 느낌)
+	_ellipse(img, head, Vector2(3.2, 2.7) * s, IFRIT_SKIN)
+	var eye_y := head.y + 0.3 * s
+	_px(img, int(head.x - 1.5 * s), int(eye_y), IFRIT_WHITE)
+	_px(img, int(head.x - 2.2 * s), int(eye_y - 0.6 * s), IFRIT_CORE)
+	_px(img, int(head.x + 1.5 * s), int(eye_y), IFRIT_WHITE)
+	_px(img, int(head.x + 2.2 * s), int(eye_y - 0.6 * s), IFRIT_CORE)
+
+	# 분노 상태일 때 입에서 새어 나오는 불씨
+	if rage and frame % 2 == 1:
+		_px(img, int(head.x), int(head.y + 2.0 * s), IFRIT_HOT)
+
+	# 4) 양팔(불꽃 주먹) — 프레임마다 번갈아 치켜듦
+	var arm_lift := (-1.5 if frame % 2 == 0 else 0.5) * s
+	var l_hand := torso + Vector2(-4.6, -0.5) * s + Vector2(0, arm_lift)
+	var r_hand := torso + Vector2(4.6, -0.5) * s - Vector2(0, arm_lift)
+	_line(img, torso + Vector2(-2.8, -0.5) * s, l_hand, IFRIT_SKIN, 1)
+	_line(img, torso + Vector2(2.8, -0.5) * s, r_hand, IFRIT_SKIN, 1)
+	_ellipse(img, l_hand, Vector2(1.5, 1.5) * s, IFRIT_CORE)
+	_ellipse(img, r_hand, Vector2(1.5, 1.5) * s, IFRIT_CORE)
+	_px(img, int(l_hand.x), int(l_hand.y), IFRIT_HOT)
+	_px(img, int(r_hand.x), int(r_hand.y), IFRIT_HOT)
+
+	# 5) 다리 (발 구르기)
+	var l_step := (-1.0 if frame % 2 == 0 else 0.5) * s
+	var r_step := (0.5 if frame % 2 == 0 else -1.0) * s
+	_line(img, torso + Vector2(-1.6, 2.2) * s, torso + Vector2(-2.2 * s, 4.5 * s + l_step), IFRIT_DARK, 1)
+	_line(img, torso + Vector2(1.6, 2.2) * s, torso + Vector2(2.2 * s, 4.5 * s + r_step), IFRIT_DARK, 1)
+
+	# 6) 주변에 튀는 작은 불티
+	var sparks: Array[Vector2] = [Vector2(-5.5, -3.0), Vector2(5.5, -2.0), Vector2(-4.5, 2.5), Vector2(5.0, 2.0)]
+	for idx in sparks.size():
+		if (frame + idx) % 2 == 0:
+			var sp := head + sparks[idx] * s
+			_px(img, int(sp.x), int(sp.y), IFRIT_WHITE if (frame + idx) % 4 == 0 else IFRIT_HOT)
+
+	return img
 
 
 ## 위에서 비스듬히 본 거미: 뒤쪽 큰 배, 앞쪽 머리가슴, 다리 8개(프레임마다 번갈아 움직임)
