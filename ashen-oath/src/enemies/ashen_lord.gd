@@ -104,10 +104,17 @@ func think(delta: float) -> void:
 	step(delta, desired)
 
 
+## 자세 그림 (BossArt): 상태마다 다른 그림, 없으면 그대로
+func _pose(name: String) -> void:
+	if sprite.sprite_frames.has_animation(name) and sprite.animation != name:
+		sprite.play(name)
+
+
 func _start(pattern: String) -> void:
 	_last = pattern
 	match pattern:
 		"claw":
+			_pose("ready")
 			state = S.CLAW
 			_state_t = 0.65
 		"cone":
@@ -115,6 +122,7 @@ func _start(pattern: String) -> void:
 			_aim_cone()
 		"rain":
 			state = S.RAIN
+			_pose("ready")
 			_state_t = 1.2
 			var n := 6 if phase == 1 else 9
 			for i in n:
@@ -130,6 +138,7 @@ func _start(pattern: String) -> void:
 
 func _aim_cone() -> void:
 	state = S.CONE
+	_pose("roar")
 	_state_t = 0.9 if _cones_left > 1 or phase == 1 else 0.7
 	_cone_dir = (player.global_position - global_position).normalized()
 	_cone_mark = ConeMark.new()
@@ -175,6 +184,7 @@ func _drop_meteor(mark: Telegraph, p: Vector2) -> void:
 ## 잿빛 해일 시작: 날아올라 맵 전체 예고 (그림자 = 안전)
 func _rise() -> void:
 	state = S.TIDE
+	_pose("smash")
 	_state_t = TIDE_TIME
 	untargetable = true
 	sprite.modulate = Color(2.0, 1.2, 0.8)
@@ -214,6 +224,7 @@ func _tide_hit() -> void:
 
 func _to_chase(delay: float = -1.0) -> void:
 	state = S.CHASE
+	_pose("run")
 	windup_t = 0.0
 	_next = delay if delay >= 0.0 else (1.5 if phase == 1 else 1.0)
 

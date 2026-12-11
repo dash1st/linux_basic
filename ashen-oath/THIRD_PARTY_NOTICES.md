@@ -24,3 +24,10 @@
 
 - `assets/audio/sfx/*.wav` are synthesized by this project's own script `tools/audio/gen_sfx.py`
   (Python standard library only). No third-party audio is used.
+
+
+## 잿빛 군주 그림 (AI 생성, 프로젝트 소유자 제공)
+
+- `production/art/source/ashen_lord_sheet_gemini.webp`: 프로젝트 소유자가 Google Gemini로 만든 컨셉 시트 (2026-12-12)
+- `assets/sprites/bosses/ashen_lord.png`: 위 시트에서 `tools/sprites/cut_ashen_lord.gd`로 잘라 배경을 지우고 줄인 것
+- 서드파티 저작물이 아니라 프로젝트용으로 만든 그림. Gemini 생성물 이용 조건은 Google 약관을 따른다.

@@ -81,6 +81,8 @@ var buff_t := 0.0
 var _burn_tick := 0.0
 var _flash := 0.0
 var _sprite_y := 0.0
+## 그림 자체 배율 (BossArt 큰 그림은 보스 크기 배율을 되돌려 원래 픽셀 크기로)
+var art_scale := 1.0
 
 
 func setup(d: EnemyDef) -> void:
@@ -109,12 +111,15 @@ func setup(d: EnemyDef) -> void:
 	sprite = AnimatedSprite2D.new()
 	if ProcArt.has(d.sprite):
 		sprite.sprite_frames = ProcArt.frames(d.sprite)
+	elif BossArt.has(d.sprite):
+		sprite.sprite_frames = BossArt.frames(d.sprite)
+		art_scale = BossArt.art_scale(d.sprite)
 	else:
 		# 달리기 그림이 없는 것(강령술사)은 하나뿐인 애니메이션을 쓴다
 		var anim := d.sprite + "_run_anim" if SpriteAtlas.has(d.sprite + "_run_anim_f0") else d.sprite + "_anim"
 		sprite.sprite_frames = SpriteAtlas.sprite_frames("enemy_" + d.sprite, {"run": anim}, 9.0)
 	var h := sprite.sprite_frames.get_frame_texture("run", 0).get_height()
-	_sprite_y = -h / 2.0 + 1
+	_sprite_y = (-h / 2.0 + 1) * art_scale
 	sprite.position = Vector2(0, _sprite_y)
 	sprite.play("run")
 	sprite.frame = randi() % 4
@@ -369,7 +374,7 @@ func _update_visual(delta: float) -> void:
 		_flash -= delta
 		c = Color(4, 4, 4)
 	sprite.modulate = c
-	sprite.scale = squash * _base_scale
+	sprite.scale = squash * _base_scale * art_scale
 
 
 func _enrage() -> void:

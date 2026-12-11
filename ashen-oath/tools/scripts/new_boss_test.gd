@@ -196,6 +196,8 @@ func _run() -> void:
 	# ── 6층 잿빛 군주 ──
 	var l := await _start(6) as AshenLord
 	_check(l != null and l.boss_name == "잿빛 군주", "6층 보스 = 잿빛 군주")
+	# 새 그림 (제미나이 컨셉 시트에서 자른 64x72): 화면에선 원래 픽셀 크기
+	_check(l.sprite.sprite_frames == BossArt.frames("ashen_lord") and absf(l.sprite.scale.y - 1.0) < 0.15, "잿빛 군주 새 그림, 크기 1:1 (%.2f)" % l.sprite.scale.y)
 	# 9) 할퀴기 패링
 	await _calm(l, Vector2(22, 0))
 	l.force("claw")
@@ -205,6 +207,7 @@ func _run() -> void:
 	# 10) 화염 숨결: 부채꼴 안이면 맞고, 옆이면 무사
 	await _calm(l, Vector2(80, 0))
 	l.force("cone")
+	_check(await _until(func(): return l.state == AshenLord.S.CONE, 30) and l.sprite.animation == "roar", "숨결 = 포효 자세")
 	_check(await _until(func(): return p.hp < p.max_hp(), 90), "부채꼴 안 → 숨결에 맞음")
 	await _calm(l, Vector2(80, 0))
 	l.force("cone")
@@ -233,6 +236,7 @@ func _run() -> void:
 	l.force("tide")
 	await _frames(3)
 	_check(l.state == AshenLord.S.TIDE and l.untargetable, "날아올라 해일 예고 (공격 안 받음)")
+	_check(l.sprite.animation == "smash", "해일 = 날개 자세")
 	_check(main.floor_layer.get_children().any(func(c): return c is AshenLord.TideZone), "맵 전체 예고 + 그림자 안전지대 그림")
 	p.global_position = hide
 	await _until(func(): return l.state != AshenLord.S.TIDE, 200)

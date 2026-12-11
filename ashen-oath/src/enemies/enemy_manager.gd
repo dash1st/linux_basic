@@ -115,6 +115,7 @@ func _on_died(e: Enemy) -> void:
 	enemies.erase(e)
 	by_id.erase(e.net_id)
 	Fx.death_puff(actors, e.body_center())
+	BossArt.corpse(actors, e)
 	Sfx.play("enemy_die")
 	enemy_killed.emit(e)
 	e.queue_free()
