@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "flask_bomb"
+display_name = "화염 플라스크"
+description = "가까운 적에게 플라스크를 던져 터뜨린다. 화상."
+icon = "flask_big_red"
+max_level = 5
+damage = 15.0
+cooldown = 1.6
+area = 26.0
+speed = 0.0
+amount = 1
+knockback = 80.0
+level_stats = [{"damage": 5.0}, {"area": 5.0}, {"amount": 1.0}, {"cooldown": -0.3, "damage": 6.0}]
+level_text = PackedStringArray("피해 +5", "폭발 +5", "플라스크 +1", "최대: 쿨타임 -0.3초, 피해 +6")

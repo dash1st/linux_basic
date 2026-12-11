@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "multishot"
+display_name = "멀티샷"
+short_name = "멀티샷"
+description = "앞으로 화살 7발을 부채꼴로. 한 발당 적 3명 관통."
+cooldown = 4.5
+damage = 16.0
+radius = 0.0
+duration = 0.0
+speed = 400.0
+knockback = 60.0
+stun = 0.0
+value = 7.0

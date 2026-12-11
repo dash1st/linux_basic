@@ -20,7 +20,7 @@ const TYPES := {
 	"shadow": ["demon", "undead"],
 	"holy": ["undead", "beast"],
 }
-const HERO_TYPE := {"knight": "physical", "elementalist": "magic", "shadow": "shadow", "cleric": "holy"}
+const HERO_TYPE := {"knight": "physical", "elementalist": "magic", "shadow": "shadow", "cleric": "holy", "ranger": "physical", "alchemist": "magic"}
 ## 적 id → 종족
 const RACE := {
 	"goblin": "beast", "goblin_bomber": "beast", "lizard_hunter": "beast", "skeleton_archer": "undead",

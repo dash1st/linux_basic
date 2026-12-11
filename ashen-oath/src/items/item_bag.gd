@@ -55,20 +55,21 @@ func count(id: String) -> int:
 	return n
 
 
-## 넣을 수 있나 (같은 것이 있는 칸에 쌓거나 빈 칸)
+## 넣을 수 있나: 들고 다닐 수 있는 수(물약 5·나머지 3) 안이고, 같은 것이 있는 칸이나 빈 칸이 있으면
 func can_add(id: String) -> bool:
+	if count(id) >= ItemDefs.stack(id):
+		return false
 	for s in slots:
-		if s.get("id", "") == id and int(s.n) < ItemDefs.STACK:
-			return true
-	for s in slots:
-		if s.is_empty():
+		if s.get("id", "") == id or s.is_empty():
 			return true
 	return false
 
 
 func add(id: String) -> bool:
+	if not can_add(id):
+		return false
 	for s in slots:
-		if s.get("id", "") == id and int(s.n) < ItemDefs.STACK:
+		if s.get("id", "") == id:
 			s.n = int(s.n) + 1
 			return true
 	for i in SLOTS:

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "panacea"
+display_name = "만능 영약"
+short_name = "영약"
+description = "나와 곁의 동료 체력 50% 회복 + 4초 방패, 둘레 적은 폭발에 날아간다."
+cooldown = 1.0
+damage = 60.0
+radius = 120.0
+duration = 0.3
+speed = 0.0
+knockback = 300.0
+stun = 0.0
+value = 0.5

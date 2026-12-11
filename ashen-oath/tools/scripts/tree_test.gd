@@ -65,11 +65,14 @@ func _run() -> void:
 		"그림자 → 악마↑ 언데드↓")
 	_check(Affinity.mult("cleric", "skeleton") == Affinity.STRONG and Affinity.mult("cleric", "goblin") == Affinity.WEAK,
 		"성직자 → 언데드↑ 야수↓")
-	# 모든 종족에 강한 직업이 정확히 하나
+	# 모든 종족에 강한 계열이 정확히 하나 (같은 계열 직업은 한 번만 셈 — 레인저=물리, 연금술사=마법)
+	var by_type := {}
+	for h in TitleScreen.HERO_ORDER:
+		by_type[Affinity.type_of(h)] = h
 	for r in ["beast", "armored", "undead", "demon"]:
 		var strong := 0
 		var weak := 0
-		for h in TitleScreen.HERO_ORDER:
+		for h in by_type.values():
 			var m := Affinity.mult_race(h, r)
 			strong += 1 if m > 1.0 else 0
 			weak += 1 if m < 1.0 else 0

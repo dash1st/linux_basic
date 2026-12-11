@@ -16,7 +16,7 @@ const UPGRADES := [
 
 
 ## 잿불로 여는 직업: id → 가격
-const HERO_UNLOCKS := {"shadow": 300}
+const HERO_UNLOCKS := {"shadow": 300, "ranger": 250, "alchemist": 350}
 
 
 static func hero_unlocked(id: String) -> bool:

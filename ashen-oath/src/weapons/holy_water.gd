@@ -32,6 +32,8 @@ class Pool extends Node2D:
 	var ghost := false
 	var life := 3.0
 	var tint := Color(0.6, 1.2, 1.6)
+	## 통계 이름 (연금술사 부식 장판도 이 웅덩이를 씀)
+	var src := "holy_water"
 	var enemies: EnemyManager
 	var player: Player
 	var _t := 0.0
@@ -53,7 +55,7 @@ class Pool extends Node2D:
 			return
 		_tick = 0.5
 		for e in enemies.in_radius(global_position, radius):
-			RunStats.src = "holy_water"
+			RunStats.src = src
 			e.take_damage(damage, Vector2.ZERO, 0.0)
 		if heal > 0.0 and player != null and not player.dead and player.global_position.distance_to(global_position) <= radius:
 			player.heal(heal)

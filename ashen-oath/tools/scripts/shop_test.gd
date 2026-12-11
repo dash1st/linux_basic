@@ -110,6 +110,11 @@ func _run() -> void:
 	main.items.shop.buy("s_fire")
 	_check(not main.items.can_add("mine") and not main.items.shop.buy("mine"), "칸 3개가 차면 다른 물건은 못 삼")
 	_check(main.items.shop.buy("bomb"), "있는 물건은 더 살 수 있음")
+	main.items.shop.buy("bomb")
+	_check(main.items.count("bomb") == 3 and not main.items.shop.buy("bomb"), "폭탄은 3개까지")
+	for k in 4:
+		main.items.shop.buy("potion")
+	_check(main.items.count("potion") == 5 and not main.items.can_add("potion"), "기력 물약은 5개까지")
 	var before := Meta.embers()
 	Meta.add_embers(-Meta.embers() + 10)
 	_check(not main.items.shop.buy("s_time") and Meta.embers() == 10, "잿불이 모자라면 못 삼")
@@ -124,9 +129,9 @@ func _run() -> void:
 	main.items.cur = 0
 	p.hp = 20.0
 	await _press(0.05)
-	_check(p.hp > 20.0 and main.items.count("potion") == 1, "짧게 F → 물약 사용 (체력 %.0f)" % p.hp)
-	await _press(0.6)
-	_check(main.items.cur == 1 and main.items.count("bomb") == 2, "길게 F → 다음 칸(폭탄), 쓰지 않음")
+	_check(p.hp > 20.0 and main.items.count("potion") == 4, "짧게 F → 물약 사용 (체력 %.0f)" % p.hp)
+	await _press(1.0)
+	_check(main.items.cur == 1 and main.items.count("bomb") == 3, "길게 F → 다음 칸(폭탄), 쓰지 않음 (%d, %s)" % [main.items.cur, main.items.slots])
 	var chest := main.interactions.spawn_chest(p.global_position + Vector2(6, 0))
 	await _frames(2)
 	var bombs := main.items.count("bomb")

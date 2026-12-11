@@ -4,9 +4,10 @@ extends Control
 ## 키보드: ←/→(A/D, 1/2)로 직업 고르고 Space/Enter로 시작. 마우스·터치: 직업 카드를 누르면 바로 시작.
 
 const MAIN_SCENE := "res://src/game/main.tscn"
-const HERO_ORDER := ["knight", "elementalist", "shadow", "cleric"]
-const CARD_SIZE := Vector2(110, 122)
-const CARD_GAP := 6.0
+const HERO_ORDER := ["knight", "elementalist", "shadow", "cleric", "ranger", "alchemist"]
+## 0.19: 직업 6개가 한 줄에 들어가게 좁게 (설명은 카드 아래에 고른 직업 것만)
+const CARD_SIZE := Vector2(76, 122)
+const CARD_GAP := 2.0
 
 ## [키, 설명]
 const CONTROLS := [
@@ -14,20 +15,21 @@ const CONTROLS := [
 	["Space", "회피 (잠깐 무적)"],
 	["Shift", "공격 직전에 누르면 패링 / 누르고 있으면 막기"],
 	["Q E R", "직업 스킬 / 궁극기 (분노 게이지)"],
-	["F", "상자 열기·함정 발동·제단"],
+	["F", "상자·상인·제단 / 아이템 사용 (길게: 바꾸기)"],
 ]
 const TOUCH_CONTROLS := [
 	["왼쪽", "화면 왼쪽을 끌어 이동 (무기는 자동 공격)"],
 	["회피", "잠깐 무적"],
 	["패링", "공격 직전에 누르기 / 누르고 있으면 막기"],
 	["Q E R", "직업 스킬 / 궁극기 (분노 게이지)"],
-	["F", "가까운 상자·함정·제단에 쓰기"],
+	["F", "상자·상인 / 아이템 사용 (길게: 바꾸기)"],
 ]
 
 var selected := 0
 var _cards: Array[Button] = []
 var _t := 0.0
 var _hint: Label
+var _desc: Label
 var _started := false
 var _axis_latched := false
 var _forge: ForgeScreen
@@ -59,16 +61,21 @@ func _ready() -> void:
 		card.mouse_entered.connect(_select.bind(i))
 		_cards.append(card)
 
+	_desc = UiKit.label("", 10, UiKit.TEXT)
+	_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_desc)
+	UiKit.wide(_desc, 165.0, 12.0)
+
 	var rows: Array = TOUCH_CONTROLS if touch else CONTROLS
 	for i in rows.size():
 		var row: Array = rows[i]
 		var k := UiKit.label(row[0], 10, UiKit.GOLD)
 		k.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		add_child(k)
-		UiKit.place(k, Vector2(0.5, 0), Vector2(-150, 170 + i * 13), Vector2(50, 12))
+		UiKit.place(k, Vector2(0.5, 0), Vector2(-150, 181 + i * 12), Vector2(50, 12))
 		var d := UiKit.label(row[1], 10)
 		add_child(d)
-		UiKit.place(d, Vector2(0.5, 0), Vector2(-92, 170 + i * 13))
+		UiKit.place(d, Vector2(0.5, 0), Vector2(-92, 181 + i * 12))
 
 	_hint = UiKit.label("직업 카드를 눌러 시작" if touch else "← → 직업 선택 · Space 시작", 12, UiKit.TEXT)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -84,6 +91,7 @@ func _ready() -> void:
 	_forge_btn.pressed.connect(open_forge)
 	add_child(_forge_btn)
 	UiKit.place(_forge_btn, Vector2(1, 1), Vector2(-122, -26), Vector2(116, 20))
+	_forge_btn.grow_horizontal = Control.GROW_DIRECTION_BEGIN  # 잿불 자릿수가 늘면 왼쪽으로 늘어남
 	_update_forge_btn()
 
 	var snd := Button.new()
@@ -171,52 +179,46 @@ func _make_card(h: HeroDef) -> Button:
 	v.add_theme_constant_override("separation", 1)
 	b.add_child(v)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_left = 6
-	v.offset_right = -6
-	v.offset_top = 4
+	v.offset_left = 5
+	v.offset_right = -5
+	v.offset_top = 3
 
 	var top := HBoxContainer.new()
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(top)
 	var pic := TextureRect.new()
 	pic.texture = SpriteAtlas.texture(h.sprite + "_idle_anim_f0")
-	pic.custom_minimum_size = Vector2(20, 32)
+	pic.custom_minimum_size = Vector2(18, 28)
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(pic)
-	var name_box := VBoxContainer.new()
-	name_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(name_box)
-	var nm := UiKit.label(h.display_name, 12, h.color)
-	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_box.add_child(nm)
-	# 카드 4장이 들어가게 좁다 → 능력치는 두 줄 (한 줄이면 카드 밖으로 넘쳐 글자가 겹쳤다)
-	var st := UiKit.label("체력 %d
-패링 %.2f초" % [h.max_hp, h.parry_window], 8, UiKit.DIM)
+	var st := UiKit.label("체력 %d\n패링 %.2f" % [h.max_hp, h.parry_window], 8, UiKit.DIM)
 	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_box.add_child(st)
-
-	var desc := UiKit.label(h.description, 10)
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.custom_minimum_size = Vector2(CARD_SIZE.x - 12, 0)
-	desc.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(desc)
+	top.add_child(st)
+	var nm := UiKit.label(h.display_name, 9, h.color)
+	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nm.custom_minimum_size = Vector2(CARD_SIZE.x - 12, 0)
+	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(nm)
 	var names: PackedStringArray = []
 	var keys := ["Q", "E", "R"]
 	for i in h.skill_defs.size():
 		names.append("%s%s" % [keys[i], (h.skill_defs[i] as SkillDef).short_name])
-	var sk := UiKit.label(" ".join(names), 10, UiKit.GOLD)
+	var sk := UiKit.label(" ".join(names), 8, UiKit.GOLD)
 	sk.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sk.custom_minimum_size = Vector2(CARD_SIZE.x - 12, 0)
 	sk.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(sk)
 	# 상성: 계열 · 강한 종족↑ 약한 종족↓
 	var af := UiKit.label(Affinity.hero_line(h.id), 8, Color("ffb27a"))
+	af.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	af.custom_minimum_size = Vector2(CARD_SIZE.x - 12, 0)
 	af.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(af)
-	var rec := UiKit.label(_record_line(h.id), 10, Color("8fe3ff"))
+	var rec := UiKit.label(_record_line(h.id), 8, Color("8fe3ff"))
+	rec.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rec.custom_minimum_size = Vector2(CARD_SIZE.x - 12, 0)
 	rec.name = "Record"
 	rec.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(rec)
@@ -231,6 +233,10 @@ func _record_line(id: String) -> String:
 
 func _select(i: int) -> void:
 	selected = clampi(i, 0, HERO_ORDER.size() - 1)
+	if _desc != null:
+		var hd := Registry.hero(HERO_ORDER[selected])
+		_desc.text = hd.display_name + " — " + hd.description
+		_desc.add_theme_color_override("font_color", hd.color)
 	for k in _cards.size():
 		var h := Registry.hero(HERO_ORDER[k])
 		var on := k == selected

@@ -87,6 +87,31 @@ static func weapon(world: Node2D, enemies: EnemyManager, who: Node2D, args: Arra
 			for i in n:
 				var d := aim.rotated(0.0 if n == 1 else lerpf(-0.45, 0.45, float(i) / (n - 1)))
 				HolyLance.BeamFx.spawn(world, body, d, HolyLance.LENGTH, area)
+		"longbow":
+			Longbow.shoot(world, enemies, body, aim, n, 0.0, 0.0, 99 if sp == "pierce" else 2, 380.0, true)
+		"snare":
+			for p in pts:
+				var tr := SnareTrap.Trap.new()
+				tr.ghost = true
+				tr.position = p
+				tr.poison = sp == "mark"
+				world.add_child(tr)
+		"volley":
+			for p in pts:
+				var r := ArrowVolley.Rain.new()
+				r.ghost = true
+				r.position = p
+				r.radius = area
+				r.fire = sp == "fire"
+				world.add_child(r)
+		"flask_bomb":
+			for p in pts:
+				FlaskBomb.throw(world, body, p, area, 0.0, 0.0, null, sp == "big", true)
+		"acid_flask":
+			for p in pts:
+				AcidFlask.throw(world, body, p, area, 0.0, null, false, true)
+		"elixir":
+			Elixir.burst(world, feet, area, Color(2.0, 1.8, 0.6))
 		"holy_water":
 			for p in pts:
 				var pool := HolyWater.Pool.new()
@@ -127,7 +152,7 @@ static func skill(world: Node2D, who: Node2D, color: Color, args: Array) -> void
 			tw.tween_callback(w.collapse)
 		"war_cry", "heal_light", "holy_shield":
 			Fx.ring(world, c, area, Color(color.r * 2.0, color.g * 1.6, color.b * 1.2), 0.35)
-		"meteor", "miracle":
+		"meteor", "miracle", "arrow_storm", "panacea":
 			Fx.ring(world, c, area, Color(2.0, 1.5, 0.8), 0.5)
 			Fx.ring(world, c, area * 0.6, Color(2.0, 1.8, 1.0), 0.35)
 		_:

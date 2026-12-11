@@ -170,7 +170,7 @@ func _run() -> void:
 	main.stats.apply("xp", 0.5)
 	main.gems.collected.emit(2.0)
 	_check(is_equal_approx(main.xp - xp0, 3.0), "현자의 해골: 경험치 +50%")
-	_check(Registry.WEAPONS.size() + Registry.PASSIVES.size() == 25, "카드 %d종" % (Registry.WEAPONS.size() + Registry.PASSIVES.size()))
+	_check(Registry.WEAPONS.size() + Registry.PASSIVES.size() == 31, "카드 %d종" % (Registry.WEAPONS.size() + Registry.PASSIVES.size()))
 
 	# 9) 상호작용 배치
 	await _clear()

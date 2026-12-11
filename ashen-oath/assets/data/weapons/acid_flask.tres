@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "acid_flask"
+display_name = "부식 장판"
+description = "산 플라스크로 4초 장판. 안의 적은 받는 피해 +25%."
+icon = "flask_big_green"
+max_level = 5
+damage = 5.0
+cooldown = 3.6
+area = 30.0
+speed = 0.0
+amount = 1
+knockback = 0.0
+level_stats = [{"damage": 2.0}, {"area": 6.0}, {"amount": 1.0}, {"cooldown": -0.8, "damage": 3.0}]
+level_text = PackedStringArray("피해 +2", "범위 +6", "장판 +1", "최대: 쿨타임 -0.8초, 피해 +3")

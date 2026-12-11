@@ -15,8 +15,13 @@ const LIST := {
 	"s_time": ["타임 스톱", 70, "5초 동안 모든 적·투사체 정지\n(협동: 모두의 화면)", Color("d0a0ff"), true],
 }
 const ORDER := ["potion", "bomb", "mine", "s_shield", "s_spirit", "s_fire", "s_water", "s_wind", "s_time"]
-## 한 칸에 쌓을 수 있는 수
-const STACK := 5
+## 들고 다닐 수 있는 수: 기력 물약 5개, 나머지 3개 (사용자 요청)
+const STACK := 3
+const STACK_POTION := 5
+
+
+static func stack(id: String) -> int:
+	return STACK_POTION if id == "potion" else STACK
 
 
 static func title(id: String) -> String:
