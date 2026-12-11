@@ -49,6 +49,10 @@ extends Resource
 
 ## true면 움직이지도 공격하지도 않는다 (알, 성물함)
 @export var stationary: bool = false
+## 지형지물 (0.19): "barrel" 폭발 통 / "pillar" 금 간 기둥 — 움직이지 않고, 자동 조준에 안 잡히고, 경험치·처치가 없다
+@export var prop: String = ""
+## 떠다니는 적: 낭떠러지에 떨어지지 않는다
+@export var hover: bool = false
 
 @export_group("Egg")
 ## > 0이면 알: 움직이지 않고 공격하지 않으며, 이 시간 뒤 hatch_into를 hatch_count마리 낳고 사라진다

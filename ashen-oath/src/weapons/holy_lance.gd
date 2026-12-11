@@ -19,7 +19,7 @@ func fire() -> bool:
 		var dir := base.rotated(0.0 if n == 1 else lerpf(-0.45, 0.45, float(i) / (n - 1)))
 		var w := area()
 		for e in enemies.enemies:
-			if not is_instance_valid(e) or e.dead:
+			if not is_instance_valid(e) or e.dead or e.def.prop != "":
 				continue
 			var rel := e.body_center() - origin
 			var along := rel.dot(dir)

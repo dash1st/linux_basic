@@ -188,12 +188,17 @@ func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: 
 		Fx.damage_number(get_parent(), body_center(), amount, col, crit or aff > 1.01)
 		Sfx.play("hit_heavy" if crit else "hit")
 		Net.inst.send_hit(net_id, amount, knock_dir, knock_force, crit, element if proc else "")
-		RunStats.dealt(minf(amount, maxf(hp, 0.0)), false)  # 손님: 처치는 방장이 정하므로 피해만
+		if def.prop == "":
+			RunStats.dealt(minf(amount, maxf(hp, 0.0)), false)  # 손님: 처치는 방장이 정하므로 피해만
+		else:
+			RunStats.src = ""
 		return
 	if proc and element != "":
 		_apply_element(amount)
-	if not _remote_hit:
+	if not _remote_hit and def.prop == "":
 		RunStats.dealt(minf(amount, maxf(hp, 0.0)), hp - amount <= 0.0)
+	elif def.prop != "":
+		RunStats.src = ""
 	hp -= amount
 	if not _remote_hit:
 		net_dealt += amount

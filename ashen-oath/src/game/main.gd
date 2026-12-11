@@ -37,6 +37,7 @@ var hud: Hud
 var level_up: LevelUpScreen
 var game_over: GameOverScreen
 var stage_stats: StageStatsScreen
+var terrain: Terrain  ## 지형지물·지형 사냥·길 찾기
 var skills: SkillSet
 var time_fx: TimeFx
 var screen_fx: ScreenFx
@@ -210,6 +211,7 @@ func _ready() -> void:
 	interactions.name = "Interactions"
 	add_child(interactions)
 	interactions.setup(self)
+	terrain = Terrain.attach(self)
 
 	rings = Rings.new()
 	rings.name = "Rings"
@@ -591,7 +593,7 @@ func next_floor() -> void:
 	await screen_fx.fade_in(0.4)
 	await _floor_stats(done)
 	player.input_enabled = true
-	screen_fx.cutin("%d층" % floor_num, UiKit.GOLD, 0.8)
+	screen_fx.cutin("%d층 · %s" % [floor_num, FloorLayout.NAMES[dungeon.layout]], UiKit.GOLD, 0.8)
 	oath.offer(floor_num)
 
 
@@ -625,8 +627,9 @@ func _build_floor(n: int) -> void:
 		if c != bond:  # 함께 효과 빛줄기는 층이 바뀌어도 남긴다 (지우면 2층부터 효과가 꺼졌다)
 			c.queue_free()
 	var seed_value := config.arena_seed + n * 1000
-	dungeon.rebuild(seed_value)
+	dungeon.rebuild(seed_value, FloorLayout.kind_for(n, seed_value))
 	interactions.reset(seed_value)
+	terrain.populate(seed_value)
 	camera.setup(config, player, dungeon.floor_rect())
 	player.global_position = dungeon.center()
 	if coop != null:
@@ -708,6 +711,7 @@ func _exit_tree() -> void:
 
 
 func _on_enemy_killed(e: Enemy) -> void:
+	if e.def.prop != "": return  # 지형지물은 Terrain이
 	_codex("enemy_" + e.def.id)
 	if e is Boss and (e as Boss).is_mini:
 		_after_mini_death.call_deferred(e, e.global_position)
@@ -950,7 +954,7 @@ func coop_goto_floor(n: int) -> void:
 	await screen_fx.fade_in(0.4)
 	await _floor_stats(done, n == floor_num and n > 1 and (not done["src"].is_empty() or int(done["kills"]) > 0 or level > 1))
 	player.input_enabled = true
-	screen_fx.cutin("%d층" % floor_num, UiKit.GOLD, 0.8)
+	screen_fx.cutin("%d층 · %s" % [floor_num, FloorLayout.NAMES[dungeon.layout]], UiKit.GOLD, 0.8)
 	oath.offer(floor_num)
 
 

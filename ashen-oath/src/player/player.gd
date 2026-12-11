@@ -80,7 +80,7 @@ func setup(cfg: GameConfig, s: PlayerStats = null, hero_def: HeroDef = null) -> 
 	roll_charges = hero.roll_charges
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	collision_layer = LAYER_PLAYER
-	collision_mask = 1
+	collision_mask = 1 | DungeonFloor.LAYER_PIT  # 낭떠러지는 플레이어만 막는다
 
 	var shape := CircleShape2D.new()
 	shape.radius = cfg.player_radius

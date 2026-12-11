@@ -36,6 +36,7 @@ func _until(cond: Callable, seconds: float) -> bool:
 
 
 func _run() -> void:
+	Terrain.props_enabled = false  # 적 목록을 직접 세는 테스트 (통·기둥 없이)
 	var args := OS.get_cmdline_user_args()
 	role = args[0] if args.size() > 0 else "a"
 	var port := int(args[1]) if args.size() > 1 else 8061

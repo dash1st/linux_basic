@@ -3,8 +3,8 @@ extends Node
 ## 상호작용 물건 관리: 배치, 가장 가까운 것 찾기, 안내 글자, F 입력.
 ## 배치: 시작할 때 상자 3·함정 2·제단 1 (시드 고정), 엘리트가 죽으면 그 자리에 상자.
 
-const START_CHESTS := 3
-const TRAPS := 2
+const START_CHESTS := 4  # 0.19: 맵이 넓어져 하나 더
+const TRAPS := 3  # 0.19: 맵이 넓어져 하나 더
 
 var main: Main
 var items: Array[Interactable] = []

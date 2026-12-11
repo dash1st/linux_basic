@@ -37,6 +37,8 @@ var _grid := {}
 ## 성능 측정 (마이크로초, 마지막 프레임): [격자, 밀어내기, 이동(step), 공격]
 var prof := [0, 0, 0, 0]
 ## 성능 측정 켜기 (perf_test만)
+## 벽이 많은 층의 길 찾기 (Terrain이 넣음, 넓은 홀이면 null)
+var flow: FlowField
 var profiling := false
 var _frame := 0
 
@@ -65,6 +67,13 @@ func spawn(def: EnemyDef, pos: Vector2, e: Enemy = null) -> Enemy:
 		e.net_id = _next_id
 		_next_id += 1
 	by_id[e.net_id] = e
+	# 이번 프레임의 범위 검색에도 잡히게 바로 격자에 (격자는 다음 물리 프레임에 다시 만든다)
+	if not _grid.is_empty():
+		var k := _key(e.global_position)
+		if _grid.has(k):
+			_grid[k].append(e)
+		else:
+			_grid[k] = [e]
 	return e
 
 
@@ -154,19 +163,24 @@ func _physics_process(delta: float) -> void:
 			continue
 		var to_player := tgt.global_position - e.global_position
 		var dist := to_player.length()
+		var dir := to_player / maxf(dist, 0.001)
+		if flow != null and dist > 28.0:
+			var fd := flow.dir_at(e.global_position)
+			if fd != Vector2.ZERO and fd.dot(dir) < 0.85:
+				dir = fd  # 곧장 못 가면 길을 따라 돈다
 		var desired := Vector2.ZERO
 		if e.stun_t <= 0.0 and e.windup_t <= 0.0:
 			if e.def.ranged:
 				# 원거리: 일정 거리를 유지 (너무 가까우면 물러남)
 				if dist > e.def.keep_distance + 12.0:
-					desired = to_player.normalized() * e.def.speed * e.speed_mult()
+					desired = dir * e.def.speed * e.speed_mult()
 				elif dist < e.def.keep_distance - 12.0:
 					desired = -to_player.normalized() * e.def.speed * 0.7
 			else:
 				# 공격 거리까지만 다가간다 (플레이어 몸을 뚫고 지나가지 않게)
 				var stop := e.radius + config.player_radius
 				if dist > stop:
-					desired = to_player.normalized() * minf(e.def.speed * e.speed_mult(), (dist - stop) * 10.0)
+					desired = dir * minf(e.def.speed * e.speed_mult(), (dist - stop) * 10.0)
 		# 주변 적과 겹치면 밀어낸다 (떼가 한 점에 뭉치지 않게)
 		var ts := Time.get_ticks_usec() if profiling else 0
 		idx += 1
@@ -354,7 +368,7 @@ func nearest(pos: Vector2, max_dist: float = INF) -> Enemy:
 	var best: Enemy = null
 	var best_d := max_dist * max_dist
 	for e in enemies:
-		if e.untargetable:
+		if e.untargetable or e.def.prop != "":  # 지형지물은 자동 조준 대상이 아니다 (범위 공격엔 맞음)
 			continue
 		var d := e.body_center().distance_squared_to(pos)
 		if d < best_d:

@@ -118,7 +118,7 @@ extends Resource
 ## 타일 한 칸 크기 (px)
 @export var tile_size: int = 16
 ## 바닥 타일 수 (가로, 세로) — 벽 제외
-@export var arena_tiles: Vector2i = Vector2i(80, 60)
+@export var arena_tiles: Vector2i = Vector2i(100, 76)
 ## 기둥 개수 (장애물)
 @export var pillar_count: int = 14
 ## 나무 상자 개수 (장애물)

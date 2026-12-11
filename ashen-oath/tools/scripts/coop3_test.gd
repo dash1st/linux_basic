@@ -46,6 +46,7 @@ func _sync(step: int, data: Array = []) -> void:
 
 
 func _run() -> void:
+	Terrain.props_enabled = false  # 적 목록을 직접 세는 테스트 (통·기둥 없이)
 	var port := int(OS.get_cmdline_user_args()[1]) if OS.get_cmdline_user_args().size() > 1 else 8073
 	net = Net.inst
 	net.event.connect(func(_f, kind, args):

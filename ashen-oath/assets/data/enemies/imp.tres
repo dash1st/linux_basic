@@ -18,3 +18,4 @@ weight = 0.7
 min_floor = 2
 windup = 0.3
 attack_cooldown = 0.7
+hover = true

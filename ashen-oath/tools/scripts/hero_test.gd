@@ -179,7 +179,7 @@ func _run() -> void:
 	for it in inter.items:
 		kinds[it.get_class() if it.get_script() == null else (it.get_script() as Script).get_global_name()] = \
 			kinds.get((it.get_script() as Script).get_global_name(), 0) + 1
-	_check(kinds.get("Chest", 0) == 3 and kinds.get("SpikeTrap", 0) == 2 and kinds.get("BloodAltar", 0) == 1, "배치: %s" % kinds)
+	_check(kinds.get("Chest", 0) == Interactions.START_CHESTS and kinds.get("SpikeTrap", 0) == Interactions.TRAPS and kinds.get("BloodAltar", 0) == 1, "배치: %s" % kinds)
 
 	# 10) 상자 → 카드
 	var chest: Chest = null

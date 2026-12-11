@@ -64,6 +64,7 @@ func _id(r: String) -> int:
 
 
 func _run() -> void:
+	Terrain.props_enabled = false  # 적 목록을 직접 세는 테스트 (통·기둥 없이)
 	var port := int(OS.get_cmdline_user_args()[1]) if OS.get_cmdline_user_args().size() > 1 else 8090
 	var url := "ws://127.0.0.1:%d" % port
 	net = Net.inst

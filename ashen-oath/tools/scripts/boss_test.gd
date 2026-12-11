@@ -246,7 +246,7 @@ func _run() -> void:
 	_check(main.dungeon.seed_used != seed1 and main.dungeon.obstacles != obs1, "새 맵 (시드 %d)" % main.dungeon.seed_used)
 	_check(p.global_position.distance_to(main.dungeon.center()) < 20.0, "플레이어 가운데에서 시작")
 	var chests := main.interactions.items.filter(func(it): return it is Chest).size()
-	_check(chests == 3 and not main.interactions.items.any(func(it): return it is Stairs), "새 상자 3개, 계단 없음")
+	_check(chests == Interactions.START_CHESTS and not main.interactions.items.any(func(it): return it is Stairs), "새 상자 %d개, 계단 없음" % chests)
 	_check(main.hud.floor_label.text == "2층", "HUD 2층")
 	var g2 := main.enemies.spawn(goblin, p.global_position + Vector2(80, 0))
 	_check(is_equal_approx(g2.hp, goblin.max_hp * 1.5), "2층 적 체력 x1.5 (%.0f)" % g2.hp)

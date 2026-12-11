@@ -70,7 +70,7 @@ func _physics_process(delta: float) -> void:
 		var want := (player.body_center() - global_position).angle()
 		velocity = velocity.rotated(clampf(angle_difference(velocity.angle(), want), -homing * delta, homing * delta))
 	global_position += velocity * delta
-	if _life <= 0.0 or (dungeon != null and dungeon.is_blocked(global_position + Vector2(0, 6), 0.0)):
+	if _life <= 0.0 or (dungeon != null and dungeon.is_wall(global_position + Vector2(0, 6))):
 		if kind == "web" and not friendly and _life <= 0.0:
 			_leave_web()
 		_pop()

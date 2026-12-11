@@ -19,3 +19,4 @@ attack_cooldown = 1.0
 projectile_speed = 95.0
 appear_after = 99999.0
 weight = 0.0
+hover = true

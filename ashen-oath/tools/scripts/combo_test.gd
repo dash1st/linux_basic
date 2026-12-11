@@ -63,6 +63,7 @@ func _remote(e: Enemy, elem: String = "") -> void:
 
 
 func _run() -> void:
+	Terrain.props_enabled = false  # 적 목록을 직접 세는 테스트 (통·기둥 없이)
 	await _start("knight")
 	# 0) 혼자 판: 콤보 없음
 	var e0 := _dummy()

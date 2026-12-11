@@ -35,6 +35,7 @@ func _draw() -> void:
 	var r := main.dungeon.floor_rect()
 	draw_rect(Rect2(Vector2.ZERO, SIZE), Color(0.05, 0.04, 0.07, 0.72))
 	draw_rect(Rect2(Vector2.ZERO, SIZE), Color(0.55, 0.5, 0.42, 0.8), false, 1.0)
+	draw_texture_rect(main.dungeon.map_texture(), Rect2(Vector2.ZERO, SIZE), false)
 	for o in main.dungeon.obstacles:
 		var a := _to_map(o.position, r)
 		var b := _to_map(o.end, r)

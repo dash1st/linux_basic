@@ -4,7 +4,7 @@ class_name ProcArt
 ##       "phylactery" (리치의 성물함 12x18, 4프레임 반짝임)
 ## 애니메이션 이름은 Enemy가 쓰는 "run".
 
-const KINDS := ["spider_queen", "spiderling", "spider_egg", "phylactery"]
+const KINDS := ["spider_queen", "spiderling", "spider_egg", "phylactery", "barrel", "cracked_pillar"]
 
 static var _cache := {}
 
@@ -39,6 +39,13 @@ static func frames(kind: String) -> SpriteFrames:
 			sf.set_animation_speed("run", 14.0)
 			for f in 4:
 				sf.add_frame("run", ImageTexture.create_from_image(_spider(12, 8, f, false)))
+		"barrel":
+			sf.set_animation_speed("run", 3.0)
+			for f in 2:
+				sf.add_frame("run", ImageTexture.create_from_image(_barrel(f)))
+		"cracked_pillar":
+			sf.set_animation_speed("run", 1.0)
+			sf.add_frame("run", ImageTexture.create_from_image(_cracked_pillar()))
 		"phylactery":
 			sf.set_animation_speed("run", 6.0)
 			for f in 4:
@@ -120,6 +127,58 @@ static func _phylactery(frame: int) -> Image:
 	_line(img, Vector2(5, top + 2), Vector2(5, top + 6), hi, 1)
 	var spark: Vector2 = [Vector2(4, 3), Vector2(7, 5), Vector2(6, 8), Vector2(5, 6)][frame]
 	_px(img, int(spark.x), int(spark.y) + bob, Color(1, 1, 1))
+	return img
+
+
+## 폭발 통 12x14: 나무통 + 붉은 띠 + 해골 표시, 심지 불꽃이 깜박임
+static func _barrel(frame: int) -> Image:
+	var img := Image.create(12, 14, false, Image.FORMAT_RGBA8)
+	var wood := Color("7a4a2a")
+	var wood_hi := Color("a8693c")
+	var dark := Color("4a2a18")
+	for y in range(2, 14):
+		var bulge := 4.0 + 1.2 * sin(PI * (y - 2) / 11.0)
+		for x in range(int(6 - bulge), int(6 + bulge) + 1):
+			_px(img, x, y, wood)
+	for y in range(3, 13):
+		_px(img, 3, y, wood_hi)
+		_px(img, 8, y, dark)
+	for x in 12:
+		_px(img, x, 5, Color("b8322a"))
+		_px(img, x, 10, Color("b8322a"))
+	_ellipse(img, Vector2(6, 2.5), Vector2(4.2, 1.6), Color("5a3520"))
+	# 해골 표시
+	_px(img, 5, 7, Color("e8e0c8"))
+	_px(img, 6, 7, Color("e8e0c8"))
+	_px(img, 5, 8, Color("e8e0c8"))
+	_px(img, 6, 8, Color("e8e0c8"))
+	# 심지
+	_px(img, 6, 1, Color("2a2a2a"))
+	_px(img, 6, 0, Color("ffd34d") if frame == 0 else Color("ff7a30"))
+	return img
+
+
+## 금 간 기둥 16x40: 돌기둥에 금 (때리면 쓰러진다)
+static func _cracked_pillar() -> Image:
+	var img := Image.create(16, 40, false, Image.FORMAT_RGBA8)
+	var stone := Color("6c6878")
+	var hi := Color("8d8a9a")
+	var lo := Color("4a4656")
+	for y in range(0, 40):
+		var half := 6 if y > 4 and y < 36 else 7
+		for x in range(8 - half, 8 + half):
+			_px(img, x, y, stone)
+		_px(img, 8 - half, y, hi)
+		_px(img, 8 + half - 1, y, lo)
+	for x in range(1, 15):
+		_px(img, x, 4, lo)
+		_px(img, x, 36, lo)
+	var crack := Color("1f1b26")
+	_line(img, Vector2(9, 6), Vector2(6, 14), crack, 1)
+	_line(img, Vector2(6, 14), Vector2(10, 22), crack, 1)
+	_line(img, Vector2(10, 22), Vector2(7, 30), crack, 1)
+	_line(img, Vector2(10, 22), Vector2(12, 25), crack, 1)
+	_line(img, Vector2(6, 14), Vector2(4, 17), crack, 1)
 	return img
 
 

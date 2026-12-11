@@ -29,6 +29,7 @@ func _frames(n: int) -> void:
 
 
 func _run() -> void:
+	Terrain.props_enabled = false  # 적 목록을 직접 세는 테스트 (통·기둥 없이)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
 	Settings.load_and_apply()
 	main = (load("res://src/game/main.tscn") as PackedScene).instantiate()
