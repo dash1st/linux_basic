@@ -44,6 +44,8 @@ var xp_mult := 1.0
 var elite := false
 ## 생길 때 체력 (층 배율·엘리트 포함) — 처형 판정용
 var spawn_hp := 1.0
+## 이프리트(불꽃 정령) 분노: 체력이 절반 밑이면 분노 그림 + 25% 빠르게 (협동 손님 화면은 체력 동기화로 같이 바뀜)
+var raged := false
 ## true면 무기·스킬 검색에 안 잡힌다 (보스가 천장에 매달린 동안)
 var untargetable := false
 ## 협동: 방장이 붙인 번호, 손님 화면의 보여주기용 적(puppet)인지, 손님 화면에서 따라갈 위치
@@ -150,7 +152,7 @@ func buff(seconds: float) -> void:
 
 func speed_mult() -> float:
 	var m := 0.55 if slow_t > 0.0 else 1.0
-	return m * (1.4 if buff_t > 0.0 else 1.0)
+	return m * (1.4 if buff_t > 0.0 else 1.0) * (1.25 if raged else 1.0)
 
 
 ## 몸통 가운데 (피격·투사체 판정용)
@@ -332,6 +334,8 @@ func step(delta: float, desired: Vector2) -> void:
 
 
 func _update_visual(delta: float) -> void:
+	if def.sprite == "ifrit" and not raged and not dead and hp < spawn_hp * 0.5:
+		_enrage()
 	var c := Color.WHITE
 	var squash := Vector2.ONE
 	sprite.speed_scale = 1.0
@@ -366,6 +370,18 @@ func _update_visual(delta: float) -> void:
 		c = Color(4, 4, 4)
 	sprite.modulate = c
 	sprite.scale = squash * _base_scale
+
+
+func _enrage() -> void:
+	raged = true
+	var f := sprite.frame
+	sprite.sprite_frames = ProcArt.frames("ifrit_rage")
+	_sprite_y = -sprite.sprite_frames.get_frame_texture("run", 0).get_height() / 2.0 + 1
+	sprite.position = Vector2(0, _sprite_y * _base_scale)
+	sprite.play("run")
+	sprite.frame = f
+	if is_inside_tree():
+		Fx.ring(get_parent(), body_center(), 14.0 * _base_scale, Color(2.4, 1.1, 0.3), 0.3)
 
 
 ## 엘리트 발밑의 금빛 고리
