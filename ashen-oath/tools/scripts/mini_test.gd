@@ -141,6 +141,12 @@ func _run() -> void:
 	_check(main.rings.owned.size() == 3, "반지 3개까지")
 	main.rings.add("storm")
 	_check(main.rings.owned.size() == 3, "4번째는 안 들어감")
+	# 반지가 가득이면 반지 상자는 아이템을 준다
+	for i in ItemBag.SLOTS:
+		main.items.slots[i] = {}
+	main._ring_pending = 0
+	main.grant_ring_choice()
+	_check(not main.items.is_empty() and main._ring_pending == 0 and not main.level_up.visible, "반지 가득: 반지 상자 → 아이템 (%s)" % main.items.current())
 	# 흡혈
 	p.hp = 50.0
 	var e1 := main.enemies.spawn(goblin, p.global_position + Vector2(60, 0))

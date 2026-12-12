@@ -11,7 +11,9 @@ func fire() -> bool:
 	if pool.is_empty():
 		return false
 	for i in amount():
-		var at: Vector2 = pool[randi() % pool.size()].global_position + Vector2(randf_range(-8, 8), randf_range(-8, 8))
+		var tgt: Enemy = pool[randi() % pool.size()]
+		# 날아가는 0.5초 동안 적이 갈 자리를 겨냥 (폭발이 작아져서)
+		var at: Vector2 = tgt.global_position + tgt.velocity * 0.45 + Vector2(randf_range(-5, 5), randf_range(-5, 5))
 		act_pts.append(at)
 		throw(world, player.body_center(), at, area(), damage(), knockback(), enemies, has("big"))
 	Sfx.play("swing")

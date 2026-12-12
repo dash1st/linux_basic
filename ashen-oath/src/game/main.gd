@@ -501,8 +501,10 @@ func _after_mini_death(mb: Boss, pos: Vector2) -> void:
 ## 반지 고르기 (반지 상자)
 func grant_ring_choice() -> void:
 	if rings.owned.size() >= Rings.MAX:
-		player.heal(30.0)
-		Fx.text(fx_layer, player.body_center() - Vector2(0, 22), "반지가 가득 — 체력 회복", Color("d9b4ff"))
+		var got := items.grant_random()
+		if got == "":
+			player.heal(30.0)
+		Fx.text(fx_layer, player.body_center() - Vector2(0, 22), ("반지가 가득 — %s 획득" % ItemDefs.title(got)) if got != "" else "반지가 가득 — 체력 회복", Color("d9b4ff"))
 		return
 	_ring_pending += 1
 	if not level_up.visible:

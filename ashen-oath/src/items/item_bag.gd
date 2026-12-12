@@ -81,6 +81,17 @@ func add(id: String) -> bool:
 	return false
 
 
+## 반지가 가득 찬 반지 상자 같은 보상: 넣을 수 있는 아이템 하나를 무작위로 (주문서 우선). 못 넣으면 ""
+func grant_random() -> String:
+	var ok: Array = ItemDefs.ORDER.filter(func(id): return can_add(id))
+	if ok.is_empty():
+		return ""
+	var scrolls: Array = ok.filter(func(id): return ItemDefs.is_scroll(id))
+	var pick: String = (scrolls if not scrolls.is_empty() and randf() < 0.7 else ok).pick_random()
+	add(pick)
+	return pick
+
+
 func current() -> String:
 	return slots[cur].get("id", "")
 
