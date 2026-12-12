@@ -113,6 +113,8 @@ func clear() -> void:
 
 
 func _on_died(e: Enemy) -> void:
+	if e.def.split_into != null and e.def.split_count > 0 and not puppet:
+		_split.call_deferred(e.def.split_into, e.def.split_count, e.global_position)
 	enemies.erase(e)
 	by_id.erase(e.net_id)
 	Fx.death_puff(actors, e.body_center())
@@ -158,6 +160,8 @@ func _physics_process(delta: float) -> void:
 				b.player = tgt
 			b.think(delta)
 			continue
+		if e.def.aura != "" and fmod(e.life_t, AURA_EVERY) < delta:
+			_aura(e)
 		if e.def.stationary or e.def.hatch_time > 0.0:
 			e.step(delta, Vector2.ZERO)
 			if e.def.hatch_time > 0.0 and e.life_t >= e.def.hatch_time and not e.dead:
@@ -256,6 +260,28 @@ func _attack(e: Enemy, dist: float, delta: float, tgt: Player = null) -> void:
 	e.attack_cd -= delta
 	if e.attack_cd <= 0.0 and dist <= reach and not tgt.dead and not tgt.stealth:
 		e.windup_t = e.def.windup
+
+
+## 갈라지기 (죽은 자리에서 사방으로 튀어 나감)
+func _split(into: EnemyDef, n: int, at: Vector2) -> void:
+	if actors == null or not is_instance_valid(actors):
+		return
+	for i in n:
+		var a := TAU * i / n + randf() * 0.6
+		var s := spawn(into, at + Vector2.from_angle(a) * 5.0)
+		s.knock = Vector2.from_angle(a) * 110.0
+
+
+## 놀 주술사: 둘레 적을 빠르고 아프게 (buff = 고블린 족장 나팔과 같은 효과)
+const AURA_EVERY := 4.0
+const AURA_RADIUS := 80.0
+
+
+func _aura(e: Enemy) -> void:
+	for o in in_radius(e.global_position, AURA_RADIUS):
+		if o != e and not (o is Boss):
+			o.buff(2.5)
+	Fx.ring(actors, e.body_center(), AURA_RADIUS * 0.6, Color(1.6, 0.9, 0.4, 0.8), 0.35)
 
 
 ## 알이 깨진다: 새끼를 낳고 사라짐 (경험치 없음)

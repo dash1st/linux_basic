@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "gnoll_brute"
+display_name = "놀 무사"
+sprite = "gnoll_brute"
+max_hp = 75.0
+speed = 42.0
+damage = 12.0
+xp = 5.0
+radius = 6.0
+mass = 4.0
+appear_after = 60.0
+weight = 0.22
+min_floor = 2
+tint = Color(1, 1, 1, 1)
+windup = 0.45
+attack_cooldown = 1.2

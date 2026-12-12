@@ -213,7 +213,7 @@ func set_loadout(loadout: Loadout) -> void:
 		box.add_theme_stylebox_override("panel", UiKit.panel_style(Color("ff7a3d") if w.evolved else UiKit.BORDER))
 		var row := HBoxContainer.new()
 		var icon := TextureRect.new()
-		icon.texture = SpriteAtlas.texture(w.def.icon)
+		icon.texture = SpriteAtlas.texture(Evolutions.icon_of(w))
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.custom_minimum_size = Vector2(10, 18)

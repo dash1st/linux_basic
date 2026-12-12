@@ -15,7 +15,7 @@ var _sprite: AnimatedSprite2D
 func _ready() -> void:
 	prompt = "반지 상자 열기" if ring else "상자 열기"
 	_sprite = AnimatedSprite2D.new()
-	_sprite.sprite_frames = SpriteAtlas.sprite_frames("chest", {"open": "chest_full_open_anim", "bite": "chest_mimic_open_anim"}, 12.0)
+	_sprite.sprite_frames = SpriteAtlas.sprite_frames("chest", {"open": "chest_full_open_anim", "bite": "chest_mimic_open_anim", "empty": "chest_empty_open_anim"}, 12.0)
 	_sprite.sprite_frames.set_animation_loop("bite", false)
 	_sprite.sprite_frames.set_animation_loop("open", false)
 	_sprite.position = Vector2(0, -8)
@@ -50,8 +50,14 @@ func interact_by(me: bool) -> void:
 			main.grant_ring_choice()
 		else:
 			main.grant_bonus_card("보물 상자!")
+	# 0.20.2: 꺼낸 뒤엔 빈 상자로 잠시 남는다 (어디를 열었는지 보이게)
+	if is_instance_valid(_sprite):
+		_sprite.play("empty")
+		_sprite.frame = _sprite.sprite_frames.get_frame_count("empty") - 1
+		_sprite.pause()
+		_sprite.modulate = Color(0.75, 0.72, 0.78)
 	var tw := create_tween()
-	tw.tween_interval(1.5)
+	tw.tween_interval(5.0)
 	tw.tween_property(self, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(queue_free)
 

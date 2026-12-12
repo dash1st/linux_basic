@@ -192,6 +192,9 @@ func _roll_wall_decor(rng: RandomNumberGenerator) -> void:
 		elif roll < 0.36:
 			_wall_decor[x] = "wall_hole_1" if rng.randf() < 0.5 else "wall_hole_2"
 			x += 3
+		elif roll < 0.40:
+			_wall_decor[x] = "wall_goo"  # 0.20.2: 초록 진액이 흘러내리는 벽
+			x += 3
 		else:
 			x += 1
 
@@ -314,6 +317,8 @@ func _build_lights(rng: RandomNumberGenerator) -> void:
 			col = Color("ff6b5a")
 		elif kind.begins_with("wall_hole"):
 			continue
+		elif kind == "wall_goo":
+			col = Color("7aff6a")
 		var light := PointLight2D.new()
 		light.texture = LightTex.radial()
 		light.color = col
@@ -400,6 +405,8 @@ func _draw() -> void:
 		var kind: String = _wall_decor[x]
 		if not kind.begins_with("fountain"):
 			_tile(kind, Vector2i(x, -1))
+		if kind == "wall_goo":
+			_tile("wall_goo_base", Vector2i(x, 0))
 
 	# 옆벽 (위에서 본 벽 가장자리)
 	for y in range(-1, h):

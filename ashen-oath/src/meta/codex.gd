@@ -11,6 +11,7 @@ const ENEMIES := [
 	["wolf", "굶주린 늑대"], ["ghost", "유령"], ["gnoll", "놀 약탈자"], ["werewolf", "늑대인간"], ["cave_bear", "동굴 곰"],
 	["mud_blob", "진흙 덩어리"], ["swamp_slime", "늪 슬라임"], ["giant_slug", "거대 민달팽이"], ["frost_wight", "서리 망자"], ["mimic", "미믹"],
 	["blood_skeleton", "핏빛 해골"], ["chort", "뿔 악마"], ["spore_shroom", "포자 버섯"], ["ogre", "오우거"], ["red_fiend", "붉은 악귀"], ["orc_brute", "오크 학살자"], ["fallen_angel", "타락 천사"], ["gold_golem", "황금 거인"], ["twin_blade", "쌍검 암살자"],
+	["shroom_small", "꼬마 버섯"], ["shroom_normal", "버섯"], ["shroom_large", "큰 버섯"], ["tiny_slug", "새끼 민달팽이"], ["gnoll_brute", "놀 무사"], ["gnoll_scout", "놀 척후병"], ["gnoll_shaman", "놀 주술사"], ["gnoll_overseer", "놀 감독관"], ["forest_ent", "고목 정령"], ["forest_centaur", "켄타우로스 궁수"],
 ]
 const MINIBOSSES := [["goblin_chief", "고블린 족장"], ["shadow_assassin", "그림자 암살자"], ["flame_spirit", "불꽃 정령"]]
 const BOSSES := [["spider_queen", "거미 여왕"], ["stone_golem", "석상 골렘"], ["lich", "리치"],

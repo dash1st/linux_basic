@@ -10,6 +10,8 @@ static var mimic_chance := 0.15
 const MIMIC_FLOOR := 2
 ## 샘물(푸른 = 회복, 붉은 = 분노)이 나올 확률 (층마다 하나까지)
 static var fountain_chance := 0.6
+## 사슬에 묶인 사람이 나올 확률 (Captive.MIN_FLOOR층부터, 층마다 하나까지)
+static var captive_chance := 0.5
 ## 상인이 나올 확률 (테스트에서 1 / 0으로 바꿈)
 static var merchant_chance := Merchant.CHANCE
 
@@ -91,6 +93,11 @@ func _do_place() -> void:
 	if main.floor_num >= Merchant.MIN_FLOOR and _rng.randf() < merchant_chance:
 		merchant = Merchant.new()
 		_add(merchant, _free_spot(140.0, 16.0))
+	# 사슬에 묶인 사람 (풀어 주면 보답 + 매복). 상인 다음에 (원래 배치 순서를 바꾸지 않게)
+	if main.floor_num >= Captive.MIN_FLOOR and _extra_rng.randf() < captive_chance:
+		var cp := Captive.new()
+		cp.kind = Captive.ORDER[_extra_rng.randi() % Captive.ORDER.size()]
+		_add(cp, _free_spot(150.0, 30.0))
 
 
 func spawn_stairs(pos: Vector2) -> Stairs:

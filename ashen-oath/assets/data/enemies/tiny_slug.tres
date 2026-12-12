@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "tiny_slug"
+display_name = "새끼 민달팽이"
+sprite = "tiny_slug"
+max_hp = 10.0
+speed = 34.0
+damage = 4.0
+xp = 0.5
+radius = 4.0
+mass = 0.6
+appear_after = 0.0
+weight = 0
+min_floor = 1
+tint = Color(1, 1, 1, 1)
+windup = 0.35
+attack_cooldown = 1.0

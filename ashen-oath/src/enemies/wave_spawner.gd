@@ -38,6 +38,15 @@ const DEFS := [
 	preload("res://assets/data/enemies/fallen_angel.tres"),
 	preload("res://assets/data/enemies/gold_golem.tres"),
 	preload("res://assets/data/enemies/twin_blade.tres"),
+	# 0.20.2 숲의 무리 (꼬마 버섯·새끼 민달팽이는 갈라질 때만)
+	preload("res://assets/data/enemies/shroom_normal.tres"),
+	preload("res://assets/data/enemies/shroom_large.tres"),
+	preload("res://assets/data/enemies/gnoll_brute.tres"),
+	preload("res://assets/data/enemies/gnoll_scout.tres"),
+	preload("res://assets/data/enemies/gnoll_shaman.tres"),
+	preload("res://assets/data/enemies/gnoll_overseer.tres"),
+	preload("res://assets/data/enemies/forest_ent.tres"),
+	preload("res://assets/data/enemies/forest_centaur.tres"),
 ]
 
 var config: GameConfig
@@ -132,7 +141,15 @@ func spawn_one() -> Enemy:
 	var pos := find_spawn_point()
 	if pos == Vector2.INF:
 		return null
-	return manager.spawn(pick_def(), pos)
+	var d := pick_def()
+	var e := manager.spawn(d, pos)
+	# 무리 (놀 감독관): 둘레에 졸개를 데리고 온다
+	if d.pack_into != null:
+		for i in d.pack_count:
+			var q := pos + Vector2.from_angle(TAU * i / d.pack_count) * 18.0
+			if not dungeon.is_blocked(q, 6.0):
+				manager.spawn(d.pack_into, q)
+	return e
 
 
 ## 플레이어 둘레 spawn_distance의 원 위, 바닥 안·장애물 밖인 점. 못 찾으면 INF.

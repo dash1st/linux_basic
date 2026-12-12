@@ -9,17 +9,14 @@ const MIN_FLOOR := 2
 
 var _used := false
 var _t := 0.0
-var _sprite: AnimatedSprite2D
+var _sprite: NpcSprite
 var _sign: Label
 
 
 func _ready() -> void:
 	prompt = "떠돌이 상인과 거래"
-	_sprite = AnimatedSprite2D.new()
-	_sprite.sprite_frames = SpriteAtlas.sprite_frames("npc_merchant", {"idle": "doc_idle_anim"}, 6.0)
-	_sprite.play("idle")
-	_sprite.position = Vector2(0, -12)
-	_sprite.modulate = Color(1.15, 1.0, 0.8)
+	_sprite = NpcSprite.make("npc_trader")  # 0.20.2: NPC 시트의 봇짐 상인 (예전엔 의사 그림)
+	_sprite.position = Vector2(0, 2)
 	add_child(_sprite)
 	var pack := Sprite2D.new()
 	pack.texture = SpriteAtlas.texture("crate")

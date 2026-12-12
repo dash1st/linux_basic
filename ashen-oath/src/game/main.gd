@@ -41,6 +41,7 @@ var game_over: GameOverScreen
 var stage_stats: StageStatsScreen
 var terrain: Terrain  ## 지형지물·지형 사냥·길 찾기
 var boss_room: BossRoom  ## 보스방 문·따로 된 보스방 (0.20.1)
+var fairy: FairyVisitor  ## 숲의 요정 (0.20.2)
 var items: ItemBag  ## 아이템 칸·떠돌이 상인
 var skills: SkillSet
 var time_fx: TimeFx
@@ -223,6 +224,7 @@ func _ready() -> void:
 	interactions.setup(self)
 	terrain = Terrain.attach(self)
 	boss_room = BossRoom.attach(self)
+	fairy = FairyVisitor.attach(self)
 	items = ItemBag.attach(self)
 
 	rings = Rings.new()

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "gnoll_shaman"
+display_name = "놀 주술사"
+sprite = "gnoll_shaman"
+max_hp = 34.0
+speed = 34.0
+damage = 6.0
+xp = 5.0
+radius = 5.0
+mass = 1.2
+appear_after = 80.0
+weight = 0.14
+min_floor = 3
+tint = Color(1, 1, 1, 1)
+windup = 0.7
+attack_cooldown = 3.0
+ranged = true
+keep_distance = 125.0
+attack_range = 170.0
+projectile_speed = 95.0
+pattern = "aimed"
+shots = 1
+proj_kind = "hex"
+aura = "haste"

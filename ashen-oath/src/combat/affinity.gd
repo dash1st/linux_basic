@@ -32,6 +32,7 @@ const RACE := {
 	"mud_blob": "beast", "swamp_slime": "beast", "giant_slug": "beast", "frost_wight": "undead", "mimic": "armored",
 	"blood_skeleton": "undead", "chort": "demon", "spore_shroom": "beast", "ogre": "beast", "red_fiend": "demon", "orc_brute": "armored",
 	"fallen_angel": "demon", "gold_golem": "armored", "twin_blade": "armored",
+	"shroom_small": "beast", "shroom_normal": "beast", "shroom_large": "beast", "tiny_slug": "beast", "gnoll_brute": "beast", "gnoll_scout": "beast", "gnoll_shaman": "beast", "gnoll_overseer": "beast", "forest_ent": "beast", "forest_centaur": "beast",
 	"arbiter": "none",
 	"orc_shaman": "demon", "imp": "demon", "shadow_assassin": "demon", "flame_spirit": "demon", "ashen_lord": "demon",
 }

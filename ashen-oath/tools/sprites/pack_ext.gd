@@ -5,6 +5,7 @@ extends SceneTree
 ##   production/art/source/ext/red_demon/red_demon_attack.png — gelezo43 "red demon attack" (50x36 칸 9개)
 ##   production/art/source/ext/dajeki/chars_16x32.png — Dajeki가 0x72·Superdark·Anritool 캐릭터를 16x32 칸으로 모은 시트
 ##     (한 줄 = 한 캐릭터, 대기 4칸 + 달리기 4칸, 64줄)
+##   production/art/source/ext/npc/npc_characters.png — 0x72 확장 NPC 시트 (16x32 칸, 왕·공주·주교·수녀·마을 사람·상인 등)
 ## 결과: assets/sprites/ext/ext_sheet.png + src/art/ext_atlas_data.gd (이름 → 영역, SpriteAtlas가 읽음)
 ## 실행: godot --headless --path . -s res://tools/sprites/pack_ext.gd
 
@@ -18,6 +19,17 @@ const FOREST := [
 	["forest_troll", "Troll", "Idle", "Walk", 4],
 	["forest_guardian", "ForestGuardian", "Idle", "walk", 4],
 	["forest_bandit", "Bandit", "Idle", "Walk", 4],
+	# 0.20.2 숲의 무리
+	["gnoll_brute", "GnollBrute", "Idle", "Walk", 4],
+	["gnoll_scout", "GnollScout", "Idle", "Walk", 4],
+	["gnoll_shaman", "GnollShaman", "Idle", "Walk", 4],
+	["gnoll_overseer", "GnollOverseer", "Idle", "Walk", 4],
+	["shroom_large", "LargeMushroom", "Idle", "Walk", 4],
+	["shroom_normal", "NormalMushroom", "Idle", "Walk", 4],
+	["shroom_small", "SmallMushroom", "Idle", "Walk", 4],
+	["forest_ent", "Ent", "Idle", "Walk", 4],
+	["forest_centaur", "Centaur_M", "Idle", "Walk", 4],
+	["forest_fairy", "Fairy", "Idle + Walk", "Idle + Walk", 4],
 ]
 ## Dajeki 시트에서 쓰는 줄: [게임 속 이름, 시트 파일, 칸 크기, 줄 번호(0부터)]
 const DAJEKI := [
@@ -43,6 +55,14 @@ const STRIPS := [
 	["priest_idle_anim", "priest/priest.png", Vector2i(0, 0), Vector2i(16, 28), 4],  # 사제 영웅 (tools/sprites/draw_priest.py)
 	["priest_run_anim", "priest/priest.png", Vector2i(64, 0), Vector2i(16, 28), 4],
 	["dj_mimic_run_anim", "dajeki/chars_16x16_nowalk.png", Vector2i(0, 128), Vector2i(16, 16), 4],  # 미믹 (물기)
+	# 0.20.2 NPC 시트 (16x32 칸, 한 칸 = 한 사람, 움직임 없음 → 게임에서 숨쉬듯 흔든다)
+	["npc_villager", "npc/npc_characters.png", Vector2i(0, 0), Vector2i(16, 32), 1],
+	["npc_villager_f", "npc/npc_characters.png", Vector2i(16, 0), Vector2i(16, 32), 1],
+	["npc_king", "npc/npc_characters.png", Vector2i(32, 0), Vector2i(16, 32), 1],
+	["npc_princess", "npc/npc_characters.png", Vector2i(64, 0), Vector2i(16, 32), 1],
+	["npc_bishop", "npc/npc_characters.png", Vector2i(96, 0), Vector2i(16, 32), 1],
+	["npc_nun", "npc/npc_characters.png", Vector2i(48, 32), Vector2i(16, 32), 1],
+	["npc_trader", "npc/npc_characters.png", Vector2i(80, 64), Vector2i(16, 32), 1],
 ]
 const DEMON_CELL := Vector2i(50, 36)
 const DEMON_FRAMES := 9

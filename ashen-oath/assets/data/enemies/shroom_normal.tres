@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+[ext_resource type="Resource" path="res://assets/data/enemies/shroom_small.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "shroom_normal"
+display_name = "버섯"
+sprite = "shroom_normal"
+max_hp = 28.0
+speed = 38.0
+damage = 7.0
+xp = 1.5
+radius = 5.0
+mass = 1.4
+appear_after = 20.0
+weight = 0.22
+min_floor = 1
+tint = Color(1, 1, 1, 1)
+windup = 0.35
+attack_cooldown = 1.0
+split_into = ExtResource("2")
+split_count = 2

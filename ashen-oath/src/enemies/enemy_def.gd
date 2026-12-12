@@ -61,3 +61,13 @@ extends Resource
 @export var hatch_time: float = 0.0
 @export var hatch_count: int = 0
 @export var hatch_into: EnemyDef
+
+@export_group("Forest")
+## 죽으면 이 적으로 split_count마리 갈라진다 (큰 버섯 → 버섯 → 꼬마 버섯, 거대 민달팽이 → 새끼)
+@export var split_into: EnemyDef
+@export var split_count: int = 0
+## 웨이브에서 나올 때 이 적을 pack_count마리 데리고 온다 (놀 감독관)
+@export var pack_into: EnemyDef
+@export var pack_count: int = 0
+## 주변 효과: "haste" = AURA_EVERY초마다 둘레 AURA_RADIUS 안 적을 빠르고 아프게 (놀 주술사)
+@export var aura: String = ""

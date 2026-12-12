@@ -19,7 +19,8 @@ const DEF_IDS := ["goblin", "skeleton", "orc_warrior", "orc_shaman", "imp", "big
 	"skeleton_archer", "goblin_bomber", "dark_mage", "hex_priest", "lizard_hunter", "barrel", "cracked_pillar",
 	"wolf", "ghost", "gnoll", "werewolf", "cave_bear",
 	"mud_blob", "swamp_slime", "giant_slug", "frost_wight", "mimic",
-	"blood_skeleton", "chort", "spore_shroom", "ogre", "red_fiend", "orc_brute", "fallen_angel", "gold_golem", "twin_blade"]  # 새 적은 꼭 여기에 (없으면 손님 화면에 안 보임)
+	"blood_skeleton", "chort", "spore_shroom", "ogre", "red_fiend", "orc_brute", "fallen_angel", "gold_golem", "twin_blade",
+	"shroom_small", "shroom_normal", "shroom_large", "tiny_slug", "gnoll_brute", "gnoll_scout", "gnoll_shaman", "gnoll_overseer", "forest_ent", "forest_centaur"]  # 새 적은 꼭 여기에 (없으면 손님 화면에 안 보임)
 const KINDS := ["", "web", "rock", "fire", "slash", "arrow", "bomb", "hex", "homing"]
 const SNAP_HZ := 15.0
 ## 동료가 넣은 피해 숫자 색 (내 숫자는 노란색)

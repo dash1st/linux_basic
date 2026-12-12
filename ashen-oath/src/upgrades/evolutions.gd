@@ -25,6 +25,24 @@ const LIST := {
 }
 
 
+## 진화한 무기 아이콘 (0.20.2: 0x72 시트에 있었지만 안 쓰던 무기 그림). 없으면 원래 아이콘
+const ICONS := {
+	"shield_bash": "weapon_waraxe", "fireball": "weapon_red_gem_sword", "throwing_axe": "weapon_double_axe",
+	"holy_aura": "weapon_golden_sword", "lightning": "weapon_mace", "frost_orbit": "weapon_machete",
+	"dagger": "weapon_katana", "war_hammer": "weapon_hammer", "shadow_spikes": "weapon_cleaver",
+	"holy_lance": "weapon_anime_sword", "longbow": "weapon_bow_2",
+}
+
+
+static func icon_for(weapon_id: String, base: String) -> String:
+	return ICONS.get(weapon_id, base)
+
+
+## 무기 칸에 그릴 아이콘 (진화했으면 진화 아이콘)
+static func icon_of(w: Weapon) -> String:
+	return icon_for(w.def.id, w.def.icon) if w.evolved else w.def.icon
+
+
 static func passive_for(weapon_id: String) -> String:
 	return LIST[weapon_id][0] if LIST.has(weapon_id) else ""
 
@@ -38,5 +56,5 @@ static func available(loadout: Loadout) -> Array[Dictionary]:
 			continue
 		var e: Array = LIST[id]
 		if loadout.passives.get(e[0], 0) >= 1:
-			out.append({"kind": "evolve", "id": id, "title": e[1], "desc": "진화! " + e[2], "icon": w.def.icon, "level": 0})
+			out.append({"kind": "evolve", "id": id, "title": e[1], "desc": "진화! " + e[2], "icon": icon_for(id, w.def.icon), "level": 0})
 	return out
