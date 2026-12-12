@@ -16,7 +16,8 @@ extends Node
 const DEF_IDS := ["goblin", "skeleton", "orc_warrior", "orc_shaman", "imp", "big_zombie", "spiderling", "spider_egg",
 	"phylactery", "rot_zombie", "goblin_chief", "shadow_assassin", "flame_spirit", "spider_queen", "stone_golem", "lich",
 	"fallen_knight", "plague_giant", "ashen_lord", "arbiter",
-	"skeleton_archer", "goblin_bomber", "dark_mage", "hex_priest", "lizard_hunter", "barrel", "cracked_pillar"]  # 새 적은 꼭 여기에 (없으면 손님 화면에 안 보임)
+	"skeleton_archer", "goblin_bomber", "dark_mage", "hex_priest", "lizard_hunter", "barrel", "cracked_pillar",
+	"wolf", "ghost", "gnoll", "werewolf", "cave_bear"]  # 새 적은 꼭 여기에 (없으면 손님 화면에 안 보임)
 const KINDS := ["", "web", "rock", "fire", "slash", "arrow", "bomb", "hex", "homing"]
 const SNAP_HZ := 15.0
 ## 동료가 넣은 피해 숫자 색 (내 숫자는 노란색)

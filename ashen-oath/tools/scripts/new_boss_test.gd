@@ -197,17 +197,18 @@ func _run() -> void:
 	var l := await _start(6) as AshenLord
 	_check(l != null and l.boss_name == "잿빛 군주", "6층 보스 = 잿빛 군주")
 	# 그림: 0x72 시트의 큰 악마 (다른 적과 같은 화풍, 걷기 4프레임)
-	_check(not BossArt.has("big_demon") and l.sprite.sprite_frames.get_frame_count("run") == 4, "잿빛 군주 = 시트 악마, 걷는 그림")
+	_check(l.sprite.sprite_frames.get_frame_count("run") == 4 and l.sprite.sprite_frames.has_animation("strike") and l.sprite.sprite_frames.has_animation("roar"), "잿빛 군주 = 시트 악마, 걷기 + 공격 자세(확장)")
 	# 9) 할퀴기 패링
 	await _calm(l, Vector2(22, 0))
 	l.force("claw")
 	await _until(func(): return l.state == AshenLord.S.CLAW and l.windup_t > 0.0 and l.windup_t < 0.08, 90)
+	_check(l.sprite.animation == "ready", "할퀴기 예고 = 웅크린 자세")
 	p.try_parry()
 	_check(await _until(func(): return main.parries >= 1, 20) and l.stun_t > 1.0, "할퀴기 패링 → 기절")
 	# 10) 화염 숨결: 부채꼴 안이면 맞고, 옆이면 무사
 	await _calm(l, Vector2(80, 0))
 	l.force("cone")
-	_check(await _until(func(): return l.state == AshenLord.S.CONE, 30), "숨결 시작")
+	_check(await _until(func(): return l.state == AshenLord.S.CONE, 30) and l.sprite.animation == "roar", "숨결 = 포효 자세")
 	_check(await _until(func(): return p.hp < p.max_hp(), 90), "부채꼴 안 → 숨결에 맞음")
 	await _calm(l, Vector2(80, 0))
 	l.force("cone")

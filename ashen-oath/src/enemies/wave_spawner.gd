@@ -17,6 +17,12 @@ const DEFS := [
 	preload("res://assets/data/enemies/dark_mage.tres"),
 	preload("res://assets/data/enemies/hex_priest.tres"),
 	preload("res://assets/data/enemies/lizard_hunter.tres"),
+	# 0.19.9: 0x72 확장 그림 (Dajeki 시트)
+	preload("res://assets/data/enemies/wolf.tres"),
+	preload("res://assets/data/enemies/ghost.tres"),
+	preload("res://assets/data/enemies/gnoll.tres"),
+	preload("res://assets/data/enemies/werewolf.tres"),
+	preload("res://assets/data/enemies/cave_bear.tres"),
 ]
 
 var config: GameConfig

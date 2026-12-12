@@ -33,6 +33,37 @@ func _init() -> void:
 	phase2_text = "잿빛 군주가 깨어났다!"
 
 
+## 자세 그림: 0x72 큰 악마 걷기 + gelezo43의 "red demon attack" 확장(50x36 칸 9개)
+##   ready = 웅크림(할퀴기 예고), strike = 할퀴기, roar = 입 벌려 포효(화염 숨결), cast = 펄쩍(잿불 비), smash = 포효+할퀴기(잿빛 해일)
+const POSES := {"ready": [[7, 3], 6.0, true], "strike": [[6, 8], 10.0, false], "roar": [[1, 5], 6.0, false],
+	"cast": [[2, 4], 5.0, true], "smash": [[5, 6], 5.0, true]}
+static var _pose_frames: SpriteFrames
+
+
+static func pose_frames() -> SpriteFrames:
+	if _pose_frames == null:
+		var sf := SpriteFrames.new()
+		sf.remove_animation("default")
+		sf.add_animation("run")
+		sf.set_animation_speed("run", 9.0)
+		for n in SpriteAtlas.frame_names("big_demon_run_anim"):
+			sf.add_frame("run", SpriteAtlas.texture(n))
+		for pose: String in POSES:
+			sf.add_animation(pose)
+			sf.set_animation_speed(pose, POSES[pose][1])
+			sf.set_animation_loop(pose, POSES[pose][2])
+			for i: int in POSES[pose][0]:
+				sf.add_frame(pose, SpriteAtlas.texture("big_demon_attack_f%d" % i))
+		_pose_frames = sf
+	return _pose_frames
+
+
+func setup_boss(m: EnemyManager, p: Player, w: Node2D, fl: Node2D, d: DungeonFloor) -> void:
+	super(m, p, w, fl, d)
+	sprite.sprite_frames = pose_frames()
+	sprite.play("run")
+
+
 func claw_range() -> float:
 	return radius + 5.0 + 16.0
 
@@ -60,6 +91,8 @@ func think(delta: float) -> void:
 	var desired := Vector2.ZERO
 	match state:
 		S.CHASE:
+			if sprite.animation == "strike" and not sprite.is_playing():
+				_pose("run")
 			_next -= delta
 			_claw_cd -= delta
 			if dist > radius + 12.0:
@@ -83,6 +116,7 @@ func think(delta: float) -> void:
 				Sfx.play("swing")
 				_claw_cd = 1.5
 				_to_chase(0.6)
+				_pose("strike")
 		S.CONE:
 			windup_t = maxf(_state_t * def.windup / 0.9, 0.0)
 			if _state_t <= 0.0:
@@ -124,7 +158,7 @@ func _start(pattern: String) -> void:
 			_aim_cone()
 		"rain":
 			state = S.RAIN
-			_pose("ready")
+			_pose("cast")
 			_state_t = 1.2
 			var n := 6 if phase == 1 else 9
 			for i in n:

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cave_bear"
+display_name = "동굴 곰"
+sprite = "dj_bear"
+max_hp = 180.0
+speed = 30.0
+damage = 20.0
+xp = 14.0
+radius = 10.0
+mass = 6.0
+appear_after = 180.0
+weight = 0.12
+min_floor = 5
+tint = Color(1, 1, 1, 1)
+windup = 0.6
+attack_cooldown = 1.6
+

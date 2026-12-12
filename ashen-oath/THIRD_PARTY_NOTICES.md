@@ -20,6 +20,23 @@
 - License: Creative Commons Zero v1.0 Universal (CC0) — stated on the itch.io page ("Asset license") and
   in the description. No attribution required; credited here anyway.
 
+## 0x72 DungeonTileset II 확장 (다른 사람들이 만든 무료 확장, 0x72 페이지의 확장 목록에서)
+
+- **16x16 Enchanted Forest Characters** — Superdark — https://superdark.itch.io/enchanted-forest-characters
+  - 작가 글: 무료, 무료·상업 프로젝트 어디든 사용·수정 가능, 출처 표시는 필요 없음(해 주면 고맙다)
+  - 사용: Golem(석상 골렘), Troll(역병 거인), ForestGuardian(균형의 심판자), Bandit(그림자 암살자)
+  - 원본: `production/art/source/ext/forest/`
+- **red demon attack** — gelezo43 (itch.io 댓글 https://itch.io/post/14696304, 0x72가 확장 목록에 올림)
+  - 0x72의 큰 악마(CC0)에 공격 동작 9칸을 더한 그림. 따로 라이선스 글은 없고, 쓰고 싶다는 사람에게 작가가 "Of course!"라고 답함
+  - 사용: 잿빛 군주 자세 (웅크림·할퀴기·포효·펄쩍·해일)
+  - 원본: `production/art/source/ext/red_demon/red_demon_attack.png`
+- **Dajeki의 크기별 캐릭터 시트** (itch.io 댓글 https://itch.io/post/7382123, 0x72가 확장 목록에 올림)
+  - 0x72(CC0)·Superdark(무료, 상업 가능)·Anritool(CC0, https://anritool.itch.io/cr-tileset) 캐릭터를 16x32·32x32 칸으로 모은 것
+  - 사용: 역병 의사(저주 사제), 보라 두건 마법사(어둠 마법사), 키 큰 해골(해골 궁수), 망토 기사(타락한 기사),
+    유령·늑대인간·굶주린 늑대·놀 약탈자·동굴 곰 (새 적)
+  - 원본: `production/art/source/ext/dajeki/chars_16x32.png`, `chars_32x32.png`
+- 합친 시트: `tools/sprites/pack_ext.gd` → `assets/sprites/ext/ext_sheet.png`
+
 ## Sound effects
 
 - `assets/audio/sfx/*.wav` are synthesized by this project's own script `tools/audio/gen_sfx.py`

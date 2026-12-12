@@ -6,14 +6,14 @@
 script = ExtResource("1")
 id = "plague_giant"
 display_name = "역병 거인"
-sprite = "big_zombie"
+sprite = "forest_troll"
 max_hp = 3400.0
 speed = 24.0
 damage = 24.0
 xp = 140.0
 radius = 9.0
 mass = 80.0
-tint = Color(0.65, 1.1, 0.55, 1)
+tint = Color(0.9, 1.05, 0.8, 1)
 windup = 0.8
 attack_cooldown = 1.6
 appear_after = 99999.0

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "wolf"
+display_name = "굶주린 늑대"
+sprite = "dj_wolf"
+max_hp = 14.0
+speed = 72.0
+damage = 6.0
+xp = 1.5
+radius = 5.0
+mass = 1.0
+appear_after = 60.0
+weight = 0.4
+min_floor = 1
+tint = Color(1.15, 1.15, 1.15, 1)
+windup = 0.25
+attack_cooldown = 0.8
+

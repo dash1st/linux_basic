@@ -28,6 +28,7 @@ const RACE := {
 	"orc_warrior": "armored", "stone_golem": "armored", "fallen_knight": "armored",
 	"skeleton": "undead", "big_zombie": "undead", "rot_zombie": "undead", "phylactery": "undead", "lich": "undead",
 	"plague_giant": "undead",
+	"wolf": "beast", "gnoll": "beast", "werewolf": "beast", "cave_bear": "beast", "ghost": "undead",
 	"arbiter": "none",
 	"orc_shaman": "demon", "imp": "demon", "shadow_assassin": "demon", "flame_spirit": "demon", "ashen_lord": "demon",
 }

@@ -36,6 +36,9 @@ static func _init_extra() -> void:
 	for i in 4:
 		_extra["priest_idle_anim_f%d" % i] = [path, Rect2i(16 * i, 0, 16, 28)]
 		_extra["priest_run_anim_f%d" % i] = [path, Rect2i(64 + 16 * i, 0, 16, 28)]
+	# 0x72 확장 (다른 사람들이 만든 무료 확장: 마법 숲 캐릭터, 붉은 악마 공격) — tools/sprites/pack_ext.gd
+	for n: String in ExtAtlasData.REGIONS:
+		_extra[n] = [ExtAtlasData.SHEET, ExtAtlasData.REGIONS[n]]
 
 
 ## 한 장짜리 AtlasTexture (캐시)
