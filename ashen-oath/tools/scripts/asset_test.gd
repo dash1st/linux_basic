@@ -113,10 +113,10 @@ func _run() -> void:
 	GameState.hero_id = "knight"
 	GameState.set_alt_skin("knight", true)
 	_check(GameState.hero().sprite == "knight_f" and GameState.hero().id == "knight", "기사 다른 모습 = knight_f (직업은 그대로)")
-	_check(GameState.net_hero() == "knight/alt" and GameState.hero_from_net("knight/alt").sprite == "knight_f" and GameState.hero_from_net("knight").sprite == "knight_m", "협동에 모습 같이 보냄")
+	_check(GameState.net_hero() == "knight/alt@1" and GameState.hero_from_net("knight/alt").sprite == "knight_f" and GameState.hero_from_net("knight").sprite == "knight_m", "협동에 모습 같이 보냄")
 	GameState.set_alt_skin("cleric", true)
 	GameState.hero_id = "cleric"
-	_check(GameState.net_hero() == "cleric" and GameState.hero().sprite == "priest", "다른 모습이 없는 직업은 그대로")
+	_check(GameState.net_hero() == "cleric@1" and GameState.hero().sprite == "priest", "다른 모습이 없는 직업은 그대로")
 	for id in ["knight", "alchemist", "elementalist", "ranger"]:
 		var alt := Registry.hero(id).alt_sprite
 		_check(alt != "" and SpriteAtlas.has(alt + "_idle_anim_f0") and SpriteAtlas.has(alt + "_run_anim_f0"), "%s 다른 모습 그림 있음 (%s)" % [id, alt])

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "orc_brute"
+display_name = "오크 학살자"
+sprite = "dj_orc_brute"
+max_hp = 340.0
+speed = 40.0
+damage = 20.0
+xp = 22.0
+radius = 9.0
+mass = 8.0
+appear_after = 90.0
+weight = 0.14
+min_floor = 3
+min_difficulty = 3
+tint = Color(1, 1, 1, 1)
+windup = 0.6
+attack_cooldown = 1.5

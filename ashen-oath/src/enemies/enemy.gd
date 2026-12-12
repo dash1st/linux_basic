@@ -11,6 +11,10 @@ const BURN_COLOR := Color(1.8, 0.9, 0.5)
 const SLOW_COLOR := Color(0.7, 1.1, 1.8)
 
 ## 플레이어 공격 공통 효과 (Main·스킬이 설정): 치명타 확률, 원소("" / fire / ice / lightning)
+## 난이도 적 이동 속도 배율 (Difficulty.begin_run)
+static var diff_speed := 1.0
+## 난이도 경험치 배율 (적이 많이 나오는 난이도에서 레벨이 너무 빨리 오르지 않게)
+static var diff_xp := 1.0
 static var crit_chance := 0.0
 static var element := ""
 ## 상성: 이 화면의 내 직업, 협동 동료(방장 화면에서 손님) 직업 — Affinity.mult로 피해 배율
@@ -136,7 +140,7 @@ func make_elite(hp_mult: float, dmg_mult: float, size_mult: float) -> void:
 	hp *= hp_mult  # 층 배율이 이미 들어 있다
 	spawn_hp = hp
 	damage_mult *= dmg_mult
-	xp_mult = 12.0
+	xp_mult = 12.0 * diff_xp
 	resize(size_mult)
 	var ring := EliteRing.new()
 	ring.radius = radius + 3.0
@@ -160,7 +164,7 @@ func buff(seconds: float) -> void:
 
 
 func speed_mult() -> float:
-	var m := 0.55 if slow_t > 0.0 else 1.0
+	var m := (0.55 if slow_t > 0.0 else 1.0) * diff_speed
 	return m * (1.4 if buff_t > 0.0 else 1.0) * (1.25 if raged else 1.0)
 
 

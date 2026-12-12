@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "spore_shroom"
+display_name = "포자 버섯"
+sprite = "dj_shroom"
+max_hp = 80.0
+speed = 18.0
+damage = 7.0
+xp = 7.0
+radius = 7.0
+mass = 4.0
+appear_after = 40.0
+weight = 0.18
+min_floor = 3
+min_difficulty = 2
+tint = Color(0.9, 1.05, 0.85, 1)
+windup = 0.8
+attack_cooldown = 3.2
+ranged = true
+keep_distance = 90.0
+attack_range = 140.0
+projectile_speed = 80.0
+pattern = "ring"
+shots = 8
+spread_deg = 15.0
+proj_kind = "hex"

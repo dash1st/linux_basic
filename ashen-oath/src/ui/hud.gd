@@ -78,7 +78,8 @@ func setup(p: Player, sk: SkillSet = null) -> void:
 
 	floor_label = UiKit.label("1층", 10, UiKit.GOLD)
 	add_child(floor_label)
-	UiKit.place(floor_label, Vector2(0.5, 0), Vector2(-60, 6))
+	floor_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT  # "1층 · 악몽"처럼 길어지면 왼쪽으로 (시계와 안 겹치게)
+	UiKit.place(floor_label, Vector2(0.5, 0), Vector2(-124, 6), Vector2(102, 12))
 	# 보스까지 남은 시간: 시계 오른쪽 (가운데 아래는 보스 이름 자리)
 	boss_timer_label = UiKit.label("", 10, Color("d99bff"))
 	add_child(boss_timer_label)
@@ -170,7 +171,8 @@ func show_boss_remote(boss_name: String, ratio: float, phase: int) -> void:
 
 
 func set_floor(n: int) -> void:
-	floor_label.text = "%d층" % n
+	floor_label.text = "%d층" % n + ("" if Difficulty.active == Difficulty.OATH else " · " + Difficulty.label())
+	floor_label.add_theme_color_override("font_color", UiKit.GOLD if Difficulty.active == Difficulty.OATH else Difficulty.info()["color"])
 
 
 ## 보스까지 남은 시간 (음수면 숨김)

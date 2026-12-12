@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "chort"
+display_name = "뿔 악마"
+sprite = "chort"
+max_hp = 65.0
+speed = 66.0
+damage = 10.0
+xp = 6.0
+radius = 5.0
+mass = 1.6
+appear_after = 30.0
+weight = 0.3
+min_floor = 2
+min_difficulty = 2
+tint = Color(1.1, 0.95, 0.95, 1)
+windup = 0.35
+attack_cooldown = 1.0

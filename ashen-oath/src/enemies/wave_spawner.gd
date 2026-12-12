@@ -28,6 +28,16 @@ const DEFS := [
 	preload("res://assets/data/enemies/swamp_slime.tres"),
 	preload("res://assets/data/enemies/giant_slug.tres"),
 	preload("res://assets/data/enemies/frost_wight.tres"),
+	# 0.20 난이도 전용 (min_difficulty): 악몽 · 지옥 · 심연
+	preload("res://assets/data/enemies/blood_skeleton.tres"),
+	preload("res://assets/data/enemies/chort.tres"),
+	preload("res://assets/data/enemies/spore_shroom.tres"),
+	preload("res://assets/data/enemies/ogre.tres"),
+	preload("res://assets/data/enemies/red_fiend.tres"),
+	preload("res://assets/data/enemies/orc_brute.tres"),
+	preload("res://assets/data/enemies/fallen_angel.tres"),
+	preload("res://assets/data/enemies/gold_golem.tres"),
+	preload("res://assets/data/enemies/twin_blade.tres"),
 ]
 
 var config: GameConfig
@@ -91,7 +101,7 @@ func pick_def() -> EnemyDef:
 	var pool: Array[EnemyDef] = []
 	var total := 0.0
 	for d: EnemyDef in DEFS:
-		if elapsed >= d.appear_after and floor_num >= d.min_floor:
+		if elapsed >= d.appear_after and floor_num >= d.min_floor and Difficulty.active >= d.min_difficulty:
 			pool.append(d)
 			total += d.weight
 	var r := _rng.randf() * total
@@ -105,7 +115,7 @@ func pick_def() -> EnemyDef:
 func spawn_elite() -> Enemy:
 	var best: EnemyDef = null
 	for d: EnemyDef in DEFS:
-		if d.ranged or elapsed < d.appear_after or floor_num < d.min_floor:
+		if d.ranged or elapsed < d.appear_after or floor_num < d.min_floor or Difficulty.active < d.min_difficulty:
 			continue
 		if best == null or d.max_hp > best.max_hp:
 			best = d

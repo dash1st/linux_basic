@@ -118,6 +118,7 @@ func _ready() -> void:
 		config.arena_seed = Net.inst.seed_value % 1000000
 	elif random_maps and DisplayServer.get_name() != "headless":  # 화면 없는 테스트는 고정 시드
 		config.arena_seed = randi() % 1000000
+	Difficulty.begin_run(config, Difficulty.from_net(str(Net.inst.players.get(Net.inst.host_id, {}).get("hero", ""))) if Net.inst != null and Net.inst.active else Difficulty.selected())
 	RenderingServer.set_default_clear_color(Color("0d0b10"))
 
 	var ambient := CanvasModulate.new()
@@ -681,8 +682,9 @@ func _finish(victory: bool) -> Dictionary:
 	var r := _result(victory or endless)
 	r["endless"] = endless
 	r["new_record"] = GameState.submit(player.hero.id, r, not endless)
+	r["diff_opened"] = Difficulty.record(player.hero.id, r) and not endless
 	# 잿불: 이 판 전체 보상에서 이미 받은 만큼 뺀다 (정복 때 한 번 받음)
-	var total := int(Meta.reward(r) * rings.ember_mult()) + combo_embers + oath.embers
+	var total := int(Meta.reward(r) * rings.ember_mult() * Difficulty.info()["ember"]) + combo_embers + oath.embers
 	var now := maxi(0, total - embers_gained)
 	embers_gained = total
 	Meta.add_embers(now)

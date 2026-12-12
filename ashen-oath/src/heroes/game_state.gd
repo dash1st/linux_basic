@@ -26,12 +26,12 @@ static func set_alt_skin(id: String, alt: bool) -> void:
 
 ## 협동에 보내는 직업 글자: "knight" 또는 다른 모습이면 "knight/alt" (중계 서버는 글자만 저장)
 static func net_hero() -> String:
-	return hero_id + ("/alt" if alt_skin(hero_id) and Registry.hero(hero_id).alt_sprite != "" else "")
+	return hero_id + ("/alt" if alt_skin(hero_id) and Registry.hero(hero_id).alt_sprite != "" else "") + "@%d" % Difficulty.selected()
 
 
 ## 협동 직업 글자 → 직업 (모습까지)
 static func hero_from_net(s: String) -> HeroDef:
-	var parts := s.split("/")
+	var parts := Difficulty.strip_net(s).split("/")
 	return Registry.hero(parts[0]).skinned(parts.size() > 1 and parts[1] == "alt")
 
 

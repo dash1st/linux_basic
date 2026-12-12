@@ -23,6 +23,8 @@ extends Resource
 @export var weight: float = 1.0
 ## 이 층부터 나온다 (1 = 처음부터)
 @export var min_floor: int = 1
+## 이 난이도부터 나오는 적 (Difficulty: 0 견습 1 맹세 2 악몽 3 지옥 4 심연)
+@export var min_difficulty: int = 0
 ## 그림 색 (석상은 회색 등)
 @export var tint: Color = Color.WHITE
 ## 공격 예고 시간 (초) — 이 동안 붉게 빛나며 멈춘다. 패링·구르기 타이밍

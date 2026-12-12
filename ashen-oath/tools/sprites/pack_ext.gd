@@ -30,6 +30,13 @@ const DAJEKI := [
 	["dj_bear", "chars_32x32.png", Vector2i(32, 32), 5],            # 동굴 곰 (새 적)
 	["dj_gnoll", "chars_32x32.png", Vector2i(32, 32), 6],           # 놀 약탈자 (새 적)
 	["dj_wolf", "chars_32x32.png", Vector2i(32, 32), 10],           # 굶주린 늑대 (새 적)
+	# 0.20 난이도 전용 적
+	["dj_blood_skeleton", "chars_16x32.png", Vector2i(16, 32), 38], # 붉은 해골 → 핏빛 해골 (악몽)
+	["dj_red_fiend", "chars_16x32.png", Vector2i(16, 32), 39],      # 붉은 뿔 괴물 → 붉은 악귀 (지옥)
+	["dj_shroom", "chars_32x32.png", Vector2i(32, 32), 4],          # 큰 버섯 → 포자 버섯 (악몽)
+	["dj_gold_golem", "chars_32x32.png", Vector2i(32, 32), 7],      # 황금 갑옷 → 황금 거인 (심연)
+	["dj_orc_brute", "chars_32x32.png", Vector2i(32, 32), 8],       # 몽둥이 오크 → 오크 학살자 (지옥)
+	["dj_twin_blade", "chars_32x32.png", Vector2i(32, 32), 0],      # 쌍검 → 쌍검 암살자 (심연)
 ]
 ## 칸을 그대로 쓰는 띠: [게임 속 이름, 파일, 첫 칸 위치, 칸 크기, 칸 수]
 const STRIPS := [

@@ -95,7 +95,7 @@ func _refresh() -> void:
 		var h := GameState.hero_from_net(str(Net.inst.players[id].get("hero", "knight")))
 		var tags := ""
 		if id == Net.inst.host_id:
-			tags += " · 방장"
+			tags += " · 방장 · 난이도 " + Difficulty.label(Difficulty.from_net(str(Net.inst.players[id].get("hero", ""))))
 		if id == Net.inst.my_id():
 			tags += " · 나"
 		lines.append("P%d  %s%s" % [i + 1, h.display_name, tags])

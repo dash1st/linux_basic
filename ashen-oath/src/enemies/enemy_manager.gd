@@ -59,6 +59,7 @@ func spawn(def: EnemyDef, pos: Vector2, e: Enemy = null) -> Enemy:
 	e.hp *= hp_mult
 	e.spawn_hp = e.hp
 	e.damage_mult = dmg_mult
+	e.xp_mult = Enemy.diff_xp
 	e.position = pos
 	e.died.connect(_on_died)
 	actors.add_child(e)

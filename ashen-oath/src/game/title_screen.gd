@@ -38,6 +38,7 @@ var _codex: CodexScreen
 var _codex_btn: Button
 var _lobby: LobbyScreen
 var _coop_btn: Button
+var picker: DifficultyPicker
 
 
 func _ready() -> void:
@@ -50,6 +51,17 @@ func _ready() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(title)
 	UiKit.wide(title, 10.0, 30.0)
+
+	# 난이도 (왼쪽 위, ↑↓)
+	picker = DifficultyPicker.new()
+	add_child(picker)
+	UiKit.place(picker, Vector2.ZERO, Vector2(6, 6), Vector2(150, 30))
+	picker.changed.connect(func(lv: int):
+		var d := Difficulty.info(lv)
+		_desc.text = "%s — %s" % [d["name"], d["desc"]]
+		if lv == Difficulty.opened() and lv < Difficulty.count() - 1:
+			_desc.text += " · 정복하면 %s" % Difficulty.label(lv + 1)
+		_desc.add_theme_color_override("font_color", d["color"]))
 
 	for i in HERO_ORDER.size():
 		var card := _make_card(Registry.hero(HERO_ORDER[i]))
@@ -318,6 +330,10 @@ func _input(event: InputEvent) -> void:
 				_select(k - KEY_1)
 			KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
 				_start(selected)
+			KEY_UP, KEY_W:
+				picker.step(1)
+			KEY_DOWN, KEY_S:
+				picker.step(-1)
 			KEY_T:
 				toggle_skin(HERO_ORDER[selected])
 			KEY_U:

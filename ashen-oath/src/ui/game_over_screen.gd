@@ -38,11 +38,18 @@ func open(r: Dictionary) -> void:
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(head)
 	UiKit.wide(head, 34.0, 30.0)
-	var sub := UiKit.label("%s · %d층%s" % [r.get("hero", ""), r.get("floor", 1), " 정복" if victory else "에서"], 12, r.get("hero_color", UiKit.TEXT))
+	var dl := int(r.get("difficulty", Difficulty.active))
+	var sub := UiKit.label("%s · %s%d층%s" % [r.get("hero", ""), "" if dl == Difficulty.OATH else Difficulty.label(dl) + " · ", r.get("floor", 1), " 정복" if victory else "에서"], 12, r.get("hero_color", UiKit.TEXT))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(sub)
 	UiKit.wide(sub, 66.0, 16.0)
 
+	if r.get("diff_opened", false):
+		var lv := int(r.get("difficulty", 0)) + 1
+		var op := UiKit.label("새 난이도 열림: %s" % Difficulty.label(lv), 12, Difficulty.info(lv)["color"])
+		op.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_root.add_child(op)
+		UiKit.wide(op, 4.0, 14.0)
 	if r.get("new_record", false):
 		var nr := UiKit.label("새 기록!", 12, Color("8fe3ff"))
 		nr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
