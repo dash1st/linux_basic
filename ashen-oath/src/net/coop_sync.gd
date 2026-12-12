@@ -20,7 +20,7 @@ const DEF_IDS := ["goblin", "skeleton", "orc_warrior", "orc_shaman", "imp", "big
 	"wolf", "ghost", "gnoll", "werewolf", "cave_bear",
 	"mud_blob", "swamp_slime", "giant_slug", "frost_wight", "mimic",
 	"blood_skeleton", "chort", "spore_shroom", "ogre", "red_fiend", "orc_brute", "fallen_angel", "gold_golem", "twin_blade",
-	"shroom_small", "shroom_normal", "shroom_large", "tiny_slug", "gnoll_brute", "gnoll_scout", "gnoll_shaman", "gnoll_overseer", "forest_ent", "forest_centaur"]  # 새 적은 꼭 여기에 (없으면 손님 화면에 안 보임)
+	"shroom_small", "shroom_normal", "shroom_large", "tiny_slug", "gnoll_brute", "gnoll_scout", "gnoll_shaman", "gnoll_overseer", "forest_ent", "forest_centaur", "dark_cleric", "pumpkin_dude"]  # 새 적은 꼭 여기에 (없으면 손님 화면에 안 보임)
 const KINDS := ["", "web", "rock", "fire", "slash", "arrow", "bomb", "hex", "homing"]
 const SNAP_HZ := 15.0
 ## 동료가 넣은 피해 숫자 색 (내 숫자는 노란색)
@@ -498,6 +498,19 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 		"boss_room":
 			if not host:
 				main.boss_room.enter()
+		"plate":  # 손님 → 방장: 밟음 / 방장 → 손님: 눌림 그림
+			var pl := main.interactions.find_id(int(args[0]))
+			if pl is PressurePlate:
+				if host:
+					(pl as PressurePlate).press()
+				else:
+					(pl as PressurePlate).show_down()
+		"cellar":
+			if not host:
+				main.cellar.enter()
+		"cellar_up":
+			if not host:
+				main.cellar.leave()
 		"catchup":
 			LateJoin.catch_up(main, int(args[0]))
 		"downed":

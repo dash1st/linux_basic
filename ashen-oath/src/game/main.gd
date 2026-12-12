@@ -42,6 +42,8 @@ var stage_stats: StageStatsScreen
 var terrain: Terrain  ## 지형지물·지형 사냥·길 찾기
 var boss_room: BossRoom  ## 보스방 문·따로 된 보스방 (0.20.1)
 var fairy: FairyVisitor  ## 숲의 요정 (0.20.2)
+var cellar: Cellar  ## 발판을 풀면 열리는 숨은 지하실 (0.20.3)
+var harvest: Harvest  ## 수확제: 호박 머리 떼 (0.20.3)
 var items: ItemBag  ## 아이템 칸·떠돌이 상인
 var skills: SkillSet
 var time_fx: TimeFx
@@ -225,6 +227,8 @@ func _ready() -> void:
 	terrain = Terrain.attach(self)
 	boss_room = BossRoom.attach(self)
 	fairy = FairyVisitor.attach(self)
+	cellar = Cellar.attach(self)
+	harvest = Harvest.attach(self)
 	items = ItemBag.attach(self)
 
 	rings = Rings.new()
@@ -344,7 +348,8 @@ func _physics_process(delta: float) -> void:
 		hud.set_time(elapsed)
 		return
 	elapsed += delta
-	floor_t += delta
+	if cellar == null or not cellar.inside:
+		floor_t += delta  # 지하실에 있는 동안은 층 시간이 멈춘다 (보스·미니보스가 그 사이에 나오지 않게)
 	spawner.elapsed = floor_t + (floor_num - 1) * config.floor_wave_head_start
 	hud.set_time(elapsed)
 	if phase == Phase.WAVES:
@@ -651,6 +656,7 @@ func _build_floor(n: int) -> void:
 	_mini_spawned = false
 	miniboss = null
 	boss_room.reset()
+	cellar.reset()
 	phase = Phase.WAVES
 	boss = null
 	enemies.clear()

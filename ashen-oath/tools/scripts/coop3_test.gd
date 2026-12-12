@@ -141,6 +141,8 @@ func _host() -> void:
 
 func _guest() -> void:
 	await _sync(2, _item_list())
+	if str(_peer_data[2]) != str(_item_list()):
+		print("방장 ", _peer_data[2], "\n손님 ", _item_list())
 	_check(str(_peer_data[2]) == str(_item_list()), "처음 물건(상자·함정·제단) 번호·자리가 방장과 같음 (%d개)" % _item_list().size())
 	# 상자 열기
 	var chest: Chest = null

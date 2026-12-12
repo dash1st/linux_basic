@@ -26,10 +26,11 @@
   - 작가 글: 무료, 무료·상업 프로젝트 어디든 사용·수정 가능, 출처 표시는 필요 없음(해 주면 고맙다)
   - 사용: Golem(석상 골렘), Troll(역병 거인), ForestGuardian(균형의 심판자), Bandit(그림자 암살자),
     0.20.2 숲의 무리: GnollBrute·GnollScout·GnollShaman·GnollOverseer(놀 무리), Large·Normal·SmallMushroom(버섯 사슬),
-    Ent(고목 정령), Centaur_M(켄타우로스 궁수), Fairy(요정)
+    Ent(고목 정령), Centaur_M(켄타우로스 궁수), Fairy(요정),
+    0.20.3: ElvenKnight·Ranger·Wizard·NormalCleric(용병 동료), TallCleric(타락한 사제)
   - 원본: `production/art/source/ext/forest/`
 - **16x16 Free NPC Pack** — Superdark — https://superdark.itch.io/16x16-free-npc-pack (위와 같은 작가·같은 조건: 무료, 상업 가능)
-  - 사용: 떠돌이 상인, 사슬에 묶인 사람(마을 사람·아낙·공주·왕·주교·수녀)
+  - 사용: 떠돌이 상인, 사슬에 묶인 사람(마을 사람·아낙·공주·왕·주교·수녀), 대장장이
   - 원본: `production/art/source/ext/npc/npc_characters.png`
 - **red demon attack** — gelezo43 (itch.io 댓글 https://itch.io/post/14696304, 0x72가 확장 목록에 올림)
   - 0x72의 큰 악마(CC0)에 공격 동작 9칸을 더한 그림. 따로 라이선스 글은 없고, 쓰고 싶다는 사람에게 작가가 "Of course!"라고 답함

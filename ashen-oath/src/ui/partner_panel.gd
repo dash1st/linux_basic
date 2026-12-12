@@ -8,6 +8,8 @@ var who: Node2D
 var _name: Label
 var _hp: ProgressBar
 var _hp_text: Label
+## 0.20.3: 체력을 0x72 하트 5개로도 (반 칸 = 10%)
+var hearts: Array[TextureRect] = []
 var _rage: ProgressBar
 var _status: Label
 var _bond: Label
@@ -42,7 +44,17 @@ func setup(m: Main, partner: Node2D, label: String, peer_id: int = 0) -> void:
 	add_child(_hp)
 	_hp_text = UiKit.label("", 8)
 	_hp_text.position = Vector2(67, 8)
+	_hp_text.visible = false  # 숫자 대신 하트
 	add_child(_hp_text)
+	for i in 5:
+		var h := TextureRect.new()
+		h.texture = SpriteAtlas.texture("ui_heart_full")
+		h.stretch_mode = TextureRect.STRETCH_SCALE
+		h.size = Vector2(6, 6)
+		h.position = Vector2(66 + i * 6, 11)
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(h)
+		hearts.append(h)
 	_rage = UiKit.bar(Color("ff8a3d"), Vector2(62, 3))
 	_rage.max_value = 1.0
 	_rage.position = Vector2(3, 19)
@@ -67,6 +79,10 @@ func _process(delta: float) -> void:
 	_hp.max_value = mh
 	_hp.value = maxf(who.hp, 0.0)
 	_hp_text.text = "%d/%d" % [ceili(maxf(who.hp, 0.0)), roundi(mh)]
+	var halves := ceili(clampf(who.hp / mh, 0.0, 1.0) * 10.0)
+	for i in 5:
+		var k := clampi(halves - i * 2, 0, 2)
+		hearts[i].texture = SpriteAtlas.texture(["ui_heart_empty", "ui_heart_half", "ui_heart_full"][k])
 	_rage.value = who.net_rage
 	_name.text = "%s %s Lv%d" % [_tag, who.hero.display_name, who.net_level]
 	var down: bool = who.hp <= 0.0

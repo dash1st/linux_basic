@@ -110,11 +110,16 @@ func clear() -> void:
 			e.queue_free()
 	enemies.clear()
 	by_id.clear()
+	_corpses.clear()
 
 
 func _on_died(e: Enemy) -> void:
 	if e.def.split_into != null and e.def.split_count > 0 and not puppet:
 		_split.call_deferred(e.def.split_into, e.def.split_count, e.global_position)
+	if not puppet and not (e is Boss) and e.def.prop == "" and not e.has_meta("revived"):
+		_corpses.append([e.def, e.global_position, _clock])
+		if _corpses.size() > 40:
+			_corpses.pop_front()
 	enemies.erase(e)
 	by_id.erase(e.net_id)
 	Fx.death_puff(actors, e.body_center())
@@ -127,6 +132,7 @@ func _on_died(e: Enemy) -> void:
 func _physics_process(delta: float) -> void:
 	if player == null:
 		return
+	_clock += delta
 	if puppet:
 		# 손님 화면: 받은 자리로 부드럽게, 그림만 갱신 (범위 검색용 격자는 만든다)
 		_rebuild_grid()
@@ -275,13 +281,47 @@ func _split(into: EnemyDef, n: int, at: Vector2) -> void:
 ## 놀 주술사: 둘레 적을 빠르고 아프게 (buff = 고블린 족장 나팔과 같은 효과)
 const AURA_EVERY := 4.0
 const AURA_RADIUS := 80.0
+## 타락한 사제 (aura "revive"): 둘레 REVIVE_RADIUS 안에서 REVIVE_WINDOW초 안에 죽은 적을 REVIVE_MAX마리까지 일으킨다
+const REVIVE_RADIUS := 130.0
+const REVIVE_WINDOW := 8.0
+const REVIVE_MAX := 2
+## [정의, 자리, 죽은 시각(_clock)]
+var _corpses: Array = []
+var _clock := 0.0
 
 
 func _aura(e: Enemy) -> void:
+	if e.def.aura == "revive":
+		_revive(e)
+		return
 	for o in in_radius(e.global_position, AURA_RADIUS):
 		if o != e and not (o is Boss):
 			o.buff(2.5)
 	Fx.ring(actors, e.body_center(), AURA_RADIUS * 0.6, Color(1.6, 0.9, 0.4, 0.8), 0.35)
+
+
+func _revive(priest: Enemy) -> void:
+	if puppet:
+		return
+	var n := 0
+	for i in range(_corpses.size() - 1, -1, -1):
+		var c: Array = _corpses[i]
+		if _clock - float(c[2]) > REVIVE_WINDOW:
+			continue
+		if (c[1] as Vector2).distance_to(priest.global_position) > REVIVE_RADIUS:
+			continue
+		_corpses.remove_at(i)
+		var r := spawn(c[0], c[1])
+		r.set_meta("revived", true)
+		r.xp_mult *= 0.3
+		r.modulate = Color(0.75, 0.6, 1.0)
+		Fx.ring(actors, r.body_center(), 14.0, Color(1.2, 0.6, 2.0), 0.4)
+		n += 1
+		if n >= REVIVE_MAX:
+			break
+	if n > 0:
+		Fx.ring(actors, priest.body_center(), 26.0, Color(1.2, 0.6, 2.0), 0.4)
+		Fx.text(actors, priest.body_center() - Vector2(0, 22), "일어나라…", Color("c9a0ff"), 8)
 
 
 ## 알이 깨진다: 새끼를 낳고 사라짐 (경험치 없음)

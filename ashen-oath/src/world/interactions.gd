@@ -12,6 +12,10 @@ const MIMIC_FLOOR := 2
 static var fountain_chance := 0.6
 ## 사슬에 묶인 사람이 나올 확률 (Captive.MIN_FLOOR층부터, 층마다 하나까지)
 static var captive_chance := 0.5
+## 0.20.3: 용병 야영지 · 대장장이 · 발판 한 쌍이 나올 확률 (따로 된 rng라 예전 배치는 그대로)
+static var merc_chance := 0.4
+static var smith_chance := 0.35
+static var plate_chance := 0.45
 ## 상인이 나올 확률 (테스트에서 1 / 0으로 바꿈)
 static var merchant_chance := Merchant.CHANCE
 
@@ -28,6 +32,7 @@ var _rng := RandomNumberGenerator.new()
 var _next_id := 1
 ## 미믹·샘물은 따로 굴린다 (원래 배치 순서를 바꾸지 않게). 시드는 층 시드에서
 var _extra_rng := RandomNumberGenerator.new()
+var _rng3 := RandomNumberGenerator.new()
 ## 처음 배치 중 (협동: 처음 것은 양쪽이 같은 시드로 만들고, 나중에 생기는 것만 방장이 알린다)
 var _placing := false
 
@@ -54,6 +59,7 @@ func reset(seed_value: int) -> void:
 	_next_id = 1
 	_rng.seed = seed_value + 101
 	_extra_rng.seed = seed_value + 303
+	_rng3.seed = seed_value + 505
 	_place()
 
 
@@ -98,6 +104,36 @@ func _do_place() -> void:
 		var cp := Captive.new()
 		cp.kind = Captive.ORDER[_extra_rng.randi() % Captive.ORDER.size()]
 		_add(cp, _free_spot(150.0, 30.0))
+	# 0.20.3 용병 야영지 · 대장장이 · 발판 한 쌍
+	if main.floor_num >= MercCamp.MIN_FLOOR and _rng3.randf() < merc_chance:
+		var mc := MercCamp.new()
+		mc.kind = Companion.ORDER[_rng3.randi() % Companion.ORDER.size()]
+		_add(mc, _free_spot(120.0, 20.0))
+	if main.floor_num >= Blacksmith.MIN_FLOOR and _rng3.randf() < smith_chance:
+		_add(Blacksmith.new(), _free_spot(140.0, 20.0))
+	if _rng3.randf() < plate_chance:
+		var a := PressurePlate.new()
+		var b := PressurePlate.new()
+		b.color = "blue"
+		a.other = b
+		b.other = a
+		var pa := _free_spot(100.0, 12.0)
+		var pb := pa
+		for i in 60:
+			pb = _free_spot(100.0, 12.0)
+			if pb.distance_to(pa) > 140.0 and pb.distance_to(pa) < 260.0:
+				break
+		_add(a, pa)
+		_add(b, pb)
+
+
+## 사다리 자리: near 가까이 트인 곳
+func hatch_spot(near: Vector2) -> Vector2:
+	for i in 40:
+		var q := near + Vector2.from_angle(i * 1.3) * (i * 3.0)
+		if not main.dungeon.is_blocked(q, 14.0):
+			return q
+	return near
 
 
 func spawn_stairs(pos: Vector2) -> Stairs:
@@ -128,7 +164,7 @@ func _add(it: Interactable, pos: Vector2, id: int = 0) -> void:
 	items.append(it)
 	# 협동 방장: 판 중에 생긴 것(엘리트 상자·반지 상자·계단)은 손님에게도
 	if not _placing and main.coop != null and not main.is_coop_guest():
-		var kind := "stairs" if it is Stairs else ("door" if it is BossDoor else ("ring" if it is Chest and (it as Chest).ring else "chest"))
+		var kind := "stairs" if it is Stairs else ("door" if it is BossDoor else ("hatch" if it is Hatch else ("ring" if it is Chest and (it as Chest).ring else "chest")))
 		Net.inst.send(0, "it_add", [kind, pos, it.net_id])
 
 
@@ -138,6 +174,7 @@ func spawn_kind(kind: String, pos: Vector2, id: int) -> void:
 	match kind:
 		"stairs": it = Stairs.new()
 		"door": it = BossDoor.new()
+		"hatch": it = Hatch.new()
 		"ring":
 			it = Chest.new()
 			(it as Chest).ring = true

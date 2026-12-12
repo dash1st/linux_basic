@@ -432,7 +432,7 @@ class DungeonAnim extends Node2D:
 			var kind: String = f._wall_decor[x]
 			if kind.begins_with("fountain"):
 				var c := "red" if kind == "fountain_red" else "blue"
-				f._tile_on(self, "wall_fountain_top_1", Vector2i(x, -2))
+				f._tile_on(self, "wall_fountain_top_%d" % (1 + x % 3), Vector2i(x, -2))  # 0.20.3: 위 장식 3가지
 				f._tile_on(self, "wall_fountain_mid_%s_anim_f%d" % [c, f._anim_frame], Vector2i(x, -1))
 				f._tile_on(self, "wall_fountain_basin_%s_anim_f%d" % [c, f._anim_frame], Vector2i(x, 0))
 		var t := float(f.config.tile_size)

@@ -30,6 +30,12 @@ const FOREST := [
 	["forest_ent", "Ent", "Idle", "Walk", 4],
 	["forest_centaur", "Centaur_M", "Idle", "Walk", 4],
 	["forest_fairy", "Fairy", "Idle + Walk", "Idle + Walk", 4],
+	# 0.20.3 용병 동료·타락한 사제
+	["merc_knight", "ElvenKnight", "Idle", "Walk", 4],
+	["merc_ranger", "Ranger", "Idle", "Walk", 4],
+	["merc_wizard", "Wizard", "Idle + Walk", "Idle + Walk", 4],
+	["merc_cleric", "NormalCleric", "Idle + Walk", "Idle + Walk", 4],
+	["dark_cleric", "TallCleric", "Idle + Walk", "Idle + Walk", 4],
 ]
 ## Dajeki 시트에서 쓰는 줄: [게임 속 이름, 시트 파일, 칸 크기, 줄 번호(0부터)]
 const DAJEKI := [
@@ -63,6 +69,8 @@ const STRIPS := [
 	["npc_bishop", "npc/npc_characters.png", Vector2i(96, 0), Vector2i(16, 32), 1],
 	["npc_nun", "npc/npc_characters.png", Vector2i(48, 32), Vector2i(16, 32), 1],
 	["npc_trader", "npc/npc_characters.png", Vector2i(80, 64), Vector2i(16, 32), 1],
+	["npc_blacksmith", "npc/npc_characters.png", Vector2i(0, 32), Vector2i(16, 32), 1],
+	["npc_captain", "npc/npc_characters.png", Vector2i(96, 32), Vector2i(16, 32), 1],
 ]
 const DEMON_CELL := Vector2i(50, 36)
 const DEMON_FRAMES := 9

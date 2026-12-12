@@ -47,6 +47,7 @@ const DEFS := [
 	preload("res://assets/data/enemies/gnoll_overseer.tres"),
 	preload("res://assets/data/enemies/forest_ent.tres"),
 	preload("res://assets/data/enemies/forest_centaur.tres"),
+	preload("res://assets/data/enemies/dark_cleric.tres"),
 ]
 
 var config: GameConfig
