@@ -11,11 +11,12 @@ class_name FloorLayout
 enum { FLOOR, WALL, PIT, LAVA }
 
 const KINDS := ["hall", "rooms", "cave", "islands"]
-const NAMES := {"hall": "넓은 홀", "rooms": "미궁 방", "cave": "굽이 동굴", "islands": "갈라진 다리"}
+const NAMES := {"hall": "넓은 홀", "rooms": "미궁 방", "cave": "굽이 동굴", "islands": "갈라진 다리", "arena": "보스방"}
 ## 기본 크기(설정의 arena_tiles)에 곱하는 배율
-const SCALE := {"hall": 1.0, "rooms": 1.25, "cave": 1.7, "islands": 1.15}
+## arena = 보스방 (0.20.1): 문으로 들어가는 따로 된 방. 모서리를 깎은 팔각형, 벽·용암 없이 기둥 6개만 (DungeonFloor)
+const SCALE := {"hall": 1.0, "rooms": 1.25, "cave": 1.7, "islands": 1.15, "arena": 0.5}
 ## 적 생성 배율 (홀은 사방에서 와 어려워 덜, 꾸불꾸불한 곳은 더)
-const SPAWN := {"hall": 0.9, "rooms": 1.15, "cave": 1.3, "islands": 1.1}
+const SPAWN := {"hall": 0.9, "rooms": 1.15, "cave": 1.3, "islands": 1.1, "arena": 1.0}
 const SAFE := 7
 ## 이보다 작은 떨어진 바닥 조각은 잇지 않고 메움
 const MIN_REGION := 14
@@ -41,6 +42,9 @@ static func generate(kind: String, w: int, h: int, rng: RandomNumberGenerator) -
 	var g := PackedByteArray()
 	g.resize(w * h)
 	g.fill(FLOOR)
+	if kind == "arena":
+		_arena(g, w, h)
+		return g
 	match kind:
 		"hall": _hall(g, w, h, rng)
 		"rooms": _rooms(g, w, h, rng)
@@ -73,6 +77,17 @@ static func _disc(g: PackedByteArray, w: int, h: int, c: Vector2, rad: float, v:
 
 
 ## 넓은 홀: 무너진 벽 조각·기둥 덩어리 몇 개 (가운데는 비움)
+## 보스방: 네 모서리를 비스듬히 깎은 팔각형 (깎은 곳은 벽)
+static func _arena(g: PackedByteArray, w: int, h: int) -> void:
+	var cut := mini(w, h) / 4
+	for y in h:
+		for x in w:
+			var dx := mini(x, w - 1 - x)
+			var dy := mini(y, h - 1 - y)
+			if dx + dy < cut:
+				g[y * w + x] = WALL
+
+
 static func _hall(g: PackedByteArray, w: int, h: int, rng: RandomNumberGenerator) -> void:
 	var c := Vector2(w / 2.0, h / 2.0)
 	for i in rng.randi_range(2, 6):

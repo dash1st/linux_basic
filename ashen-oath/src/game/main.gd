@@ -40,6 +40,7 @@ var level_up: LevelUpScreen
 var game_over: GameOverScreen
 var stage_stats: StageStatsScreen
 var terrain: Terrain  ## 지형지물·지형 사냥·길 찾기
+var boss_room: BossRoom  ## 보스방 문·따로 된 보스방 (0.20.1)
 var items: ItemBag  ## 아이템 칸·떠돌이 상인
 var skills: SkillSet
 var time_fx: TimeFx
@@ -221,6 +222,7 @@ func _ready() -> void:
 	add_child(interactions)
 	interactions.setup(self)
 	terrain = Terrain.attach(self)
+	boss_room = BossRoom.attach(self)
 	items = ItemBag.attach(self)
 
 	rings = Rings.new()
@@ -344,11 +346,15 @@ func _physics_process(delta: float) -> void:
 	spawner.elapsed = floor_t + (floor_num - 1) * config.floor_wave_head_start
 	hud.set_time(elapsed)
 	if phase == Phase.WAVES:
-		hud.set_boss_timer(config.floor_time - floor_t)
+		if boss_room.door == null:
+			hud.set_boss_timer(config.floor_time - floor_t)
 		if not _mini_spawned and floor_t >= config.miniboss_time and floor_t < config.floor_time:
 			spawn_miniboss()
 		if floor_t >= config.floor_time:
-			start_boss()
+			if BossRoom.enabled:
+				boss_room.open_door()  # 보스방 문 → 들어가면 따로 된 방에서 보스
+			else:
+				start_boss()
 	hud.set_enemy_count(enemies.count())
 	# 구르는 동안 몸을 통과한 적 기록
 	if player.is_rolling():
@@ -513,17 +519,31 @@ func grant_ring_choice() -> void:
 
 
 ## 보스 등장: 일반 적 생성 줄이고 엘리트 멈춤
-func start_boss() -> Boss:
+func start_boss(at: Vector2 = Vector2.INF) -> Boss:
 	if phase != Phase.WAVES:
 		return boss
 	phase = Phase.BOSS
 	floor_t = maxf(floor_t, config.floor_time)
 	spawner.rate_mult = config.boss_spawn_mult
 	spawner.elites = false
-	var pos := spawner.find_spawn_point()
+	var pos := at
 	if pos == Vector2.INF:
-		pos = dungeon.center()
-	pos = player.global_position + (pos - player.global_position).limit_length(170.0)
+		pos = spawner.find_spawn_point()
+		if pos == Vector2.INF:
+			pos = dungeon.center()
+		# 플레이어 쪽으로 당기되, 당긴 자리가 벽·기둥이면 플레이어 쪽으로 더 (예전엔 벽 안에 생겨 못 움직이는 보스가 있었다)
+		var far := player.global_position + (pos - player.global_position).limit_length(170.0)
+		pos = far
+		for k in 12:
+			if not dungeon.is_blocked(pos, 18.0):
+				break
+			pos = far.lerp(player.global_position, (k + 1) / 12.0)
+		if dungeon.is_blocked(pos, 18.0):  # 그래도 막혔으면 플레이어 둘레에서 트인 자리
+			for k in 64:
+				var q := player.global_position + Vector2.from_angle(k * 0.7) * (40.0 + k * 3.0)
+				if not dungeon.is_blocked(q, 18.0):
+					pos = q
+					break
 	var entry: Array = boss_entry(floor_num)
 	var q: Boss = (entry[1] as GDScript).new()
 	enemies.spawn(entry[0], pos, q)
@@ -628,6 +648,7 @@ func _build_floor(n: int) -> void:
 	floor_t = 0.0
 	_mini_spawned = false
 	miniboss = null
+	boss_room.reset()
 	phase = Phase.WAVES
 	boss = null
 	enemies.clear()

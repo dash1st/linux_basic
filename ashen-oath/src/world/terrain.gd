@@ -52,12 +52,12 @@ func populate(seed_value: int) -> void:
 	if main.is_coop_guest():
 		return
 	var d := main.dungeon
-	if d.layout != "hall":
+	if d.layout != "hall" and d.layout != "arena":
 		flow = FlowField.new()
 		flow.setup(d)
 		main.enemies.flow = flow
 		_flow_t = 0.0
-	if not props_enabled:
+	if not props_enabled or d.layout == "arena":
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value * 13 + 5

@@ -18,6 +18,7 @@ func _run() -> void:
 	GameState.hero_id = args[0] if args.size() > 0 else "knight"
 	seed(int(args[1]) if args.size() > 1 else 1)
 	GameState.records_path = "user://test_records_sim_%s.cfg" % "_".join(args)  # 여러 개를 동시에 돌려도 난이도가 섞이지 않게
+	BossRoom.enabled = false  # 보스방으로 옮기면 도는 자리(c)가 어긋나서, 시뮬레이터는 그 자리에서 보스
 	Difficulty.open_up_to(Difficulty.ABYSS)
 	Difficulty.select(int(args[3]) if args.size() > 3 else Difficulty.OATH)
 	main = (load("res://src/game/main.tscn") as PackedScene).instantiate()

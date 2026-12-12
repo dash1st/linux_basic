@@ -237,6 +237,17 @@ func _build_obstacles(rng: RandomNumberGenerator, sort_parent: Node2D) -> void:
 	var body := StaticBody2D.new()
 	body.name = "Obstacles"
 	add_child(body)
+	if layout == "arena":
+		# 보스방: 가운데를 둘러싼 기둥 6개 (잿빛 군주의 해일을 피할 곳). 상자 없음
+		var mid := Vector2i(tiles.x / 2, tiles.y / 2)
+		for off in [Vector2i(-8, -5), Vector2i(8, -5), Vector2i(-8, 5), Vector2i(8, 5), Vector2i(-14, 0), Vector2i(14, 0)]:
+			var foot := Rect2(Vector2((mid + off) * t), Vector2(t, t))
+			obstacles.append(foot)
+			_add_box(body, foot)
+			var prop := _make_prop("column", foot)
+			sort_parent.add_child(prop)
+			_props.append(prop)
+		return
 	var safe := Rect2(center() - Vector2(64, 64), Vector2(128, 128))  # 시작 지점은 비움
 	var area := 0
 	for c in grid:

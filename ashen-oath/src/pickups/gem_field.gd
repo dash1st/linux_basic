@@ -32,6 +32,17 @@ func magnet_all() -> void:
 		g[2] = true
 
 
+## 남은 보석을 한 번에 먹는다 (보스방으로 넘어갈 때)
+func collect_all() -> void:
+	var total := 0.0
+	for g: Array in gems:
+		total += g[1]
+	gems.clear()
+	if total > 0.0:
+		collected.emit(total)
+	queue_redraw()
+
+
 func clear() -> void:
 	gems.clear()
 	queue_redraw()

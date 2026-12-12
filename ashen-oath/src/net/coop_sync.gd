@@ -484,6 +484,8 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 		"hello":
 			if host and main.floor_num > 1:
 				Net.inst.send(from_id, "floor", [main.floor_num])
+			if host and main.boss_room.inside:
+				Net.inst.send(from_id, "boss_room", [])  # 보스방 안에서 들어온 사람도 보스방으로
 			# 방장: 늦게 들어온 사람은 모두의 평균 레벨까지 따라잡게 (화면이 다 만들어진 뒤라 여기서)
 			if host:
 				var lv := main.party.catchup_level(from_id)
@@ -492,6 +494,9 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 		"floor":
 			if not host:
 				main.coop_goto_floor(int(args[0]))
+		"boss_room":
+			if not host:
+				main.boss_room.enter()
 		"catchup":
 			LateJoin.catch_up(main, int(args[0]))
 		"downed":

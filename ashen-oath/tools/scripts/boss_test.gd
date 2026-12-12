@@ -101,6 +101,7 @@ func _calm(boss_offset: Vector2) -> void:
 
 
 func _run() -> void:
+	BossRoom.enabled = false  # 보스 기술만 본다 (보스방 문·방은 boss_room_test)
 	await _start()
 
 	# 0) 보스 타이머

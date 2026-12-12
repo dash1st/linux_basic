@@ -55,6 +55,16 @@ func reset(seed_value: int) -> void:
 	_place()
 
 
+## 보스방: 있던 것 모두 지우고 아무것도 놓지 않는다
+func reset_empty() -> void:
+	for it in items:
+		if is_instance_valid(it):
+			it.queue_free()
+	items.clear()
+	nearest = null
+	merchant = null
+
+
 func _place() -> void:
 	_placing = true
 	_do_place()
@@ -111,7 +121,7 @@ func _add(it: Interactable, pos: Vector2, id: int = 0) -> void:
 	items.append(it)
 	# 협동 방장: 판 중에 생긴 것(엘리트 상자·반지 상자·계단)은 손님에게도
 	if not _placing and main.coop != null and not main.is_coop_guest():
-		var kind := "stairs" if it is Stairs else ("ring" if it is Chest and (it as Chest).ring else "chest")
+		var kind := "stairs" if it is Stairs else ("door" if it is BossDoor else ("ring" if it is Chest and (it as Chest).ring else "chest"))
 		Net.inst.send(0, "it_add", [kind, pos, it.net_id])
 
 
@@ -120,6 +130,7 @@ func spawn_kind(kind: String, pos: Vector2, id: int) -> void:
 	var it: Interactable
 	match kind:
 		"stairs": it = Stairs.new()
+		"door": it = BossDoor.new()
 		"ring":
 			it = Chest.new()
 			(it as Chest).ring = true
