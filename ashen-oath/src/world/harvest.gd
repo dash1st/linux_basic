@@ -50,7 +50,8 @@ func start() -> void:
 			break
 		var q := pp + Vector2.from_angle(TAU * i / COUNT + _rng.randf() * 0.3) * _rng.randf_range(150.0, 190.0)
 		if main.dungeon.floor_rect().grow(-12.0).has_point(q) and not main.dungeon.is_blocked(q, 6.0):
-			main.enemies.spawn(def, q)
+			if not main.enemies.full():
+				main.enemies.spawn(def, q)
 			n += 1
 	main.screen_fx.cutin("수확제! 호박 머리 떼", Color("ff9a3d"), 0.7)
 	if main.coop != null:

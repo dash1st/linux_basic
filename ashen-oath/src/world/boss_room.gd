@@ -116,7 +116,7 @@ func build() -> void:
 	var c := main.dungeon.center()
 	main.player.global_position = c + Vector2(0, 110)
 	if main.coop != null:
-		main.player.global_position += Vector2(-16 + 32 * Net.inst.order().find(Net.inst.my_id()), 0)
+		main.player.global_position += CoopParty.slot(Net.inst.my_id())
 	main.player.velocity = Vector2.ZERO
 	if not main.is_coop_guest():
 		main.start_boss(c - Vector2(0, 70))

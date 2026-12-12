@@ -217,7 +217,7 @@ func _run() -> void:
 	# 8) 협동 인원 배율은 층이 바뀌어도 그대로 (예전엔 2층부터 보스전 배율이 곱해져 적이 약했음)
 	if role == "a":
 		main.spawner.reset(0.0)
-		_check(is_equal_approx(main.spawner.party_mult, CoopParty.scale_for(2)) and is_equal_approx(main.spawner.rate_mult, main.spawner.party_mult * main.spawner.layout_mult), "층이 바뀌어도 2인 배율 x%.2f 유지" % main.spawner.rate_mult)
+		_check(is_equal_approx(main.spawner.party_mult, CoopParty.spawn_scale_for(2)) and is_equal_approx(main.spawner.party_hp, CoopParty.scale_for(2)) and is_equal_approx(main.spawner.rate_mult, main.spawner.party_mult * main.spawner.layout_mult), "층이 바뀌어도 2인 배율 x%.2f 유지" % main.spawner.rate_mult)
 	await _sync(11)
 
 	print("[%s] RESULT: %s (%d fail)" % [role, "PASS" if _fails == 0 else "FAIL", _fails])

@@ -64,6 +64,8 @@ var rate_mult := 1.0
 var elites := true
 ## 협동 인원 배율 (사람이 늘면 더 많이) — 층이 바뀌어도 유지
 var party_mult := 1.0
+## 협동 인원 체력 배율 (CoopParty.scale_for)
+var party_hp := 1.0
 ## 층 모양 배율 (꾸불꾸불한 층은 적이 오는 길이 좁아 쉬워서 더 많이, FloorLayout.SPAWN)
 var layout_mult := 1.0
 
@@ -91,7 +93,7 @@ func _physics_process(delta: float) -> void:
 	_budget += config.spawn_rate(elapsed) * rate_mult * delta
 	while _budget >= 1.0:
 		_budget -= 1.0
-		if manager.count() >= config.max_enemies:
+		if manager.count() >= (manager.cap if manager.cap > 0 else config.max_enemies):
 			_budget = 0.0
 			break
 		spawn_one()
@@ -130,7 +132,7 @@ func spawn_elite() -> Enemy:
 		if best == null or d.max_hp > best.max_hp:
 			best = d
 	var pos := find_spawn_point()
-	if best == null or pos == Vector2.INF:
+	if best == null or pos == Vector2.INF or manager.full():
 		return null
 	var e := manager.spawn(best, pos)
 	e.make_elite(config.elite_hp_mult, config.elite_damage_mult, config.elite_size)
@@ -148,7 +150,7 @@ func spawn_one() -> Enemy:
 	if d.pack_into != null:
 		for i in d.pack_count:
 			var q := pos + Vector2.from_angle(TAU * i / d.pack_count) * 18.0
-			if not dungeon.is_blocked(q, 6.0):
+			if not dungeon.is_blocked(q, 6.0) and not manager.full():
 				manager.spawn(d.pack_into, q)
 	return e
 

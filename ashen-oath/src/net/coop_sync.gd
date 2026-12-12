@@ -23,6 +23,8 @@ const DEF_IDS := ["goblin", "skeleton", "orc_warrior", "orc_shaman", "imp", "big
 	"shroom_small", "shroom_normal", "shroom_large", "tiny_slug", "gnoll_brute", "gnoll_scout", "gnoll_shaman", "gnoll_overseer", "forest_ent", "forest_centaur", "dark_cleric", "pumpkin_dude"]  # 새 적은 꼭 여기에 (없으면 손님 화면에 안 보임)
 const KINDS := ["", "web", "rock", "fire", "slash", "arrow", "bomb", "hex", "homing"]
 const SNAP_HZ := 15.0
+## 5~6명: 손님이 많으면 중계 서버로 나가는 양이 사람 수만큼 늘어 조금 줄인다
+const SNAP_HZ_BIG := 12.0
 ## 동료가 넣은 피해 숫자 색 (내 숫자는 노란색)
 const PARTNER_NUM := Color("a8e6ff")
 const PARTNER_CRIT := Color("6fd0ff")
@@ -115,7 +117,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_t -= delta
 	if _t <= 0.0:
-		_t = 1.0 / SNAP_HZ
+		_t = 1.0 / (SNAP_HZ if Net.inst.players.size() <= 4 else SNAP_HZ_BIG)
 		_send_snap()
 
 
@@ -296,7 +298,7 @@ func _apply_snap(args: Array) -> void:
 		var hidden := flags & 32 != 0
 		en.untargetable = hidden
 		en.sprite.visible = not hidden
-		en._shadow.visible = not hidden
+		en._shadow.visible = not hidden and not Fx.low
 		en.hp = hpr * en.spawn_hp
 		if dealt >= 0.5:
 			# 동료(방장)가 때린 피해: 깜빡임 + 동료 색 숫자
@@ -498,6 +500,9 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 		"boss_room":
 			if not host:
 				main.boss_room.enter()
+		"lowspec":  # 손님 → 방장: 저사양 모드 켬/끔 (방장이 적 상한을 낮춘다)
+			if host and main.perf != null:
+				main.perf.set_party_low(from_id, bool(args[0]))
 		"plate":  # 손님 → 방장: 밟음 / 방장 → 손님: 눌림 그림
 			var pl := main.interactions.find_id(int(args[0]))
 			if pl is PressurePlate:

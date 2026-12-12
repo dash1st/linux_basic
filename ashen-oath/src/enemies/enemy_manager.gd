@@ -96,6 +96,15 @@ func count() -> int:
 	return enemies.size()
 
 
+## 적 상한 (0.20.4, Perf가 넣음): 갈라지기·알·되살리기·무리도 상한 + CAP_EXTRA를 넘으면 안 생긴다
+var cap := 0
+const CAP_EXTRA := 20
+
+
+func full() -> bool:
+	return cap > 0 and enemies.size() >= cap + CAP_EXTRA
+
+
 ## 경험치·처치 없이 없앤다 (부화한 알, 층 이동)
 func remove(e: Enemy) -> void:
 	enemies.erase(e)
@@ -273,6 +282,8 @@ func _split(into: EnemyDef, n: int, at: Vector2) -> void:
 	if actors == null or not is_instance_valid(actors):
 		return
 	for i in n:
+		if full():
+			break
 		var a := TAU * i / n + randf() * 0.6
 		var s := spawn(into, at + Vector2.from_angle(a) * 5.0)
 		s.knock = Vector2.from_angle(a) * 110.0
@@ -301,7 +312,7 @@ func _aura(e: Enemy) -> void:
 
 
 func _revive(priest: Enemy) -> void:
-	if puppet:
+	if puppet or full():
 		return
 	var n := 0
 	for i in range(_corpses.size() - 1, -1, -1):
@@ -328,7 +339,7 @@ func _revive(priest: Enemy) -> void:
 func _hatch(egg: Enemy) -> void:
 	var into := egg.def.hatch_into
 	for i in egg.def.hatch_count:
-		if into != null:
+		if into != null and not full():
 			var a := TAU * i / egg.def.hatch_count + randf() * 0.5
 			var s := spawn(into, egg.global_position + Vector2.from_angle(a) * 6.0)
 			s.knock = Vector2.from_angle(a) * 90.0

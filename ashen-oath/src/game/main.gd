@@ -44,6 +44,7 @@ var boss_room: BossRoom  ## 보스방 문·따로 된 보스방 (0.20.1)
 var fairy: FairyVisitor  ## 숲의 요정 (0.20.2)
 var cellar: Cellar  ## 발판을 풀면 열리는 숨은 지하실 (0.20.3)
 var harvest: Harvest  ## 수확제: 호박 머리 떼 (0.20.3)
+var perf: Perf  ## 저사양 모드·적 상한 (0.20.4)
 var items: ItemBag  ## 아이템 칸·떠돌이 상인
 var skills: SkillSet
 var time_fx: TimeFx
@@ -229,6 +230,7 @@ func _ready() -> void:
 	fairy = FairyVisitor.attach(self)
 	cellar = Cellar.attach(self)
 	harvest = Harvest.attach(self)
+	perf = Perf.attach(self)
 	items = ItemBag.attach(self)
 
 	rings = Rings.new()
@@ -306,7 +308,7 @@ func _ready() -> void:
 	hud.set_xp(xp, config.xp_to_next(level), level)
 	hud.set_floor(floor_num)
 	if config.floor_ambient.size() > 0:
-		_ambient.color = config.floor_ambient[0]
+		_ambient.color = Perf.ambient(config.floor_ambient[0])
 	ambience.player = player
 	ambience.set_floor(1)
 
@@ -389,14 +391,15 @@ func _setup_coop() -> void:
 	party = CoopParty.new()
 	add_child(party)
 	party.setup(self)
-	player.global_position = dungeon.center() + Vector2(-16 + 32 * Net.inst.order().find(Net.inst.my_id()), 0)
+	player.global_position = dungeon.center() + CoopParty.slot(Net.inst.my_id())
 	enemies.targets = [player]
 	for id in Net.inst.others():
 		coop.add_partner(id)
 	if host:
-		spawner.party_mult = CoopParty.scale_for(Net.inst.players.size())
+		spawner.party_mult = CoopParty.spawn_scale_for(Net.inst.players.size())
+		spawner.party_hp = CoopParty.scale_for(Net.inst.players.size())
 		spawner.rate_mult = spawner.party_mult * spawner.layout_mult
-		enemies.hp_mult *= spawner.party_mult
+		enemies.hp_mult *= spawner.party_hp
 	else:
 		spawner.enabled = false
 		enemies.puppet = true
@@ -408,6 +411,7 @@ func _setup_coop() -> void:
 	Net.inst.host_left.connect(_on_host_left)
 	Net.inst.status_changed.connect(_on_net_status)
 	screen_fx.cutin("함께하기", Color("8fe3ff"), 0.6)
+	perf.on_coop_ready()
 	CoopCombo.main = self
 	CoopCombo.count = 0
 	ping = Ping.attach(self)
@@ -677,9 +681,9 @@ func _build_floor(n: int) -> void:
 	camera.setup(config, player, dungeon.floor_rect())
 	player.global_position = dungeon.center()
 	if coop != null:
-		player.global_position += Vector2(-16 + 32 * Net.inst.order().find(Net.inst.my_id()), 0)
+		player.global_position += CoopParty.slot(Net.inst.my_id())
 		if not is_coop_guest():
-			enemies.hp_mult *= spawner.party_mult  # 예전엔 rate_mult(보스전 뒤라 줄어 있음)를 곱해 2층부터 적이 약했음
+			enemies.hp_mult *= spawner.party_hp  # 예전엔 rate_mult(보스전 뒤라 줄어 있음)를 곱해 2층부터 적이 약했음
 	player.velocity = Vector2.ZERO
 	player.heal(player.max_hp() * config.floor_heal)
 	spawner.reset((n - 1) * config.floor_wave_head_start)
@@ -688,7 +692,7 @@ func _build_floor(n: int) -> void:
 	spawner.floor_num = n
 	RunStats.begin_floor(parries, kills)
 	if not config.floor_ambient.is_empty():
-		_ambient.color = config.floor_ambient[mini(n - 1, config.floor_ambient.size() - 1)]
+		_ambient.color = Perf.ambient(config.floor_ambient[mini(n - 1, config.floor_ambient.size() - 1)])
 	ambience.set_floor(n)
 	hud.set_floor(n)
 

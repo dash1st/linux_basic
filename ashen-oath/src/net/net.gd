@@ -27,7 +27,7 @@ static var inst: Net
 const PORT := 8061
 ## https 페이지에서는 같은 주소의 이 경로로 (Tailscale serve가 중계 서버로 넘긴다)
 const WSS_PATH := "/mp"
-const MAX_PLAYERS := 4
+const MAX_PLAYERS := 6
 ## 중계 서버가 받는 최대 인원 (테스트는 줄여서 "가득"을 만든다)
 var max_players := MAX_PLAYERS
 ## 살아 있음 신호 간격 / 이만큼 아무 소식이 없으면 중계 서버가 내보낸다 (휴대폰 화면이 꺼지거나 탭이 잠들면

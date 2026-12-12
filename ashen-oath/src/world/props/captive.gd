@@ -80,7 +80,8 @@ func _ambush() -> void:
 	for i in AMBUSH:
 		var q := global_position + Vector2.from_angle(TAU * i / AMBUSH + 0.4) * 70.0
 		if not main.dungeon.is_blocked(q, 6.0):
-			main.enemies.spawn(main.spawner.pick_def(), q)
+			if not main.enemies.full():
+				main.enemies.spawn(main.spawner.pick_def(), q)
 
 
 ## 고마워하고 깡충 뛰어 사라진다

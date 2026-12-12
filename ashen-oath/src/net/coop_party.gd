@@ -10,8 +10,11 @@ extends Node
 const REVIVE_TIME := 2.5
 const REVIVE_RANGE := 26.0
 const PANEL_STEP := 36.0
-## 사람이 한 명 늘 때마다 적 체력·생성 +40%
-const SCALE_PER := 0.4
+const PANEL_STEP_TIGHT := 31.0
+## 사람이 한 명 늘 때마다 적 체력 +45%, 생성 +20% (0.20.4: 예전엔 둘 다 +40%라 4명이면 적 수가 2.2배 —
+## 저사양 휴대폰이 못 버텼다. 수는 덜 늘리고 대신 더 단단하게)
+const SCALE_PER := 0.45
+const SPAWN_PER := 0.2
 ## 이만큼 넘게 "고르는 중"이면 무시 (휴대폰이 잠들어 연결만 남은 사람 때문에 모두 멈추지 않게)
 const CHOOSE_MAX := 45.0
 
@@ -28,8 +31,20 @@ var _revive_t := 0.0
 var _revive_id := 0
 
 
+## 적 체력 배율
 static func scale_for(players: int) -> float:
 	return 1.0 + SCALE_PER * maxi(players - 1, 0)
+
+
+## 적 생성 속도 배율
+static func spawn_scale_for(players: int) -> float:
+	return 1.0 + SPAWN_PER * maxi(players - 1, 0)
+
+
+## 층 시작 자리: 사람 수에 맞춰 가운데 둘레로 나란히 (2명이면 예전처럼 -16, +16)
+static func slot(id: int) -> Vector2:
+	var ids: Array = Net.inst.order()
+	return Vector2(32 * maxi(ids.find(id), 0) - 16 * (ids.size() - 1), 0)
 
 
 func setup(m: Main) -> void:
@@ -91,6 +106,7 @@ func rebuild_ui() -> void:
 	var keep := {}
 	var ids: Array = Net.inst.order()
 	var row := 0
+	var step := PANEL_STEP if ids.size() <= 4 else PANEL_STEP_TIGHT  # 5~6명: 동료 칸 5개가 화면 아래로 넘치지 않게
 	for id in ids:
 		if not main.remotes.has(id) or not is_instance_valid(main.remotes[id]):
 			continue
@@ -100,7 +116,7 @@ func rebuild_ui() -> void:
 			pn.name = "PartnerPanel%d" % id
 			main.hud.add_child(pn)
 			pn.setup(main, main.remotes[id], "P%d" % (ids.find(id) + 1), id)
-		UiKit.place(pn, Vector2(0, 0), Vector2(6, 44 + PANEL_STEP * row), Vector2(110, 30))
+		UiKit.place(pn, Vector2(0, 0), Vector2(6, 44 + step * row), Vector2(110, 30))
 		keep[id] = pn
 		row += 1
 	panels = keep

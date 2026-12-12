@@ -113,6 +113,7 @@ func setup(d: EnemyDef) -> void:
 	_shadow.modulate = Color(0, 0, 0, 0.45)
 	_shadow.position = Vector2(0, -1)
 	_shadow.scale = Vector2.ONE * (d.radius / 5.0)
+	_shadow.visible = not Fx.low  # 저사양 모드: 그림자 끔 (그릴 것 하나 덜기)
 	add_child(_shadow)
 
 	sprite = AnimatedSprite2D.new()

@@ -116,7 +116,7 @@ func _build_cellar() -> void:
 	var c := main.dungeon.center()
 	main.player.global_position = c + Vector2(0, 60)
 	if main.coop != null:
-		main.player.global_position += Vector2(-16 + 32 * Net.inst.order().find(Net.inst.my_id()), 0)
+		main.player.global_position += CoopParty.slot(Net.inst.my_id())
 	main.player.velocity = Vector2.ZERO
 	# 상자와 올라가는 사다리 (번호를 정해 양쪽이 같게)
 	main.interactions._placing = true

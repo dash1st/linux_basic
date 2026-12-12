@@ -1,6 +1,6 @@
 extends SceneTree
 ## 4인 협동 테스트 (0.19 Phase 1): 중계 서버 + 네 사람 (a 방장 기사, b 성직자, c 원소술사, d 그림자)
-##  1) 넷이 모두 서로 보임, 적은 넷을 노림, 적 체력·생성 x2.2, 동료 칸 3개, 함께 효과 대상 3명
+##  1) 넷이 모두 서로 보임, 적은 넷을 노림, 적 생성 x1.6·체력 x2.35, 동료 칸 3개, 함께 효과 대상 3명
 ##  2) 손님끼리도 움직임이 보임 (d가 움직이면 c 화면에서도)
 ##  3) b가 잡은 적의 경험치는 b에게만
 ##  4) b가 쓰러짐 → b는 관전(동료 바꿔 보기), 모두에게 쓰러짐이 알려짐 → c가 가서 일으킴 → 관전 끝
@@ -95,7 +95,7 @@ func _run() -> void:
 	_check(main.bond.partners.size() == 3, "함께 효과 대상 3명")
 	if role == "a":
 		_check(main.enemies.targets.size() == 4, "적이 노리는 대상 4명")
-		_check(is_equal_approx(main.spawner.rate_mult, 2.2), "4명: 적 생성·체력 x2.2 (%.2f)" % main.spawner.rate_mult)
+		_check(is_equal_approx(main.spawner.rate_mult, CoopParty.spawn_scale_for(4) * main.spawner.layout_mult) and is_equal_approx(main.spawner.party_hp, CoopParty.scale_for(4)), "4명: 적 생성 x%.2f·체력 x%.2f" % [main.spawner.rate_mult, main.spawner.party_hp])
 	await _sync(2)
 
 	# 2) 손님끼리 움직임

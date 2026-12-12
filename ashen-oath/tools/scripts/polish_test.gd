@@ -45,7 +45,7 @@ func _run() -> void:
 	main.pause_menu.open()
 	await process_frame
 	var texts: Array = main.pause_menu._toggles.map(func(t): return (t[0] as Button).text)
-	_check(texts == ["소리: 켬", "화면 흔들림: 켬", "피해 숫자: 켬"], "설정 버튼: %s" % [texts])
+	_check(texts == ["소리: 켬", "화면 흔들림: 켬", "피해 숫자: 켬", "저사양 모드: 끔"], "설정 버튼: %s" % [texts])
 	main.pause_menu.toggle("shake")
 	main.pause_menu.toggle("numbers")
 	main.pause_menu.toggle("sound")

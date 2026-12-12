@@ -41,6 +41,7 @@ func setup(m: Main) -> void:
 	main = m
 	_rng.seed = m.config.arena_seed + 101
 	_extra_rng.seed = m.config.arena_seed + 303
+	_rng3.seed = m.config.arena_seed + 505  # 0.20.4: 빠져 있어 첫 층 용병·대장장이·발판이 방장·손님마다 달랐다
 	_label = UiKit.label("", 10, UiKit.GOLD)
 	_label.z_index = 70
 	_label.visible = false

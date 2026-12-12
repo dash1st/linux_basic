@@ -20,7 +20,7 @@ func _ready() -> void:
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	var head := UiKit.label("함께하기 (2인)", 24, Color("8fe3ff"))
+	var head := UiKit.label("함께하기 (최대 %d명)" % Net.MAX_PLAYERS, 24, Color("8fe3ff"))
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(head)
 	UiKit.wide(head, 12.0, 30.0)
@@ -28,7 +28,7 @@ func _ready() -> void:
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_status)
 	UiKit.wide(_status, 50.0, 16.0)
-	_list = UiKit.label("", 10, UiKit.GOLD)  # 4명까지 (줄이 넘치지 않게 작게)
+	_list = UiKit.label("", 10, UiKit.GOLD)  # 6명까지 (5명부터는 더 작게 — 아래 직업 고르기와 안 겹치게)
 	_list.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_list)
 	UiKit.wide(_list, 74.0, 60.0)
@@ -100,6 +100,7 @@ func _refresh() -> void:
 			tags += " · 나"
 		lines.append("P%d  %s%s" % [i + 1, h.display_name, tags])
 	_list.text = "\n".join(lines)
+	UiKit.apply_font(_list, 10 if lines.size() <= 4 else 8)
 	_hero.text = "내 직업: " + Registry.hero(GameState.hero_id).display_name
 	_start.disabled = not (Net.inst.is_host() and Net.inst.players.size() >= 1)
 	_start.text = "시작" if Net.inst.is_host() else "방장이 시작"
