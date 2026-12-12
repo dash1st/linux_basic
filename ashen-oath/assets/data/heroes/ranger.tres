@@ -14,6 +14,7 @@ id = "ranger"
 display_name = "엘프 레인저"
 description = "멀리서 꿰뚫는 화살과 덫으로 사냥한다. 적을 묶고 몰아 잡는다."
 sprite = "elf_f"
+alt_sprite = "lizard_f"
 color = Color(0.6, 0.92, 0.5, 1)
 max_hp = 80.0
 max_speed = 100.0

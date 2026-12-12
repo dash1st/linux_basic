@@ -5,13 +5,18 @@ extends Interactable
 var opened := false
 ## 반지 상자 (미니보스): 보랏빛, 열면 반지 고르기
 var ring := false
+## 미믹 (2층부터 처음 상자 중 일부, Interactions가 시드로 정함): 겉모습은 같고, 열면 이빨을 드러내고 적이 된다.
+## 쓰러뜨리면 그 자리에 진짜 상자가 떨어진다 (협동: 적과 상자는 방장이 만들고 손님에게 알림)
+var mimic := false
+const MIMIC := preload("res://assets/data/enemies/mimic.tres")
 var _sprite: AnimatedSprite2D
 
 
 func _ready() -> void:
 	prompt = "반지 상자 열기" if ring else "상자 열기"
 	_sprite = AnimatedSprite2D.new()
-	_sprite.sprite_frames = SpriteAtlas.sprite_frames("chest", {"open": "chest_full_open_anim"}, 12.0)
+	_sprite.sprite_frames = SpriteAtlas.sprite_frames("chest", {"open": "chest_full_open_anim", "bite": "chest_mimic_open_anim"}, 12.0)
+	_sprite.sprite_frames.set_animation_loop("bite", false)
 	_sprite.sprite_frames.set_animation_loop("open", false)
 	_sprite.position = Vector2(0, -8)
 	_sprite.frame = 0
@@ -33,6 +38,9 @@ func can_use() -> bool:
 
 func interact_by(me: bool) -> void:
 	opened = true
+	if mimic:
+		_bite()
+		return
 	_sprite.play("open")
 	Fx.ring(get_parent(), global_position - Vector2(0, 8), 18.0, Color(2.0, 1.7, 0.7), 0.3)
 	Sfx.play("levelup")
@@ -46,3 +54,23 @@ func interact_by(me: bool) -> void:
 	tw.tween_interval(1.5)
 	tw.tween_property(self, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(queue_free)
+
+
+## 미믹이 깨어남: 이빨 그림 → 상자는 사라지고 미믹(적)이 나온다. 층이 깊을수록 단단하다
+func _bite() -> void:
+	_sprite.play("bite")
+	Sfx.play("swing")
+	Fx.text(get_parent(), global_position - Vector2(0, 26), "미믹이다!", Color("ff6a5a"), 11)
+	await get_tree().create_timer(0.45).timeout
+	if not is_instance_valid(main):
+		return
+	if not main.is_coop_guest():
+		var e := main.enemies.spawn(MIMIC, global_position)
+		e.hp = MIMIC.max_hp * (1.0 + 0.45 * (main.floor_num - 1))
+		e.spawn_hp = e.hp
+		var at := global_position
+		var ints := main.interactions
+		main.enemies.enemy_killed.connect(func(dead: Enemy) -> void:
+			if dead == e and is_instance_valid(ints):
+				ints.spawn_chest(at), CONNECT_DEFERRED)
+	queue_free()

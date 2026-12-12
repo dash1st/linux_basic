@@ -61,7 +61,7 @@ func _ready() -> void:
 	Net.inst.game_started.connect(_on_started)
 	var url := Net.default_url()
 	_addr.text = "중계 서버: " + url
-	Net.inst.join(url, GameState.hero_id)
+	Net.inst.join(url, GameState.net_hero())
 	_refresh()
 
 
@@ -92,7 +92,7 @@ func _refresh() -> void:
 	var ids: Array = Net.inst.order()
 	for i in ids.size():
 		var id: int = ids[i]
-		var h := Registry.hero(str(Net.inst.players[id].get("hero", "knight")))
+		var h := GameState.hero_from_net(str(Net.inst.players[id].get("hero", "knight")))
 		var tags := ""
 		if id == Net.inst.host_id:
 			tags += " · 방장"
@@ -109,7 +109,7 @@ func _cycle_hero(step: int) -> void:
 	var order: Array = TitleScreen.HERO_ORDER.filter(func(id): return Meta.hero_unlocked(id))
 	var i := order.find(GameState.hero_id)
 	GameState.hero_id = order[(i + step + order.size()) % order.size()]
-	Net.inst.set_hero(GameState.hero_id)
+	Net.inst.set_hero(GameState.net_hero())
 	_refresh()
 
 

@@ -5,7 +5,7 @@
 import struct, zlib, os
 
 W, H, N = 16, 28, 8
-OUT = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "sprites", "heroes", "priest.png")
+OUT = os.path.join(os.path.dirname(__file__), "..", "..", "production", "art", "source", "ext", "priest", "priest.png")  # pack_ext.gd가 확장 묶음에 넣는다
 
 C = {
     "o": (34, 26, 44, 255),     # 외곽선

@@ -9,6 +9,7 @@ const ENEMIES := [
 	["skeleton_archer", "해골 궁수"], ["goblin_bomber", "고블린 폭탄병"], ["dark_mage", "어둠 마법사"],
 	["hex_priest", "저주 사제"], ["lizard_hunter", "도마뱀 추적자"],
 	["wolf", "굶주린 늑대"], ["ghost", "유령"], ["gnoll", "놀 약탈자"], ["werewolf", "늑대인간"], ["cave_bear", "동굴 곰"],
+	["mud_blob", "진흙 덩어리"], ["swamp_slime", "늪 슬라임"], ["giant_slug", "거대 민달팽이"], ["frost_wight", "서리 망자"], ["mimic", "미믹"],
 ]
 const MINIBOSSES := [["goblin_chief", "고블린 족장"], ["shadow_assassin", "그림자 암살자"], ["flame_spirit", "불꽃 정령"]]
 const BOSSES := [["spider_queen", "거미 여왕"], ["stone_golem", "석상 골렘"], ["lich", "리치"],

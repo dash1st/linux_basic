@@ -65,6 +65,10 @@ func _ready() -> void:
 	_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_desc)
 	UiKit.wide(_desc, 165.0, 12.0)
+	var skin_hint := UiKit.label(("얼굴을 누르면" if UiKit.is_touch() else "T 또는 얼굴을 누르면") + " 모습이 바뀐다 (기사·원소술사·레인저·연금술사)", 8, UiKit.DIM)
+	skin_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(skin_hint)
+	UiKit.wide(skin_hint, 154.0, 9.0)
 
 	var rows: Array = TOUCH_CONTROLS if touch else CONTROLS
 	for i in rows.size():
@@ -187,11 +191,20 @@ func _make_card(h: HeroDef) -> Button:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(top)
 	var pic := TextureRect.new()
-	pic.texture = SpriteAtlas.texture(h.sprite + "_idle_anim_f0")
+	pic.name = "Pic"
+	pic.texture = SpriteAtlas.texture(h.skinned(GameState.alt_skin(h.id)).sprite + "_idle_anim_f0")
 	pic.custom_minimum_size = Vector2(18, 28)
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if h.alt_sprite != "":
+		# 다른 모습이 있으면 초상화를 눌러 바꾼다 (카드의 나머지를 누르면 시작)
+		pic.mouse_filter = Control.MOUSE_FILTER_STOP
+		pic.tooltip_text = "눌러서 모습 바꾸기"
+		pic.gui_input.connect(func(ev: InputEvent) -> void:
+			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+				toggle_skin(h.id)
+				pic.accept_event())
 	top.add_child(pic)
 	var st := UiKit.label("체력 %d\n패링 %.2f" % [h.max_hp, h.parry_window], 8, UiKit.DIM)
 	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -252,6 +265,20 @@ func _select(i: int) -> void:
 			rec.text = _record_line(HERO_ORDER[k])
 
 
+## 직업 모습 바꾸기 (0x72 여성·다른 종족 그림). 기록 파일에 남아 다음에도 그 모습
+func toggle_skin(id: String) -> void:
+	var h := Registry.hero(id)
+	if h.alt_sprite == "":
+		return
+	GameState.set_alt_skin(id, not GameState.alt_skin(id))
+	var i := HERO_ORDER.find(id)
+	if i >= 0 and i < _cards.size():
+		var pic := _cards[i].find_child("Pic", true, false) as TextureRect
+		if pic != null:
+			pic.texture = SpriteAtlas.texture(h.skinned(GameState.alt_skin(id)).sprite + "_idle_anim_f0")
+	Sfx.play("ping")
+
+
 func _start(i: int) -> void:
 	if _started:
 		return
@@ -291,6 +318,8 @@ func _input(event: InputEvent) -> void:
 				_select(k - KEY_1)
 			KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
 				_start(selected)
+			KEY_T:
+				toggle_skin(HERO_ORDER[selected])
 			KEY_U:
 				open_forge()
 			KEY_B:

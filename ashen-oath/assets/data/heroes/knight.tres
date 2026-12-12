@@ -14,6 +14,7 @@ id = "knight"
 display_name = "방패기사"
 description = "튼튼하고(받는 피해 -15%) 패링이 넉넉하다. 밀치고 막아서 버틴다."
 sprite = "knight_m"
+alt_sprite = "knight_f"
 color = Color(1, 0.827, 0.42, 1)
 max_hp = 130.0
 max_speed = 94.0

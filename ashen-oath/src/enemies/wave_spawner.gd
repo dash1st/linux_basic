@@ -23,6 +23,11 @@ const DEFS := [
 	preload("res://assets/data/enemies/gnoll.tres"),
 	preload("res://assets/data/enemies/werewolf.tres"),
 	preload("res://assets/data/enemies/cave_bear.tres"),
+	# 0.19.10: 0x72 시트에 있었지만 안 쓰던 적
+	preload("res://assets/data/enemies/mud_blob.tres"),
+	preload("res://assets/data/enemies/swamp_slime.tres"),
+	preload("res://assets/data/enemies/giant_slug.tres"),
+	preload("res://assets/data/enemies/frost_wight.tres"),
 ]
 
 var config: GameConfig

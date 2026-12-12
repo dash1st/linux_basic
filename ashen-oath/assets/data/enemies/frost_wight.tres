@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "frost_wight"
+display_name = "서리 망자"
+sprite = "ice_zombie"
+max_hp = 40.0
+speed = 44.0
+damage = 10.0
+xp = 4.0
+radius = 5.0
+mass = 1.5
+appear_after = 90.0
+weight = 0.3
+min_floor = 4
+tint = Color(1, 1, 1, 1)
+windup = 0.4
+attack_cooldown = 1.0

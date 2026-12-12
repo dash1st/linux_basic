@@ -1,5 +1,6 @@
 extends SceneTree
 ## 0x72 DungeonTileset II 확장 그림(다른 사람들이 만든 무료 확장)을 한 장으로 모은다.
+##   production/art/source/ext/priest/priest.png — 사제 영웅 (tools/sprites/draw_priest.py로 그림)
 ##   production/art/source/ext/forest/*.png   — Superdark "16x16 Enchanted Forest Characters" (낱장 프레임)
 ##   production/art/source/ext/red_demon/red_demon_attack.png — gelezo43 "red demon attack" (50x36 칸 9개)
 ##   production/art/source/ext/dajeki/chars_16x32.png — Dajeki가 0x72·Superdark·Anritool 캐릭터를 16x32 칸으로 모은 시트
@@ -30,6 +31,12 @@ const DAJEKI := [
 	["dj_gnoll", "chars_32x32.png", Vector2i(32, 32), 6],           # 놀 약탈자 (새 적)
 	["dj_wolf", "chars_32x32.png", Vector2i(32, 32), 10],           # 굶주린 늑대 (새 적)
 ]
+## 칸을 그대로 쓰는 띠: [게임 속 이름, 파일, 첫 칸 위치, 칸 크기, 칸 수]
+const STRIPS := [
+	["priest_idle_anim", "priest/priest.png", Vector2i(0, 0), Vector2i(16, 28), 4],  # 사제 영웅 (tools/sprites/draw_priest.py)
+	["priest_run_anim", "priest/priest.png", Vector2i(64, 0), Vector2i(16, 28), 4],
+	["dj_mimic_run_anim", "dajeki/chars_16x16_nowalk.png", Vector2i(0, 128), Vector2i(16, 16), 4],  # 미믹 (물기)
+]
 const DEMON_CELL := Vector2i(50, 36)
 const DEMON_FRAMES := 9
 
@@ -57,6 +64,15 @@ func _init() -> void:
 		var box := _union_box(cells)
 		_rows.append([d[0] + "_idle_anim", cells.slice(0, 4).map(func(i: Image) -> Image: return i.get_region(box))])
 		_rows.append([d[0] + "_run_anim", cells.slice(4, 8).map(func(i: Image) -> Image: return i.get_region(box))])
+	for st: Array in STRIPS:
+		var im := Image.load_from_file(ProjectSettings.globalize_path(SRC + st[1]))
+		im.convert(Image.FORMAT_RGBA8)
+		var o: Vector2i = st[2]
+		var cell: Vector2i = st[3]
+		var cells: Array = []
+		for i in int(st[4]):
+			cells.append(im.get_region(Rect2i(o.x + i * cell.x, o.y, cell.x, cell.y)))
+		_rows.append([st[0], cells])
 	var strip := Image.load_from_file(ProjectSettings.globalize_path(SRC + "red_demon/red_demon_attack.png"))
 	var demon: Array = []
 	for i in DEMON_FRAMES:

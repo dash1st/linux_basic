@@ -5,6 +5,11 @@ extends Node
 
 const START_CHESTS := 4  # 0.19: 맵이 넓어져 하나 더
 const TRAPS := 3  # 0.19: 맵이 넓어져 하나 더
+## 처음 상자가 미믹일 확률 (MIMIC_FLOOR층부터). 테스트에서 1 / 0으로 바꿈
+static var mimic_chance := 0.15
+const MIMIC_FLOOR := 2
+## 샘물(푸른 = 회복, 붉은 = 분노)이 나올 확률 (층마다 하나까지)
+static var fountain_chance := 0.6
 ## 상인이 나올 확률 (테스트에서 1 / 0으로 바꿈)
 static var merchant_chance := Merchant.CHANCE
 
@@ -19,6 +24,8 @@ var merchant: Merchant
 var _label: Label
 var _rng := RandomNumberGenerator.new()
 var _next_id := 1
+## 미믹·샘물은 따로 굴린다 (원래 배치 순서를 바꾸지 않게). 시드는 층 시드에서
+var _extra_rng := RandomNumberGenerator.new()
 ## 처음 배치 중 (협동: 처음 것은 양쪽이 같은 시드로 만들고, 나중에 생기는 것만 방장이 알린다)
 var _placing := false
 
@@ -26,6 +33,7 @@ var _placing := false
 func setup(m: Main) -> void:
 	main = m
 	_rng.seed = m.config.arena_seed + 101
+	_extra_rng.seed = m.config.arena_seed + 303
 	_label = UiKit.label("", 10, UiKit.GOLD)
 	_label.z_index = 70
 	_label.visible = false
@@ -43,6 +51,7 @@ func reset(seed_value: int) -> void:
 	merchant = null
 	_next_id = 1
 	_rng.seed = seed_value + 101
+	_extra_rng.seed = seed_value + 303
 	_place()
 
 
@@ -55,13 +64,19 @@ func _place() -> void:
 func _do_place() -> void:
 	var m := main
 	for i in START_CHESTS:
-		spawn_chest(_free_spot(80.0))
+		var c := spawn_chest(_free_spot(80.0))
+		c.mimic = main.floor_num >= MIMIC_FLOOR and _extra_rng.randf() < mimic_chance
 	for i in TRAPS:
 		var c := _free_spot(120.0, 40.0)
 		var trap := SpikeTrap.new()
 		_add(trap, c + Vector2(36, 0))
 		trap.place_spikes(m.floor_layer, c)
 	_add(BloodAltar.new(), _free_spot(90.0))
+	# 샘물 (0x72 벽 분수): 쓰면 한 번 회복·분노. 다른 물건 배치 뒤에 따로 굴린다
+	if _extra_rng.randf() < fountain_chance:
+		var f := Fountain.new()
+		f.red = _extra_rng.randf() < 0.4
+		_add(f, _free_spot(100.0, 16.0))
 	# 떠돌이 상인 (시드로 정해져 협동도 모두 같은 자리에)
 	if main.floor_num >= Merchant.MIN_FLOOR and _rng.randf() < merchant_chance:
 		merchant = Merchant.new()

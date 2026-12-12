@@ -3,17 +3,12 @@ class_name BossArt
 ## 잿빛 군주: 사용자가 제미나이로 만든 컨셉 시트를 tools/sprites/cut_ashen_lord.gd로 잘라 만든 64x72 칸 5개
 ##   run(서 있기 + 숨쉬기 1px), ready(전투 자세: 할퀴기·잿불 비), roar(포효: 화염 숨결), smash(날개: 잿빛 해일), dead(쓰러짐)
 
-const SHEETS := {
-	"ashen_lord": {
-		"path": "res://assets/sprites/bosses/ashen_lord.png",
-		"cell": Vector2i(64, 72),
-		"poses": ["run", "ready", "smash", "roar", "dead"],
-		## 보스 크기 배율(1.8)을 되돌려 화면에 원래 픽셀 크기로 (흐려지지 않게)
-		"art_scale": 1.0 / 1.8,
-		## 날개 달린 보스: 걷기 그림 대신 떠다닌다. 자세마다 떠 있는 높이(px, 화면 기준)
-		"lift": {"run": 7.0, "ready": 2.0, "roar": 3.0, "smash": 16.0, "dead": 0.0},
-	},
-}
+## 지금은 쓰는 보스 없음 (0.19.8에 잿빛 군주를 0x72 악마로 되돌림). 제미나이 그림 원본과 자르는 도구는 남겨 둠:
+##   production/art/source/ashen_lord_sheet_gemini.webp → tools/sprites/cut_ashen_lord.gd
+## 다시 쓰려면 아래처럼 넣는다:
+##   "ashen_lord": {"path": "res://assets/sprites/bosses/ashen_lord.png", "cell": Vector2i(64, 72),
+##     "poses": ["run", "ready", "smash", "roar", "dead"], "art_scale": 1.0 / 1.8, "lift": {"run": 7.0, ...}},
+const SHEETS := {}
 
 static var _cache := {}
 

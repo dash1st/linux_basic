@@ -7,7 +7,32 @@ static var records_path := "user://records.cfg"
 
 
 static func hero() -> HeroDef:
-	return Registry.hero(hero_id)
+	return Registry.hero(hero_id).skinned(alt_skin(hero_id))
+
+
+## 직업마다 고른 모습 (기록 파일 [skin])
+static func alt_skin(id: String) -> bool:
+	var cfg := ConfigFile.new()
+	cfg.load(records_path)
+	return bool(cfg.get_value("skin", id, false))
+
+
+static func set_alt_skin(id: String, alt: bool) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(records_path)
+	cfg.set_value("skin", id, alt)
+	cfg.save(records_path)
+
+
+## 협동에 보내는 직업 글자: "knight" 또는 다른 모습이면 "knight/alt" (중계 서버는 글자만 저장)
+static func net_hero() -> String:
+	return hero_id + ("/alt" if alt_skin(hero_id) and Registry.hero(hero_id).alt_sprite != "" else "")
+
+
+## 협동 직업 글자 → 직업 (모습까지)
+static func hero_from_net(s: String) -> HeroDef:
+	var parts := s.split("/")
+	return Registry.hero(parts[0]).skinned(parts.size() > 1 and parts[1] == "alt")
 
 
 ## 직업 하나의 기록: best_floor, cleared(bool), best_time(초, 가장 깊이 간 판 기준), runs, wins

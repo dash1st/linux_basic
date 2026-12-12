@@ -14,6 +14,7 @@ id = "elementalist"
 display_name = "원소술사"
 description = "약하지만 범위가 넓다. 원소를 바꿔 싸운다."
 sprite = "wizzard_m"
+alt_sprite = "wizzard_f"
 color = Color(0.55, 0.75, 1, 1)
 max_hp = 80.0
 max_speed = 94.0

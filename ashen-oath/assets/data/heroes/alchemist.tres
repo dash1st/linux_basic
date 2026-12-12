@@ -14,6 +14,7 @@ id = "alchemist"
 display_name = "드워프 연금술사"
 description = "폭탄과 화학 장판으로 적을 녹이고, 영약으로 동료를 살린다."
 sprite = "dwarf_m"
+alt_sprite = "dwarf_f"
 color = Color(1, 0.7, 0.35, 1)
 max_hp = 110.0
 max_speed = 84.0

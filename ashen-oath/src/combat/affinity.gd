@@ -29,6 +29,7 @@ const RACE := {
 	"skeleton": "undead", "big_zombie": "undead", "rot_zombie": "undead", "phylactery": "undead", "lich": "undead",
 	"plague_giant": "undead",
 	"wolf": "beast", "gnoll": "beast", "werewolf": "beast", "cave_bear": "beast", "ghost": "undead",
+	"mud_blob": "beast", "swamp_slime": "beast", "giant_slug": "beast", "frost_wight": "undead", "mimic": "armored",
 	"arbiter": "none",
 	"orc_shaman": "demon", "imp": "demon", "shadow_assassin": "demon", "flame_spirit": "demon", "ashen_lord": "demon",
 }

@@ -17,7 +17,8 @@ const DEF_IDS := ["goblin", "skeleton", "orc_warrior", "orc_shaman", "imp", "big
 	"phylactery", "rot_zombie", "goblin_chief", "shadow_assassin", "flame_spirit", "spider_queen", "stone_golem", "lich",
 	"fallen_knight", "plague_giant", "ashen_lord", "arbiter",
 	"skeleton_archer", "goblin_bomber", "dark_mage", "hex_priest", "lizard_hunter", "barrel", "cracked_pillar",
-	"wolf", "ghost", "gnoll", "werewolf", "cave_bear"]  # 새 적은 꼭 여기에 (없으면 손님 화면에 안 보임)
+	"wolf", "ghost", "gnoll", "werewolf", "cave_bear",
+	"mud_blob", "swamp_slime", "giant_slug", "frost_wight", "mimic"]  # 새 적은 꼭 여기에 (없으면 손님 화면에 안 보임)
 const KINDS := ["", "web", "rock", "fire", "slash", "arrow", "bomb", "hex", "homing"]
 const SNAP_HZ := 15.0
 ## 동료가 넣은 피해 숫자 색 (내 숫자는 노란색)
@@ -69,7 +70,7 @@ func setup(m: Main) -> void:
 func add_partner(id: int) -> Node2D:
 	var ids: Array = Net.inst.order()
 	var info: Dictionary = Net.inst.players.get(id, {})
-	var hero := Registry.hero(str(info.get("hero", "knight")))
+	var hero := GameState.hero_from_net(str(info.get("hero", "knight")))
 	var label := "P%d" % (ids.find(id) + 1)
 	var start := main.player.global_position + Vector2(32 if ids.find(id) > 0 else -32, 0)
 	var node: Node2D
