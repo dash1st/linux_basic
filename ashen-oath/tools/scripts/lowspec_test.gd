@@ -124,6 +124,21 @@ func _run() -> void:
 	_check(found, "일시정지 메뉴에 저사양 모드")
 	main.pause_menu.close()
 
+	# ─ 타이틀에서도 켜고 끔 (게임 전에) ─
+	main.queue_free()
+	await _frames(2)
+	var title: Node = (load("res://src/game/title.tscn") as PackedScene).instantiate()
+	root.add_child(title)
+	await _frames(2)
+	var btn := title.get_node_or_null("LowSpecButton") as Button
+	_check(btn != null and btn.text.ends_with("끔"), "타이틀에 저사양 버튼")
+	if btn != null:
+		btn.pressed.emit()
+		_check(Settings.low and btn.text.ends_with("켬"), "타이틀에서 켬")
+		btn.pressed.emit()
+		_check(not Settings.low, "타이틀에서 끔")
+	title.queue_free()
+
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
 	print("RESULT: %s (%d fail)" % ["PASS" if _fails == 0 else "FAIL", _fails])
 	quit(1 if _fails > 0 else 0)

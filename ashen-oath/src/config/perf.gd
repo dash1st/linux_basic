@@ -87,6 +87,24 @@ func set_party_low(id: int, on: bool) -> void:
 	refresh_cap()
 
 
+## 게임 밖(타이틀·협동 대기실)에서 켜고 끄는 버튼. 협동 중 일시정지는 세상을 안 멈춰서 싸우다 켜기 어렵다
+static func toggle_button(font_size: int = 10) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	UiKit.apply_font(b, font_size)
+	b.add_theme_stylebox_override("normal", UiKit.panel_style(Color("8fe3ff") if Settings.low else UiKit.BORDER))
+	b.add_theme_stylebox_override("hover", UiKit.panel_style(Color.WHITE))
+	b.add_theme_stylebox_override("pressed", UiKit.panel_style(Color.WHITE))
+	var upd := func():
+		b.text = "저사양 모드: " + ("켬" if Settings.low else "끔")
+		b.add_theme_stylebox_override("normal", UiKit.panel_style(Color("8fe3ff") if Settings.low else UiKit.BORDER))
+	upd.call()
+	b.pressed.connect(func():
+		Settings.toggle("low")
+		upd.call())
+	return b
+
+
 ## 어둡기 색 (저사양이면 밝게)
 static func ambient(c: Color) -> Color:
 	return c.lerp(Color.WHITE, BRIGHTEN) if Settings.low else c

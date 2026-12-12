@@ -55,6 +55,10 @@ func _ready() -> void:
 	UiKit.place(_start, Vector2(0.5, 1), Vector2(-106, -40), Vector2(100, 24))
 	var back := _button("나가기", close)
 	UiKit.place(back, Vector2(0.5, 1), Vector2(6, -40), Vector2(100, 24))
+	var low := Perf.toggle_button()
+	low.name = "LowSpecButton"
+	add_child(low)
+	UiKit.place(low, Vector2(0.5, 1), Vector2(-60, -68), Vector2(120, 20))
 
 	Net.inst.status_changed.connect(_refresh.unbind(1))
 	Net.inst.players_changed.connect(_refresh)

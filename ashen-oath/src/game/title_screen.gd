@@ -123,6 +123,10 @@ func _ready() -> void:
 		upd.call())
 	add_child(snd)
 	UiKit.place(snd, Vector2(1, 0), Vector2(-66, 6), Vector2(60, 18))
+	var low := Perf.toggle_button()
+	low.name = "LowSpecButton"
+	add_child(low)
+	UiKit.place(low, Vector2(1, 1), Vector2(-122, -50), Vector2(116, 20))
 
 	_codex_btn = Button.new()
 	_codex_btn.focus_mode = Control.FOCUS_NONE
