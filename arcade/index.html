@@ -13,9 +13,9 @@
   h1 { color:var(--gold); font-size:30px; margin:0 0 4px; }
   .sub { color:var(--dim); margin:0 0 24px; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px; }
-  a.game { display:flex; flex-direction:column; background:var(--card); border:2px solid var(--line); border-radius:8px;
+  .game { display:flex; flex-direction:column; background:var(--card); border:2px solid var(--line); border-radius:8px;
            overflow:hidden; color:inherit; text-decoration:none; transition:transform .12s, border-color .12s; }
-  a.game:hover, a.game:focus-visible { transform:translateY(-3px); border-color:var(--accent); outline:none; }
+  .game:hover, a.game:focus-visible, .game:focus-within { transform:translateY(-3px); border-color:var(--accent); outline:none; }
   .shot { height:170px; background:#000 center/cover no-repeat; border-bottom:2px solid var(--line); image-rendering:auto; }
   .shot.pixel { image-rendering:pixelated; }
   .body { padding:14px 16px 16px; display:flex; flex-direction:column; gap:6px; flex:1; }
@@ -25,6 +25,11 @@
   .meta { margin-top:auto; display:flex; justify-content:space-between; align-items:center; gap:8px; }
   .stages { color:var(--dim); font-size:13px; }
   .go { background:var(--accent); color:#16131d; font-weight:700; padding:7px 14px; border-radius:4px; white-space:nowrap; }
+  .links { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  a.go { text-decoration:none; }
+  a.go:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
+  .go.alt { background:transparent; color:var(--accent); border:1px solid var(--accent); padding:6px 12px; }
+  a.shot { display:block; }
   footer { color:var(--dim); font-size:13px; margin-top:28px; }
 </style>
 </head>
@@ -33,15 +38,21 @@
   <h1>내 게임들</h1>
   <p class="sub">게임을 누르면 만든 단계(버전)마다 그때의 모습을 그대로 해볼 수 있어요.</p>
   <div class="grid">
-    <a class="game" href="star-runner/" style="--accent:#9fb7ff">
-      <div class="shot" style="background-image:url(img/star-runner.jpg); background-position:center 0%"></div>
+    <div class="game" style="--accent:#9fb7ff">
+      <a class="shot" href="star-runner/" aria-label="별빛 러너 플레이 (데스크탑 서버)" style="background-image:url(img/star-runner.jpg); background-position:center 0%"></a>
       <div class="body">
         <h2>별빛 러너</h2>
-        <div class="genre">원터치 러너 · 브라우저</div>
+        <div class="genre">원터치 러너 · 브라우저 · 랭킹</div>
         <p>달이 뜬 밤, 지붕 사이를 탭 한 번으로 뛰어넘으며 별을 모아요. 처음 만든 게임.</p>
-        <div class="meta"><span class="stages">1단계 · 2026-11-30</span><span class="go">플레이 ▶</span></div>
+        <div class="meta">
+          <span class="stages">랭킹은 두 곳이 따로예요</span>
+          <span class="links">
+            <a class="go" href="star-runner/">데스크탑 ▶</a>
+            <a class="go alt" href="https://claude.ai/artifact/Aq2ZDfHs8KxTcK58eM2xni" target="_blank" rel="noopener">claude.ai ↗</a>
+          </span>
+        </div>
       </div>
-    </a>
+    </div>
     <a class="game" href="sling-guard/" style="--accent:#7bc96f">
       <div class="shot pixel" style="background-image:url(img/sling-guard.jpg); background-position:center 40%"></div>
       <div class="body">
