@@ -32,7 +32,7 @@ var _me := false
 var _t := 0.0
 var _npc: NpcSprite
 var _sign: Label
-var _board: Label
+var _board: PanelContainer
 var _dice: Node2D
 
 
@@ -61,12 +61,16 @@ func _ready() -> void:
 	var lines := PackedStringArray()
 	for r in RULES:
 		lines.append("%s %s: %s" % [r[1], r[0], ("잿불 +%d" % r[2]) if r[2] > 0 else "체력 -%d%%" % roundi(r[3] * 100)])
-	_board = UiKit.label("\n".join(lines), 8, UiKit.TEXT)
-	_board.add_theme_constant_override("line_spacing", -2)
-	_board.position = Vector2(14, -70)
-	_board.z_index = 60
+	_board = PanelContainer.new()
+	_board.add_theme_stylebox_override("panel", UiKit.panel_style(BLOOD))
+	var txt := UiKit.label("피의 도박 — 주사위 둘\n" + "\n".join(lines), 8, UiKit.TEXT)
+	_board.add_child(txt)
+	_board.position = Vector2(6, 64)  # 화면 왼쪽 고정 (도박사 옆에 두면 안내 글자·벽에 가렸다)
 	_board.visible = false
-	add_child(_board)
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	layer.add_child(_board)
+	add_child(layer)
 	_dice = Node2D.new()
 	_dice.position = Vector2(0, -52)
 	_dice.z_index = 60
@@ -99,6 +103,7 @@ func _process(delta: float) -> void:
 	_sign.position.y = -44 + sin(_t * 3.0) * 1.5
 	if not _used:
 		_board.visible = main != null and main.interactions != null and main.interactions.nearest == self
+		_sign.visible = not _board.visible  # 안내 글자("F 피의 도박")와 겹치지 않게
 		return
 	if _roll_t < 0.0:
 		return

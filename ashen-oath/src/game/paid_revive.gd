@@ -6,6 +6,8 @@ class_name PaidRevive
 ## 기록: 판 결과는 쓰러질 때 이미 남았으므로 부활 뒤 다시 끝나면 판 수를 또 세지 않는다 (Main.revived_paid)
 
 const COST := 100
+## 혼자 쓰러질 때 적 생성이 켜져 있었나 (부활하면 그대로 되돌림 — 보스전 중 생성 등)
+static var spawn_was := true
 
 
 ## 결과 화면 버튼 글자와 누를 수 있는지
@@ -35,7 +37,7 @@ static func _solo(m: Main) -> void:
 	m.game_over.close()
 	m.get_tree().paused = false
 	m.player.revive(1.0)
-	m.spawner.enabled = m.phase == Main.Phase.WAVES
+	m.spawner.enabled = spawn_was
 	for e in m.enemies.in_radius(m.player.body_center(), 120.0):
 		if e is Boss:
 			continue
@@ -54,6 +56,8 @@ static func _solo(m: Main) -> void:
 static func restart_floor(m: Main, n: int) -> void:
 	m.revived_paid = true
 	m.game_over.close()
+	if m.stage_stats.visible:
+		m.stage_stats.close()  # 통계를 보던 손님 화면이 "고르는 중"으로 남아 모두 멈추지 않게
 	m.get_tree().paused = false
 	m.downed = false
 	for id in m.remotes:

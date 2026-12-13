@@ -51,7 +51,8 @@ static func record(id: String) -> Dictionary:
 ## 판 결과(Main._result)를 기록한다. 최고 기록을 넘었으면 true
 ## 순서: 깊이 간 층 > 정복 여부 > (정복이면 짧은 시간, 아니면 오래 버틴 시간)
 ## count_run = false면 판 수·정복 수는 세지 않는다 (무한 모드에서 쓰러진 것 = 이미 센 판)
-static func submit(id: String, r: Dictionary, count_run: bool = true) -> bool:
+## count_win: 이긴 판 수를 셀지 (0.20.8: 잿불 부활 뒤 이기면 판 수는 안 세고 이긴 수만). -1 = count_run과 같게
+static func submit(id: String, r: Dictionary, count_run: bool = true, count_win: int = -1) -> bool:
 	var cfg := ConfigFile.new()
 	cfg.load(records_path)
 	var old := record(id)
@@ -68,7 +69,8 @@ static func submit(id: String, r: Dictionary, count_run: bool = true) -> bool:
 			better = t < old["best_time"] if won else t > old["best_time"]
 	if count_run:
 		cfg.set_value(id, "runs", old["runs"] + 1)
-		cfg.set_value(id, "wins", old["wins"] + (1 if won else 0))
+	if (count_run if count_win < 0 else count_win == 1) and won:
+		cfg.set_value(id, "wins", old["wins"] + 1)
 	if better:
 		cfg.set_value(id, "best_floor", fl)
 		cfg.set_value(id, "cleared", won)

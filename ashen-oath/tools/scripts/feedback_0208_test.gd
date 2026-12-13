@@ -92,6 +92,15 @@ func _run() -> void:
 	main.game_over.close()
 	paused = false
 	p.revive(1.0)
+	# 부활 뒤 이기면: 판 수는 그대로, 이긴 수는 +1
+	var rec0 := GameState.record(p.hero.id)
+	main._win()
+	await _frames(2)
+	var rec1 := GameState.record(p.hero.id)
+	_check(rec1["wins"] == rec0["wins"] + 1 and rec1["runs"] == rec0["runs"], "부활 뒤 정복: 이긴 수 +1, 판 수 그대로 (%s → %s)" % [rec0, rec1])
+	main.game_over.close()
+	main.won = false
+	paused = false
 
 	# ─ 3) 피의 도박 ─
 	_check(Gambler.judge(6, 6)[2] == 1000 and Gambler.judge(1, 1)[3] == 0.5, "최고 1000, 최악 지금 체력 50%")

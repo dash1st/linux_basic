@@ -728,7 +728,7 @@ func _finish(victory: bool) -> Dictionary:
 	Codex.flush(codex_pending)
 	var r := _result(victory or endless)
 	r["endless"] = endless
-	r["new_record"] = GameState.submit(player.hero.id, r, not endless and not revived_paid)
+	r["new_record"] = GameState.submit(player.hero.id, r, not endless and not revived_paid, 0 if endless else 1)
 	r["diff_opened"] = Difficulty.record(player.hero.id, r) and not endless
 	# 잿불: 이 판 전체 보상에서 이미 받은 만큼 뺀다 (정복 때 한 번 받음)
 	var total := int(Meta.reward(r) * rings.ember_mult() * Difficulty.info()["ember"]) + combo_embers + oath.embers
@@ -962,6 +962,7 @@ func _on_player_died() -> void:
 		party.start_spectate()
 		party.check_all_down()
 		return
+	PaidRevive.spawn_was = spawner.enabled
 	spawner.enabled = false
 	await get_tree().create_timer(0.8).timeout
 	get_tree().paused = true
