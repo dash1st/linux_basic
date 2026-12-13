@@ -144,6 +144,8 @@ func rescale() -> void:
 		sp.rate_mult *= pm / sp.party_mult
 	sp.party_hp = hp
 	sp.party_mult = pm
+	if main.perf != null:
+		main.perf.refresh_cap()
 
 
 ## 0.20.5: 판 도중 중계 서버와 연결이 끊김 (피드백 "다들 나가고 혼자 하다 보니 갑자기 보석·자석이 나왔다" —

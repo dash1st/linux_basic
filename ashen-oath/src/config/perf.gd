@@ -9,8 +9,9 @@ extends Node
 const LOW_CAP := 100
 ## 협동 적 상한 (손님 휴대폰은 방장이 보낸 적을 모두 그린다 — PC 방장 상한 220을 그대로 쓰면 휴대폰이 못 버팀)
 const COOP_CAP := 150
-## 5~6명 협동 적 상한 (사람이 많으면 손님도 많고 주고받는 양도 많다)
-const COOP_CAP_BIG := 130
+## 4~6명 협동 적 상한 (사람이 많으면 손님도 많고 주고받는 양도 많다). 0.20.6: 5~6명 130 → 4명부터 120
+## (사람 수 체력 배율이 커서 한 마리가 단단하므로 수를 줄여도 할 일은 비슷하다)
+const COOP_CAP_BIG := 120
 ## 자동 켜기 기준 (초당 그림 수)
 const AUTO_FPS := 40.0
 ## 판 시작 후 이만큼 지나서부터 SAMPLE_LEN초 동안 잰다 (불러오기 직후 느린 것은 빼고)
@@ -56,7 +57,7 @@ func _exit_tree() -> void:
 func cap() -> int:
 	var c := base_cap
 	if main.coop != null and Net.inst != null and Net.inst.active:
-		c = mini(c, COOP_CAP if Net.inst.players.size() <= 4 else COOP_CAP_BIG)
+		c = mini(c, COOP_CAP if Net.inst.players.size() <= 3 else COOP_CAP_BIG)
 	if Settings.low or not party_low.is_empty():
 		c = mini(c, LOW_CAP)
 	return c

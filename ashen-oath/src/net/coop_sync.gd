@@ -23,8 +23,14 @@ const DEF_IDS := ["goblin", "skeleton", "orc_warrior", "orc_shaman", "imp", "big
 	"shroom_small", "shroom_normal", "shroom_large", "tiny_slug", "gnoll_brute", "gnoll_scout", "gnoll_shaman", "gnoll_overseer", "forest_ent", "forest_centaur", "dark_cleric", "pumpkin_dude"]  # 새 적은 꼭 여기에 (없으면 손님 화면에 안 보임)
 const KINDS := ["", "web", "rock", "fire", "slash", "arrow", "bomb", "hex", "homing"]
 const SNAP_HZ := 15.0
-## 5~6명: 손님이 많으면 중계 서버로 나가는 양이 사람 수만큼 늘어 조금 줄인다
-const SNAP_HZ_BIG := 12.0
+## 4명 12번, 5~6명 10번: 손님이 많으면 중계 서버로 나가는 양이 사람 수만큼 늘어 줄인다 (사이는 손님 화면이 예측)
+const SNAP_HZ_4 := 12.0
+const SNAP_HZ_BIG := 10.0
+## 0.20.6: 적 하나 14바이트 (예전 실수 8개 = 32바이트), 투사체 하나 14바이트 (예전 28)
+const E_BYTES := 14
+const P_BYTES := 14
+## 누구의 화면에도 안 보일 먼 적은 보내지 않는다 (화면 반 대각선 약 275 + 원거리 무기 여유). 보스는 늘
+const CULL := 420.0
 ## 동료가 넣은 피해 숫자 색 (내 숫자는 노란색)
 const PARTNER_NUM := Color("a8e6ff")
 const PARTNER_CRIT := Color("6fd0ff")
@@ -39,6 +45,8 @@ var _t := 0.0
 var _defs := {}
 var _projs := {}
 var _hold: Label
+## 방장: 지난 snap 뒤에 죽은 적 번호 (손님 화면은 이 번호만 죽는 연기, 나머지 사라진 것은 멀어져 빠진 것)
+var _dead := PackedInt32Array()
 
 
 ## 투사체 번호 (처음 물을 때 붙인다)
@@ -56,6 +64,7 @@ func setup(m: Main) -> void:
 		# 바닥 예고·장판이 생기면 손님 화면에도 만들게 알린다
 		main.floor_layer.child_entered_tree.connect(func(n): _send_fx.call_deferred(n))
 		Telegraph.on_lock = func(id, pos, secs): Net.inst.send(0, "fx_lock", [id, pos, secs])
+		main.enemies.enemy_killed.connect(func(e: Enemy): _dead.append(e.net_id))
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Net.inst.event.connect(_on_event)
 	if not host:
@@ -118,20 +127,38 @@ func _physics_process(delta: float) -> void:
 		return
 	_t -= delta
 	if _t <= 0.0:
-		_t = 1.0 / (SNAP_HZ if Net.inst.players.size() <= 4 else SNAP_HZ_BIG)
+		var n := Net.inst.players.size()
+		_t = 1.0 / (SNAP_HZ if n <= 3 else (SNAP_HZ_4 if n == 4 else SNAP_HZ_BIG))
 		_send_snap()
 
 
 # ─── 방장: 상태 보내기 ───
 
 func _send_snap() -> void:
-	var e := PackedFloat32Array()
+	# 누군가의 화면 가까이 있는 적만 (멀리 있는 적까지 모두 보내면 6명·적 150마리에 한 번 5KB)
+	var eyes: Array[Vector2] = [main.player.global_position]
+	for rp in main.remotes.values():
+		if is_instance_valid(rp):
+			eyes.append(rp.global_position)
+	var cull2 := CULL * CULL
+	var e := PackedByteArray()
+	e.resize(main.enemies.enemies.size() * E_BYTES)
+	var o := 0
 	for en in main.enemies.enemies:
 		if not is_instance_valid(en) or en.dead:
 			continue
 		var idx := DEF_IDS.find(en.def.id)
 		if idx < 0:
 			continue
+		var gp := en.global_position
+		if not en.is_boss_unit():
+			var near := false
+			for p in eyes:
+				if p.distance_squared_to(gp) < cull2:
+					near = true
+					break
+			if not near:
+				continue
 		var flags := 0
 		if en.windup_t > 0.0: flags |= 1
 		if en.stun_t > 0.0: flags |= 2
@@ -142,22 +169,40 @@ func _send_snap() -> void:
 		if en.buff_t > 0.0: flags |= 64
 		var maxhp := (en as Boss).max_hp_value if en is Boss else en.spawn_hp
 		if en.net_dealt_crit: flags |= 128
-		e.append_array([en.net_id, idx, en.global_position.x, en.global_position.y, flags, en.hp / maxf(maxhp, 1.0), en._base_scale, en.net_dealt])
+		e.encode_u32(o, en.net_id)
+		e.encode_u8(o + 4, idx)
+		e.encode_s16(o + 5, clampi(roundi(gp.x), -32768, 32767))
+		e.encode_s16(o + 7, clampi(roundi(gp.y), -32768, 32767))
+		e.encode_u8(o + 9, flags)
+		e.encode_u8(o + 10, clampi(roundi(en.hp / maxf(maxhp, 1.0) * 255.0), 0, 255))
+		e.encode_u8(o + 11, clampi(roundi(en._base_scale * 50.0), 1, 255))
+		e.encode_u16(o + 12, clampi(roundi(en.net_dealt), 0, 65535))
+		o += E_BYTES
 		en.net_dealt = 0.0
 		en.net_dealt_crit = false
-	var pr := PackedFloat32Array()
+	e.resize(o)
+	var pr := PackedByteArray()
 	for c in main.fx_layer.get_children():
 		if c is EnemyProjectile and not c.is_queued_for_deletion():
 			var b := c as EnemyProjectile
-			pr.append_array([proj_net_id(b), b.global_position.x, b.global_position.y, b.velocity.x, b.velocity.y,
-				maxi(0, KINDS.find(b.kind)), 1.0 if b.friendly else 0.0])
+			var q := pr.size()
+			pr.resize(q + P_BYTES)
+			pr.encode_u32(q, proj_net_id(b))
+			pr.encode_s16(q + 4, clampi(roundi(b.global_position.x), -32768, 32767))
+			pr.encode_s16(q + 6, clampi(roundi(b.global_position.y), -32768, 32767))
+			pr.encode_s16(q + 8, clampi(roundi(b.velocity.x), -32768, 32767))
+			pr.encode_s16(q + 10, clampi(roundi(b.velocity.y), -32768, 32767))
+			pr.encode_u8(q + 12, maxi(0, KINDS.find(b.kind)))
+			pr.encode_u8(q + 13, 1 if b.friendly else 0)
 	var boss := []
 	var bb: Boss = main.boss if is_instance_valid(main.boss) and not main.boss.dead else (main.miniboss if is_instance_valid(main.miniboss) and not main.miniboss.dead else null)
 	if bb != null:
 		boss = [bb.net_id, bb.boss_name, bb.hp_ratio(), bb.phase]
 		if bb is Arbiter:
 			boss.append_array((bb as Arbiter).info())
-	Net.inst.send(0, "snap", [e, pr, boss, main.floor_t, main.floor_num, int(main.phase)], false)
+	Net.inst.send(0, "snap", [e, pr, boss, main.floor_t, main.floor_num, int(main.phase), _dead], false)
+	Net.inst.snap_bytes += e.size() + pr.size() + _dead.size() * 4
+	_dead = PackedInt32Array()
 
 
 var _fx_next := 1
@@ -267,18 +312,20 @@ func _def(idx: int) -> EnemyDef:
 
 
 func _apply_snap(args: Array) -> void:
-	var e: PackedFloat32Array = args[0]
+	var e: PackedByteArray = args[0]
+	var dead: PackedInt32Array = args[6] if args.size() > 6 else PackedInt32Array()
+	var now := Time.get_ticks_msec()
 	var seen := {}
 	var i := 0
-	while i + 7 < e.size():
-		var id := int(e[i])
-		var idx := int(e[i + 1])
-		var pos := Vector2(e[i + 2], e[i + 3])
-		var flags := int(e[i + 4])
-		var hpr: float = e[i + 5]
-		var sc: float = e[i + 6]
-		var dealt: float = e[i + 7]
-		i += 8
+	while i + E_BYTES <= e.size():
+		var id := e.decode_u32(i)
+		var idx := e.decode_u8(i + 4)
+		var pos := Vector2(e.decode_s16(i + 5), e.decode_s16(i + 7))
+		var flags := e.decode_u8(i + 9)
+		var hpr := e.decode_u8(i + 10) / 255.0
+		var sc := e.decode_u8(i + 11) / 50.0
+		var dealt := float(e.decode_u16(i + 12))
+		i += E_BYTES
 		seen[id] = true
 		var en: Enemy = main.enemies.by_id.get(id)
 		if en == null or not is_instance_valid(en):
@@ -287,12 +334,25 @@ func _apply_snap(args: Array) -> void:
 			en.puppet = true
 			main.enemies.spawn(_def(idx), pos, en)
 			en.net_target = pos
-			if not is_equal_approx(sc, 1.0):
+			en.net_vel = Vector2.ZERO
+			en.net_at = now
+			if absf(sc - 1.0) > 0.03:
 				en.resize(sc)
+		else:
+			# 0.20.6: 두 번 받은 자리로 빠르기를 어림해, 다음 것이 올 때까지 앞으로 밀어 그린다 (멈췄다 순간이동 대신)
+			var dt := (now - en.net_at) / 1000.0
+			if dt > 0.02 and dt < 0.5:
+				en.net_vel = ((pos - en.net_target) / dt).limit_length(260.0)
+			else:
+				en.net_vel = Vector2.ZERO
+			en.net_at = now
 		en.net_target = pos
+		en.net_age = 0.0
 		en.elite = flags & 4 != 0
 		en.windup_t = en.def.windup * 0.5 if flags & 1 else 0.0
 		en.stun_t = 0.5 if flags & 2 else 0.0
+		if flags & 2:
+			en.net_vel = Vector2.ZERO
 		en.burn_t = 0.3 if flags & 8 else 0.0
 		en.slow_t = 0.3 if flags & 16 else 0.0
 		en.buff_t = 0.3 if flags & 64 else 0.0
@@ -305,18 +365,22 @@ func _apply_snap(args: Array) -> void:
 			# 동료(방장)가 때린 피해: 깜빡임 + 동료 색 숫자
 			en._flash = 0.08
 			Fx.damage_number(main.actors, en.body_center(), dealt, PARTNER_CRIT if flags & 128 else PARTNER_NUM, flags & 128 != 0)
+	var dead_set := {}
+	for d in dead:
+		dead_set[d] = true
 	for id in main.enemies.by_id.keys():
 		if not seen.has(id):
 			var gone: Enemy = main.enemies.by_id[id]
-			if is_instance_valid(gone):
+			# 죽은 것만 연기 (멀어져 빠진 것은 조용히)
+			if is_instance_valid(gone) and dead_set.has(id):
 				Fx.death_puff(main.actors, gone.body_center())
 			main.enemies.remove(gone)
 	# 투사체
-	var pr: PackedFloat32Array = args[1]
+	var pr: PackedByteArray = args[1]
 	var pseen := {}
 	i = 0
-	while i + 6 < pr.size():
-		var pid := int(pr[i])
+	while i + P_BYTES <= pr.size():
+		var pid := pr.decode_u32(i)
 		pseen[pid] = true
 		var got: Variant = _projs.get(pid)  # 층 이동 등으로 이미 지워졌을 수 있다 (타입 변수에 넣으면 오류)
 		var b: EnemyProjectile = got if got != null and is_instance_valid(got) else null
@@ -324,13 +388,13 @@ func _apply_snap(args: Array) -> void:
 			b = EnemyProjectile.new()
 			b.puppet = true
 			b.net_id = pid
-			b.kind = KINDS[int(pr[i + 5])]
+			b.kind = KINDS[pr.decode_u8(i + 12)]
 			main.fx_layer.add_child(b)
 			_projs[pid] = b
-		b.global_position = Vector2(pr[i + 1], pr[i + 2])
-		b.velocity = Vector2(pr[i + 3], pr[i + 4])
-		b.friendly = pr[i + 6] > 0.5
-		i += 7
+		b.global_position = Vector2(pr.decode_s16(i + 4), pr.decode_s16(i + 6))
+		b.velocity = Vector2(pr.decode_s16(i + 8), pr.decode_s16(i + 10))
+		b.friendly = pr.decode_u8(i + 13) == 1
+		i += P_BYTES
 	for pid in _projs.keys():
 		if not pseen.has(pid):
 			if is_instance_valid(_projs[pid]):

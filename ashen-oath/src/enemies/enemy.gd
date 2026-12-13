@@ -56,6 +56,10 @@ var untargetable := false
 var net_id := 0
 var puppet := false
 var net_target := Vector2.ZERO
+## 0.20.6 손님 화면 예측: 어림한 빠르기, 마지막으로 받은 시각(ms), 받은 뒤 지난 초
+var net_vel := Vector2.ZERO
+var net_at := 0
+var net_age := 0.0
 ## 협동(방장): 지난 상태 전송 뒤 방장 쪽 공격으로 받은 피해 (손님 화면에 숫자로 보여 준다), 치명타 있었나
 var net_dealt := 0.0
 ## 약점 노출(망치 파쇄·표창 표식 등): 남은 시간 동안 받는 피해 x1.25

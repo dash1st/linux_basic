@@ -92,6 +92,17 @@ $pairs += ,@("lan_test (a)", "$outA")
 $pairs += ,@("lan_test (b)", $outB)
 "$outA" | Set-Content "build/test-logs/lan_test-a.log" -Encoding utf8
 $outB | Set-Content "build/test-logs/lan_test-b.log" -Encoding utf8
+# 0.20.6 협동 전송 최적화 (적 상태 압축·먼 적 빼기·죽은 적만 연기·손님 화면 예측)
+$a = Start-Job -ScriptBlock { param($g, $d, $p) Set-Location $d; & $g --headless --path . -s "res://tools/scripts/netperf_test.gd" -- a $p 2>&1 | Out-String } -ArgumentList $godot, (Get-Location).Path, 8097
+Start-Sleep -Seconds 4
+$outB = & $godot --headless --path . -s "res://tools/scripts/netperf_test.gd" -- b 8097 2>&1 | Out-String
+$null = Wait-Job -Job $a -Timeout 120
+$outA = Receive-Job -Job $a
+Remove-Job -Job $a -Force
+$pairs += ,@("netperf_test (a)", "$outA")
+$pairs += ,@("netperf_test (b)", $outB)
+"$outA" | Set-Content "build/test-logs/netperf_test-a.log" -Encoding utf8
+$outB | Set-Content "build/test-logs/netperf_test-b.log" -Encoding utf8
 foreach ($pair in $pairs) {
     $line = ($pair[1] -split "`n" | Where-Object { $_ -match "RESULT" } | Select-Object -Last 1)
     if (-not $line) { $line = "RESULT: 실행 실패" }

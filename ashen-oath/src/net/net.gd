@@ -360,6 +360,29 @@ func _full() -> void:
 	_set_status("full")
 
 
+# ─── 0.20.6 밀림 막기 ───
+# 웹소켓(TCP)은 "빠져도 되는" 것도 버리지 않고 줄을 세운다. 4~5명이면 느린 휴대폰 쪽 줄에 옛 적 위치가 쌓여
+# 몇 초 늦게 한꺼번에 도착 → 적이 멈췄다가 순간이동, 움직이던 적이 갑자기 죽음. 그래서 자주 보내는 것
+# (적 상태 snap · 캐릭터 상태 · 무기 act)은 받을 사람 쪽 보낼 줄이 BACKLOG 바이트를 넘으면 이번 것은 건너뛴다
+# (다음 것이 더 새것). 모두에게 보내는 것은 중계 서버(또는 같은 와이파이 방장)가 한 사람씩 줄을 보고 나눠 준다.
+const BACKLOG := 12000
+## 건너뛴 수 (통계·테스트)
+var skipped := 0
+## 보낸 바이트 어림 (snap만, 통계)
+var snap_bytes := 0
+
+
+## 이 사람에게 아직 못 보내고 쌓인 바이트 (모르면 0)
+func backlog(pid: int) -> int:
+	var mp := multiplayer.multiplayer_peer as WebSocketMultiplayerPeer
+	if mp == null or pid == my_id():
+		return 0
+	if is_relay and not players.has(pid):
+		return 0
+	var wp := mp.get_peer(pid)
+	return wp.get_current_outbound_buffered_amount() if wp != null else 0
+
+
 ## 판 중 사건 보내기. to = 0이면 모두에게 (중계 서버가 넘겨줌)
 func send(to: int, kind: String, args: Array = [], reliable: bool = true) -> void:
 	if not (active and connected()) or (is_relay and not lan_host) or to == my_id():
@@ -369,11 +392,61 @@ func send(to: int, kind: String, args: Array = [], reliable: bool = true) -> voi
 			_ev.rpc(kind, args)
 		else:
 			_ev.rpc_id(to, kind, args)
-	else:
+		return
+	_send_fast(to, kind, args)
+
+
+## 빠져도 되는 것: 줄이 밀려 있으면 건너뜀
+func _send_fast(to: int, kind: String, args: Array) -> void:
+	if lan_host:
 		if to == 0:
-			_evu.rpc(kind, args)
+			_fan_out(my_id(), kind, args)
+		elif backlog(to) <= BACKLOG:
+			_evf.rpc_id(to, my_id(), kind, args)
 		else:
-			_evu.rpc_id(to, kind, args)
+			skipped += 1
+		return
+	if backlog(1) > BACKLOG:
+		skipped += 1  # 내 쪽 줄부터 밀림 (내 인터넷이 느림)
+		return
+	if to == 0:
+		_fan.rpc_id(1, kind, args)
+	else:
+		_evu.rpc_id(to, kind, args)
+
+
+## 중계 서버(또는 같은 와이파이 방장): 보낸 사람 빼고 한 사람씩, 줄이 밀린 사람은 건너뜀
+func _fan_out(from: int, kind: String, args: Array) -> void:
+	for pid in players:
+		if pid == from or pid == my_id():
+			continue
+		if backlog(pid) > BACKLOG:
+			skipped += 1
+			continue
+		_evf.rpc_id(pid, from, kind, args)
+
+
+@rpc("any_peer", "unreliable_ordered")
+func _fan(kind: String, args: Array) -> void:
+	_touch()
+	if not is_relay:
+		return
+	var from := multiplayer.get_remote_sender_id()
+	_fan_out(from, kind, args)
+	if lan_host:
+		_deliver(from, kind, args)
+
+
+@rpc("authority", "unreliable_ordered")
+func _evf(from: int, kind: String, args: Array) -> void:
+	_deliver(from, kind, args)
+
+
+func _deliver(from: int, kind: String, args: Array) -> void:
+	if kind == "__state":
+		state_received.emit(from, args[0])
+	else:
+		event.emit(from, kind, args)
 
 
 ## 손님 → 방장: 내 공격이 이 적을 맞혔다
@@ -403,7 +476,7 @@ func _evu(kind: String, args: Array) -> void:
 ## 내 캐릭터 상태를 모두에게 (중계 서버가 다른 손님에게 넘겨준다)
 func send_state(data: Dictionary) -> void:
 	if active and connected():
-		_state.rpc(data)
+		_send_fast(0, "__state", [data])
 
 
 @rpc("any_peer", "unreliable_ordered")

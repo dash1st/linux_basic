@@ -148,10 +148,13 @@ func _physics_process(delta: float) -> void:
 		for e in enemies:
 			if not is_instance_valid(e):
 				continue
-			if e.global_position.distance_to(e.net_target) > 60.0:
-				e.global_position = e.net_target
+			# 0.20.6: 받은 자리 + 빠르기 × 지난 시간(0.2초까지)으로 앞질러 따라간다 — 다음 것이 늦어도 멈추지 않게
+			e.net_age += delta
+			var goal := e.net_target + e.net_vel * minf(e.net_age, 0.2)
+			if e.global_position.distance_to(goal) > 110.0:
+				e.global_position = goal
 			else:
-				e.global_position = e.global_position.lerp(e.net_target, clampf(delta * 14.0, 0.0, 1.0))
+				e.global_position = e.global_position.lerp(goal, clampf(delta * 12.0, 0.0, 1.0))
 			if e.burn_t > 0.0:
 				e.burn_t -= delta
 			e._update_visual(delta)
