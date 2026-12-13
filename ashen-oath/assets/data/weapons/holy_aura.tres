@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "holy_aura"
+display_name = "성스러운 오라"
+description = "주위의 적에게 계속 성스러운 피해를 준다."
+icon = "weapon_lavish_sword"
+max_level = 5
+damage = 4.0
+cooldown = 0.6
+area = 30.0
+knockback = 20.0
+level_stats = [{"area": 6.0}, {"damage": 2.0}, {"cooldown": -0.1, "area": 4.0}, {"damage": 3.0, "area": 6.0}]
+level_text = PackedStringArray("범위 +6", "피해 +2", "간격 -0.1초, 범위 +4", "최대: 피해 +3, 범위 +6")

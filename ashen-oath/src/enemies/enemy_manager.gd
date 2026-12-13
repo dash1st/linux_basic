@@ -1,0 +1,301 @@
+class_name EnemyManager
+extends Node
+## 살아 있는 적 전체를 관리: 이동(추적 + 서로 밀어내기), 공격(예고 → 타격), 범위 검색.
+## 적 노드는 y 정렬을 위해 actors 아래에 붙는다.
+
+signal enemy_killed(enemy: Enemy)
+
+## 밀어내기용 격자 칸 크기 (밀어내기 거리와 비슷하게 — 크면 떼가 몰릴 때 비교가 n²로 늘어난다)
+const CELL := 12.0
+## 한 적이 밀어내기를 계산할 이웃 수 상한 (빽빽할 때 비용 상한)
+const MAX_NEIGHBORS := 10
+## 가장 큰 몸 반경 여유 (보스 반경 ~20, 몸통 가운데 = 발 - 반경)
+const MAX_BODY := 24.0
+
+var config: GameConfig
+var player: Player
+var actors: Node2D
+var enemies: Array[Enemy] = []
+## 투사체를 붙일 곳·벽 판정 (Main이 넣어줌, 없으면 원거리 공격 안 함)
+var world: Node2D
+var dungeon: DungeonFloor
+
+## 층 배율 (Main이 층마다 바꾼다): 새로 생기는 적의 체력·피해
+var hp_mult := 1.0
+var dmg_mult := 1.0
+
+var _grid := {}
+## 성능 측정 (마이크로초, 마지막 프레임): [격자, 밀어내기, 이동(step), 공격]
+var prof := [0, 0, 0, 0]
+## 성능 측정 켜기 (perf_test만)
+var profiling := false
+var _frame := 0
+
+
+func setup(cfg: GameConfig, p: Player, parent: Node2D) -> void:
+	config = cfg
+	player = p
+	actors = parent
+	Enemy.manager = self
+	Enemy.element = ""
+	Enemy.crit_chance = 0.0
+
+
+func spawn(def: EnemyDef, pos: Vector2, e: Enemy = null) -> Enemy:
+	if e == null:
+		e = Enemy.new()
+	e.setup(def)
+	e.hp *= hp_mult
+	e.spawn_hp = e.hp
+	e.damage_mult = dmg_mult
+	e.position = pos
+	e.died.connect(_on_died)
+	actors.add_child(e)
+	enemies.append(e)
+	return e
+
+
+func count() -> int:
+	return enemies.size()
+
+
+## 경험치·처치 없이 없앤다 (부화한 알, 층 이동)
+func remove(e: Enemy) -> void:
+	enemies.erase(e)
+	if is_instance_valid(e):
+		e.queue_free()
+
+
+func clear() -> void:
+	for e in enemies:
+		if is_instance_valid(e):
+			e.queue_free()
+	enemies.clear()
+
+
+func _on_died(e: Enemy) -> void:
+	enemies.erase(e)
+	Fx.death_puff(actors, e.body_center())
+	Sfx.play("enemy_die")
+	enemy_killed.emit(e)
+	e.queue_free()
+
+
+func _physics_process(delta: float) -> void:
+	if player == null:
+		return
+	var t0 := Time.get_ticks_usec() if profiling else 0
+	_rebuild_grid()
+	if profiling:
+		prof = [Time.get_ticks_usec() - t0, 0, 0, 0]
+	var ppos := player.global_position
+	var sep_r := config.enemy_separation
+	_frame += 1
+	var idx := 0
+	for e: Enemy in enemies.duplicate():  # 벽꿍 피해로 도중에 죽을 수 있어 복사본으로
+		if e.dead or not is_instance_valid(e):
+			continue
+		e.life_t += delta
+		if e is Boss:
+			(e as Boss).think(delta)
+			continue
+		if e.def.stationary or e.def.hatch_time > 0.0:
+			e.step(delta, Vector2.ZERO)
+			if e.def.hatch_time > 0.0 and e.life_t >= e.def.hatch_time and not e.dead:
+				_hatch(e)
+			continue
+		var to_player := ppos - e.global_position
+		var dist := to_player.length()
+		var desired := Vector2.ZERO
+		if e.stun_t <= 0.0 and e.windup_t <= 0.0:
+			if e.def.ranged:
+				# 원거리: 일정 거리를 유지 (너무 가까우면 물러남)
+				if dist > e.def.keep_distance + 12.0:
+					desired = to_player.normalized() * e.def.speed * e.speed_mult()
+				elif dist < e.def.keep_distance - 12.0:
+					desired = -to_player.normalized() * e.def.speed * 0.7
+			else:
+				# 공격 거리까지만 다가간다 (플레이어 몸을 뚫고 지나가지 않게)
+				var stop := e.radius + config.player_radius
+				if dist > stop:
+					desired = to_player.normalized() * minf(e.def.speed * e.speed_mult(), (dist - stop) * 10.0)
+		# 주변 적과 겹치면 밀어낸다 (떼가 한 점에 뭉치지 않게)
+		var ts := Time.get_ticks_usec() if profiling else 0
+		idx += 1
+		# 밀어내기는 적마다 두 프레임에 한 번 (번갈아) 계산하고 사이 프레임엔 지난 값을 쓴다
+		if (idx + _frame) % 2 == 0:
+			e.sep_push = _separation(e, sep_r)
+		desired += e.sep_push * config.enemy_separation_force
+		if not profiling:
+			e.step(delta, desired)
+			if not e.dead:
+				_attack(e, dist, delta)
+			continue
+		var tm := Time.get_ticks_usec()
+		prof[1] += tm - ts
+		e.step(delta, desired)
+		var ta := Time.get_ticks_usec()
+		prof[2] += ta - tm
+		if not e.dead:
+			_attack(e, dist, delta)
+		prof[3] += Time.get_ticks_usec() - ta
+
+
+func _separation(e: Enemy, sep_r: float) -> Vector2:
+		var push := Vector2.ZERO
+		var epos := e.global_position
+		var k := _key(epos)
+		var seen := 0
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				var cell: Array = _grid.get(k + Vector2i(dx, dy), [])
+				for other in cell:
+					if not is_instance_valid(other):
+						continue
+					if other == e:
+						continue
+					var d: Vector2 = epos - other.global_position
+					var dl2 := d.length_squared()
+					if dl2 < sep_r * sep_r and dl2 > 0.0001:
+						var dl := sqrt(dl2)
+						push += d / dl * (sep_r - dl) / sep_r
+						seen += 1
+						if seen >= MAX_NEIGHBORS:
+							break
+				if seen >= MAX_NEIGHBORS:
+					break
+			if seen >= MAX_NEIGHBORS:
+				break
+		return push
+
+
+## 붙으면 예고(windup) → 그때도 닿을 거리면 공격
+func _attack(e: Enemy, dist: float, delta: float) -> void:
+	if e.stun_t > 0.0:
+		return
+	var reach := e.radius + config.player_radius + 3.0
+	if e.def.ranged:
+		reach = e.def.attack_range if world != null else -1.0
+	if e.windup_t > 0.0:
+		e.windup_t -= delta
+		if e.windup_t <= 0.0:
+			e.windup_t = 0.0
+			e.attack_cd = e.def.attack_cooldown
+			if e.def.ranged:
+				if dist <= reach + 40.0:
+					_shoot(e)
+			elif dist <= reach + 6.0:
+				player.hurt(e.def.damage * e.damage_mult * (1.3 if e.buff_t > 0.0 else 1.0), e.global_position, e)
+		return
+	e.attack_cd -= delta
+	if e.attack_cd <= 0.0 and dist <= reach and not player.dead and not player.stealth:
+		e.windup_t = e.def.windup
+
+
+## 알이 깨진다: 새끼를 낳고 사라짐 (경험치 없음)
+func _hatch(egg: Enemy) -> void:
+	var into := egg.def.hatch_into
+	for i in egg.def.hatch_count:
+		if into != null:
+			var a := TAU * i / egg.def.hatch_count + randf() * 0.5
+			var s := spawn(into, egg.global_position + Vector2.from_angle(a) * 6.0)
+			s.knock = Vector2.from_angle(a) * 90.0
+	Fx.ring(actors, egg.body_center(), 12.0, Color(1.4, 1.6, 1.0), 0.25)
+	Sfx.play("enemy_die")
+	remove(egg)
+
+
+func _shoot(e: Enemy) -> void:
+	var b := EnemyProjectile.new()
+	var from := e.body_center()
+	b.position = from
+	b.velocity = (player.body_center() - from).normalized() * e.def.projectile_speed
+	b.damage = e.def.damage * e.damage_mult
+	b.player = player
+	b.enemies = self
+	b.dungeon = dungeon
+	world.add_child(b)
+	Sfx.play("fireball")
+
+
+func _key(p: Vector2) -> Vector2i:
+	return Vector2i(floori(p.x / CELL), floori(p.y / CELL))
+
+
+func _rebuild_grid() -> void:
+	_grid.clear()
+	for e in enemies:
+		var k := _key(e.global_position)
+		if not _grid.has(k):
+			_grid[k] = []
+		_grid[k].append(e)
+
+
+func _neighbors(p: Vector2) -> Array:
+	var out := []
+	var k := _key(p)
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var c := k + Vector2i(dx, dy)
+			if _grid.has(c):
+				out.append_array(_grid[c])
+	return out
+
+
+# --- 무기용 검색 ---
+
+## pos에서 가장 가까운 적 (max_dist 이내), 없으면 null
+func nearest(pos: Vector2, max_dist: float = INF) -> Enemy:
+	var best: Enemy = null
+	var best_d := max_dist * max_dist
+	for e in enemies:
+		if e.untargetable:
+			continue
+		var d := e.body_center().distance_squared_to(pos)
+		if d < best_d:
+			best_d = d
+			best = e
+	return best
+
+
+## 원 안의 적들 (몸통 반경 포함). 반경이 작으면 격자로 근처 칸만 본다
+func in_radius(pos: Vector2, r: float) -> Array[Enemy]:
+	var out: Array[Enemy] = []
+	var reach := r + MAX_BODY
+	if reach > 90.0 or _grid.is_empty():
+		for e in enemies:
+			if e.untargetable or e.dead:
+				continue
+			var rr := r + e.radius
+			if e.body_center().distance_squared_to(pos) <= rr * rr:
+				out.append(e)
+		return out
+	# 몸통 가운데는 발보다 위(최대 MAX_BODY)라 격자(발 기준)를 그만큼 넓혀 본다
+	var a := _key(pos - Vector2(reach, reach))
+	var b := _key(pos + Vector2(reach, reach + MAX_BODY))
+	for cy in range(a.y, b.y + 1):
+		for cx in range(a.x, b.x + 1):
+			var cell = _grid.get(Vector2i(cx, cy))
+			if cell == null:
+				continue
+			# 격자는 이 프레임 처음에 만든 것이라, 그 사이 죽어 지워진 적이 있을 수 있다 → 먼저 확인하고 꺼낸다
+			for raw in cell:
+				if not is_instance_valid(raw):
+					continue
+				var e: Enemy = raw
+				if e.untargetable or e.dead:
+					continue
+				var rr := r + e.radius
+				if e.body_center().distance_squared_to(pos) <= rr * rr:
+					out.append(e)
+	return out
+
+
+## 부채꼴 안의 적들. dir 방향 기준 좌우 half_angle(라디안)
+func in_arc(pos: Vector2, dir: Vector2, r: float, half_angle: float) -> Array[Enemy]:
+	var out: Array[Enemy] = []
+	for e in in_radius(pos, r):
+		var to := e.body_center() - pos
+		if to.length() < 6.0 or absf(dir.angle_to(to)) <= half_angle:
+			out.append(e)
+	return out

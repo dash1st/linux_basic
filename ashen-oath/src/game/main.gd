@@ -1,0 +1,670 @@
+class_name Main
+extends Node2D
+## 플레이 씬: 조립 + 판 진행(시간·처치·경험치·레벨업·사망) + 층 진행.
+## 층: floor_time 버티면 보스 → 보스 처치 → 계단(F) → 다음 층 (적이 더 세고 웨이브가 앞당겨짐).
+## final_floor 보스를 잡으면 승리.
+
+const CONFIG_PATH := "res://assets/data/game_config.tres"
+## 층별 보스 [데이터, 스크립트] (마지막 층 다음은 처음부터 다시)
+var BOSSES := [
+	[preload("res://assets/data/enemies/spider_queen.tres"), SpiderQueen],
+	[preload("res://assets/data/enemies/stone_golem.tres"), StoneGolem],
+	[preload("res://assets/data/enemies/lich.tres"), Lich],
+]
+
+enum Phase { WAVES, BOSS, CLEARED }
+
+@export var config: GameConfig
+
+var dungeon: DungeonFloor
+## 발 위치 기준으로 앞뒤가 정렬되는 층 (플레이어·적·기둥·상자)
+var actors: Node2D
+## 투사체·연출 층 (actors 위)
+var fx_layer: Node2D
+var gems: GemField
+var player: Player
+var stats: PlayerStats
+var enemies: EnemyManager
+var spawner: WaveSpawner
+var loadout: Loadout
+var camera: FollowCamera
+var hud: Hud
+var level_up: LevelUpScreen
+var game_over: GameOverScreen
+var skills: SkillSet
+var time_fx: TimeFx
+var screen_fx: ScreenFx
+var sfx: Sfx
+var interactions: Interactions
+## 바닥에 깔리는 것 (함정 가시) — actors 아래
+var floor_layer: Node2D
+var pause_menu: PauseMenu
+## 터치 기기에서만 생긴다
+var touch: TouchControls
+
+var elapsed := 0.0
+var kills := 0
+var level := 1
+var xp := 0.0
+var _pending_levels := 0
+var _bonus_cards := 0
+## 구르기로 적을 통과한 횟수 (roll_stack_needed마다 자동 무기 재발동)
+var roll_stack := 0
+var parries := 0
+var elite_kills := 0
+## 층 진행
+var floor_num := 1
+var floor_t := 0.0
+var phase := Phase.WAVES
+var boss: Boss
+var boss_kills := 0
+var won := false
+## 정복 뒤 계속 내려가는 중 (무한 모드)
+var endless := false
+## 메타 강화: 남은 카드 다시 뽑기·부활 횟수, 이번 판에 얻은 잿불
+var rerolls := 0
+var revives := 0
+var embers_gained := 0
+var _bonus_title := "보물 상자!"
+## 반지 (미니보스 → 반지 상자 → 3개 중 하나)
+var rings: Rings
+var miniboss: Boss
+var _mini_spawned := false
+var _ring_pending := 0
+var tutorial: Tutorial
+## 도감에 더할 것 (판 끝·층 이동 때 저장)
+var codex_pending := {}
+var _ambient: CanvasModulate
+
+
+func _ready() -> void:
+	if config == null:
+		config = load(CONFIG_PATH) as GameConfig
+	if UiKit.is_touch() and config.max_enemies > config.max_enemies_touch:
+		config = config.duplicate()  # 휴대폰: 동시 적 수를 줄인다 (원본 데이터는 그대로)
+		config.max_enemies = config.max_enemies_touch
+	RenderingServer.set_default_clear_color(Color("0d0b10"))
+
+	var ambient := CanvasModulate.new()
+	ambient.name = "Ambient"
+	ambient.color = config.ambient_color
+	add_child(ambient)
+	_ambient = ambient
+
+	sfx = Sfx.new()
+	sfx.name = "Sfx"
+	add_child(sfx)
+	time_fx = TimeFx.new()
+	time_fx.name = "TimeFx"
+	add_child(time_fx)
+
+	dungeon = DungeonFloor.new()
+	dungeon.name = "Dungeon"
+	add_child(dungeon)
+
+	floor_layer = Node2D.new()
+	floor_layer.name = "FloorLayer"
+	add_child(floor_layer)
+
+	gems = GemField.new()
+	gems.name = "Gems"
+	add_child(gems)
+
+	actors = Node2D.new()
+	actors.name = "Actors"
+	actors.y_sort_enabled = true
+	add_child(actors)
+
+	fx_layer = Node2D.new()
+	fx_layer.name = "Fx"
+	add_child(fx_layer)
+
+	dungeon.setup(config, actors)
+
+	stats = PlayerStats.new()
+	Meta.apply_to(stats)
+	rerolls = Meta.level("reroll")
+	revives = Meta.level("undying")
+	player = Player.new()
+	player.name = "Player"
+	actors.add_child(player)
+	player.setup(config, stats, GameState.hero())
+	player.global_position = dungeon.center()
+	gems.setup(config, player, stats)
+
+	enemies = EnemyManager.new()
+	enemies.name = "Enemies"
+	add_child(enemies)
+	enemies.setup(config, player, actors)
+	enemies.world = fx_layer
+	enemies.dungeon = dungeon
+
+	spawner = WaveSpawner.new()
+	spawner.name = "Spawner"
+	add_child(spawner)
+	spawner.setup(config, enemies, dungeon, player)
+	spawner.elite_spawned.connect(func(_e): screen_fx.cutin("엘리트 등장", Color("ff7a5a"), 0.6))
+
+	loadout = Loadout.new()
+	loadout.name = "Loadout"
+	add_child(loadout)
+	loadout.setup(config, player, enemies, stats, fx_layer)
+
+	camera = FollowCamera.new()
+	camera.name = "Camera"
+	add_child(camera)
+	camera.setup(config, player, dungeon.floor_rect())
+
+	screen_fx = ScreenFx.new()
+	screen_fx.name = "ScreenFx"
+	add_child(screen_fx)
+
+	skills = SkillSet.new()
+	skills.name = "Skills"
+	add_child(skills)
+	skills.dungeon = dungeon
+	skills.setup(config, player, enemies, stats, fx_layer, camera, time_fx, screen_fx)
+
+	hud = Hud.new()
+	hud.name = "Hud"
+	add_child(hud)
+	hud.setup(player, skills)
+	hud.markers.source = _marker_targets
+
+	level_up = LevelUpScreen.new()
+	level_up.name = "LevelUp"
+	add_child(level_up)
+	interactions = Interactions.new()
+	interactions.name = "Interactions"
+	add_child(interactions)
+	interactions.setup(self)
+
+	rings = Rings.new()
+	rings.name = "Rings"
+	rings.main = self
+	add_child(rings)
+	rings.changed.connect(func(): hud.set_rings(rings))
+
+	pause_menu = PauseMenu.new()
+	pause_menu.name = "PauseMenu"
+	add_child(pause_menu)
+	if UiKit.is_touch():
+		touch = TouchControls.new()
+		touch.name = "TouchControls"
+		add_child(touch)
+		touch.setup(player, skills, interactions)
+		hud.set_touch_mode(true)
+
+	tutorial = Tutorial.new()
+	tutorial.name = "Tutorial"
+	tutorial.main = self
+	add_child(tutorial)
+
+	game_over = GameOverScreen.new()
+	game_over.name = "GameOver"
+	add_child(game_over)
+
+	enemies.enemy_killed.connect(_on_enemy_killed)
+	gems.collected.connect(func(x: float): add_xp(x * stats.xp_mult))
+	player.hurt_taken.connect(_on_player_hurt)
+	skills.used.connect(func(slot: int, sk: Skill): rings.on_skill_used(slot, sk))
+	player.parried.connect(_on_parried)
+	player.dodged.connect(_on_dodged)
+	player.roll_ended.connect(_on_roll_ended)
+	player.died.connect(_on_player_died)
+	loadout.changed.connect(func(): hud.set_loadout(loadout))
+	loadout.evolved.connect(_on_evolved)
+	loadout.weapon_added.connect(func(w: Weapon): _codex("weapon_" + w.def.id))
+	rings.changed.connect(func():
+		for id in rings.owned:
+			if not codex_pending.has("ring_" + id):
+				_codex("ring_" + id))
+	level_up.chosen.connect(_on_choice)
+	level_up.reroll_requested.connect(_on_reroll)
+	game_over.restart_requested.connect(_restart)
+	game_over.continue_requested.connect(continue_endless)
+
+	if player.hero.start_weapon != "":
+		loadout.add_weapon(player.hero.start_weapon)
+	for i in Meta.level("gift"):
+		_bonus_title = "맹세의 선물"
+		grant_bonus_card.call_deferred()
+	hud.set_xp(xp, config.xp_to_next(level), level)
+	hud.set_floor(floor_num)
+	if config.floor_ambient.size() > 0:
+		_ambient.color = config.floor_ambient[0]
+
+
+## 휴대폰에서 앱을 내리거나 창이 포커스를 잃으면 자동 일시정지
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if pause_menu != null and player != null and not player.dead and UiKit.is_touch():
+			pause_menu.open()
+
+
+func _physics_process(delta: float) -> void:
+	if player.dead or won:
+		return
+	elapsed += delta
+	floor_t += delta
+	Enemy.crit_chance = stats.crit_chance
+	spawner.elapsed = floor_t + (floor_num - 1) * config.floor_wave_head_start
+	hud.set_time(elapsed)
+	if phase == Phase.WAVES:
+		hud.set_boss_timer(config.floor_time - floor_t)
+		if not _mini_spawned and floor_t >= config.miniboss_time and floor_t < config.floor_time:
+			spawn_miniboss()
+		if floor_t >= config.floor_time:
+			start_boss()
+	hud.set_enemy_count(enemies.count())
+	# 구르는 동안 몸을 통과한 적 기록
+	if player.is_rolling():
+		for e in enemies.in_radius(player.body_center(), 6.0):
+			player.roll_passed[e.get_instance_id()] = true
+
+
+## 화면 밖 화살표로 가리킬 것: 보스, 리치 성물함, 계단
+func _marker_targets() -> Array:
+	var out := []
+	if is_instance_valid(boss) and not boss.dead and not boss.untargetable:
+		out.append([boss.body_center(), Color("e05aff")])
+		if boss is Lich:
+			for ph in (boss as Lich).alive_phylacteries():
+				out.append([ph.body_center(), Color("b28cff")])
+	for e in enemies.enemies:
+		if e is Boss and (e as Boss).is_mini and not e.dead and not e.untargetable:
+			out.append([e.body_center(), Color("ff9a5a")])
+	if phase == Phase.CLEARED:
+		for it in interactions.items:
+			if is_instance_valid(it) and it is Stairs:  # 지워진 상자에 is를 먼저 쓰면 오류
+				out.append([it.global_position, Color("8fe3ff")])
+	return out
+
+
+## 미니보스: 층 중간에 한 마리. 잡으면 반지 상자
+func spawn_miniboss() -> Boss:
+	_mini_spawned = true
+	var made := MiniBosses.make(floor_num)
+	var mb: Boss = made[1]
+	var pos := spawner.find_spawn_point()
+	if pos == Vector2.INF:
+		pos = dungeon.center()
+	pos = player.global_position + (pos - player.global_position).limit_length(150.0)
+	enemies.spawn(made[0], pos, mb)
+	mb.setup_boss(enemies, player, fx_layer, floor_layer, dungeon)
+	mb.resize(made[2])
+	miniboss = mb
+	if phase == Phase.WAVES:
+		hud.show_boss(mb)
+	screen_fx.cutin(mb.boss_name, Color("ff9a5a"), 0.7)
+	Sfx.play("shout")
+	return mb
+
+
+## 미니보스가 죽은 뒤 (불꽃 정령은 갈라짐) — 남은 미니보스가 없으면 반지 상자
+func _after_mini_death(mb: Boss, pos: Vector2) -> void:
+	if mb is MiniBosses.FlameSpirit:
+		var kids := (mb as MiniBosses.FlameSpirit).split()
+		if not kids.is_empty():
+			if hud._boss == mb or hud._boss == null:
+				hud.show_boss(kids[0])
+			return
+	for e in enemies.enemies:
+		if e is Boss and (e as Boss).is_mini and not e.dead:
+			if hud._boss == null or not is_instance_valid(hud._boss):
+				hud.show_boss(e)
+			return
+	if phase == Phase.WAVES:
+		hud.show_boss(null)
+	var spot := pos if not dungeon.is_blocked(pos, 10.0) else player.global_position
+	interactions.spawn_ring_chest(spot)
+	Fx.text(fx_layer, spot - Vector2(0, 26), "반지 상자!", Color("d9b4ff"))
+
+
+## 반지 고르기 (반지 상자)
+func grant_ring_choice() -> void:
+	if rings.owned.size() >= Rings.MAX:
+		player.heal(30.0)
+		Fx.text(fx_layer, player.body_center() - Vector2(0, 22), "반지가 가득 — 체력 회복", Color("d9b4ff"))
+		return
+	_ring_pending += 1
+	if not level_up.visible:
+		_open_level_up()
+
+
+## 보스 등장: 일반 적 생성 줄이고 엘리트 멈춤
+func start_boss() -> Boss:
+	if phase != Phase.WAVES:
+		return boss
+	phase = Phase.BOSS
+	floor_t = maxf(floor_t, config.floor_time)
+	spawner.rate_mult = config.boss_spawn_mult
+	spawner.elites = false
+	var pos := spawner.find_spawn_point()
+	if pos == Vector2.INF:
+		pos = dungeon.center()
+	pos = player.global_position + (pos - player.global_position).limit_length(170.0)
+	var entry: Array = BOSSES[(floor_num - 1) % BOSSES.size()]
+	var q: Boss = (entry[1] as GDScript).new()
+	enemies.spawn(entry[0], pos, q)
+	q.setup_boss(enemies, player, fx_layer, floor_layer, dungeon)
+	q.shake_requested.connect(func(a: float): camera.shake(a))
+	q.phase_changed.connect(func(_ph):
+		screen_fx.cutin(q.phase2_text, Color("ff6b6b"), 0.6)
+		camera.shake(4.0))
+	boss = q
+	hud.show_boss(q)
+	hud.set_boss_timer(-1.0)
+	screen_fx.cutin(q.boss_name, Color("e05aff"), 0.9)
+	var hints := {"SpiderQueen": "", "StoneGolem": "기절시키면 룬이 드러난다", "Lich": "성물함부터 부숴라"}
+	var hint: String = hints.get((q.get_script() as Script).get_global_name(), "")
+	if hint != "":
+		Fx.text(fx_layer, player.body_center() - Vector2(0, 30), hint, Color("e9b6ff"))
+	screen_fx.vignette(Color(0.6, 0.1, 0.8, 0.4), 0.6, 0.6)
+	camera.shake(4.0)
+	Sfx.play("boss")
+	return q
+
+
+func _on_boss_killed(b: Boss) -> void:
+	boss_kills += 1
+	phase = Phase.CLEARED
+	spawner.enabled = false
+	hud.show_boss(null)
+	time_fx.hitstop_then_slowmo(0.12, 1.2, 0.25)
+	screen_fx.flash(Color(1, 1, 1, 0.7), 0.4)
+	screen_fx.cutin("%s 처치!" % b.boss_name, UiKit.GOLD, 1.2)
+	camera.shake(6.0)
+	Fx.ring(fx_layer, b.body_center(), 50.0, Color(2.0, 1.6, 0.6), 0.6)
+	# 남은 적은 모두 쓰러진다 (경험치는 준다)
+	for e in enemies.enemies.duplicate():
+		if is_instance_valid(e) and not e.dead:
+			e.take_damage(999999.0, Vector2.ZERO, 0.0, false, false)
+	gems.magnet_all()
+	if floor_num >= config.final_floor and not endless:
+		await get_tree().create_timer(2.5, true, false, true).timeout
+		_win()
+		return
+	var spot := b.global_position
+	if dungeon.is_blocked(spot, 12.0):
+		spot = dungeon.center()
+	interactions.spawn_stairs.call_deferred(spot)
+	interactions.spawn_chest.call_deferred(spot + Vector2(30, 0))
+	Fx.text(fx_layer, spot - Vector2(0, 30), "계단이 열렸다", Color("9fd8ff"))
+
+
+## 계단: 화면을 어둡게 했다가 새 층으로
+func next_floor() -> void:
+	if phase != Phase.CLEARED or player.dead:
+		return
+	player.input_enabled = false
+	await screen_fx.fade_out(0.4)
+	_build_floor(floor_num + 1)
+	await screen_fx.fade_in(0.4)
+	player.input_enabled = true
+	screen_fx.cutin("%d층" % floor_num, UiKit.GOLD, 0.8)
+
+
+func _build_floor(n: int) -> void:
+	Codex.flush(codex_pending)
+	floor_num = n
+	floor_t = 0.0
+	_mini_spawned = false
+	miniboss = null
+	phase = Phase.WAVES
+	boss = null
+	enemies.clear()
+	enemies.hp_mult = 1.0 + config.floor_hp_scale * (n - 1)
+	enemies.dmg_mult = 1.0 + config.floor_dmg_scale * (n - 1)
+	gems.clear()
+	for c in fx_layer.get_children():
+		if c is EnemyProjectile:
+			c.queue_free()
+	for c in floor_layer.get_children():
+		c.queue_free()
+	var seed_value := config.arena_seed + n * 1000
+	dungeon.rebuild(seed_value)
+	interactions.reset(seed_value)
+	camera.setup(config, player, dungeon.floor_rect())
+	player.global_position = dungeon.center()
+	player.velocity = Vector2.ZERO
+	player.heal(player.max_hp() * config.floor_heal)
+	spawner.reset((n - 1) * config.floor_wave_head_start)
+	spawner.floor_num = n
+	if not config.floor_ambient.is_empty():
+		_ambient.color = config.floor_ambient[mini(n - 1, config.floor_ambient.size() - 1)]
+	hud.set_floor(n)
+
+
+func _win() -> void:
+	if player.dead:
+		return
+	won = true
+	spawner.enabled = false
+	get_tree().paused = true
+	game_over.open(_finish(true))
+
+
+## 판 끝: 기록 저장 후 결과 화면용 사전 (new_record 포함)
+func _finish(victory: bool) -> Dictionary:
+	# 무한 모드에서 쓰러지면 이미 정복한 판이므로 정복으로 기록 (판 수는 한 번만)
+	Codex.flush(codex_pending)
+	var r := _result(victory or endless)
+	r["endless"] = endless
+	r["new_record"] = GameState.submit(player.hero.id, r, not endless)
+	# 잿불: 이 판 전체 보상에서 이미 받은 만큼 뺀다 (정복 때 한 번 받음)
+	var total := int(Meta.reward(r) * rings.ember_mult())
+	var now := maxi(0, total - embers_gained)
+	embers_gained = total
+	Meta.add_embers(now)
+	r["embers"] = now
+	r["embers_total"] = Meta.embers()
+	return r
+
+
+## 정복 화면에서 "계속 내려가기": 무한 모드로 다음 층
+func continue_endless() -> void:
+	if not won:
+		return
+	won = false
+	endless = true
+	game_over.close()
+	get_tree().paused = false
+	phase = Phase.CLEARED
+	next_floor()
+
+
+## 결과 화면에 넘길 기록
+func _result(victory: bool) -> Dictionary:
+	return {
+		"victory": victory, "hero": player.hero.display_name, "hero_color": player.hero.color,
+		"floor": floor_num, "time": elapsed, "kills": kills, "level": level,
+		"parries": parries, "elites": elite_kills, "bosses": boss_kills,
+	}
+
+
+func _codex(key: String, n: int = 1) -> void:
+	codex_pending[key] = int(codex_pending.get(key, 0)) + n
+
+
+func _exit_tree() -> void:
+	Codex.flush(codex_pending)  # 일시정지 → 처음으로 등 판 도중 나가도 저장
+
+
+func _on_enemy_killed(e: Enemy) -> void:
+	_codex("enemy_" + e.def.id)
+	if e is Boss and (e as Boss).is_mini:
+		_after_mini_death.call_deferred(e, e.global_position)
+	elif e is Boss:
+		_on_boss_killed(e as Boss)
+	kills += 1
+	rings.on_kill()
+	hud.set_kills(kills)
+	gems.drop(e.global_position - Vector2(0, 4), e.def.xp * e.xp_mult)
+	if e.elite:
+		elite_kills += 1
+		interactions.spawn_chest.call_deferred(e.global_position)
+		player.heal(config.elite_heal)
+		Fx.text(fx_layer, e.body_center() - Vector2(0, 12), "엘리트 처치!", UiKit.GOLD)
+		Fx.ring(fx_layer, e.body_center(), 30.0, Color(2.0, 1.6, 0.6), 0.4)
+		camera.shake(3.0)
+	skills.add_rage(config.rage_per_kill)
+
+
+func _on_evolved(w: Weapon) -> void:
+	_codex("evo_" + w.def.id)
+	screen_fx.cutin("진화 — %s" % w.display_name(), Color("ff9a4d"), 0.8)
+	screen_fx.flash(Color(1.0, 0.7, 0.3, 0.5), 0.3)
+	Fx.ring(fx_layer, player.body_center(), 40.0, Color(2.2, 1.4, 0.5), 0.4)
+	Sfx.play("evolve")
+
+
+func _on_player_hurt(amount: float) -> void:
+	rings.on_hurt()
+	camera.shake(config.hurt_shake)
+	screen_fx.vignette(Color(1, 0.1, 0.1, 0.35), 0.05, 0.3)
+	skills.add_rage(amount * config.rage_per_damage)
+
+
+## 패링 성공: 공격자 기절, 화면 정지 → 슬로우, 번쩍임, 분노, 연계 창
+func _on_parried(attacker: Node) -> void:
+	parries += 1
+	if attacker is Enemy:
+		var e := attacker as Enemy
+		e.stun(config.parry_stun)
+		e.knock += (e.global_position - player.global_position).normalized() * 120.0 / e.def.mass
+	elif attacker is EnemyProjectile:
+		# 투사체 반사: 가장 가까운 적에게 (없으면 온 방향으로)
+		var b := attacker as EnemyProjectile
+		var target := enemies.nearest(b.global_position, 260.0)
+		if b.kind == "rock" and is_instance_valid(b.source) and not b.source.dead:
+			target = b.source  # 바위는 던진 석상에게 되돌아간다
+		var dir := (target.body_center() - b.global_position) if target != null else -b.velocity
+		b.reflect(dir, b.damage * config.reflect_damage_mult * stats.damage_mult)
+	time_fx.hitstop_then_slowmo(config.parry_hitstop, config.parry_slowmo, config.parry_slowmo_scale)
+	screen_fx.flash(Color(1, 1, 1, 0.55), 0.15)
+	camera.punch(1.06)
+	camera.shake(2.0)
+	Fx.ring(fx_layer, player.body_center(), 22.0, Color(1.8, 1.8, 2.2), 0.2)
+	Fx.text(fx_layer, player.body_center() - Vector2(0, 20), "패링!", Color("bfe3ff"))
+	Sfx.play("parry")
+	skills.on_parried()
+	rings.on_parried(attacker)
+
+
+func _on_dodged() -> void:
+	Fx.text(fx_layer, player.body_center() - Vector2(0, 18), "회피!", Color("9fd8ff"))
+
+
+func _on_roll_ended(passed: int) -> void:
+	if passed <= 0:
+		return
+	roll_stack += 1
+	if roll_stack >= config.roll_stack_needed:
+		roll_stack = 0
+		var ws := loadout.weapons.values()
+		if not ws.is_empty():
+			var w: Weapon = ws.pick_random()
+			w._timer = 0.0
+			Fx.text(fx_layer, player.body_center() - Vector2(0, 18), "재발동!", UiKit.GOLD)
+	hud.set_roll_stack(roll_stack, config.roll_stack_needed)
+
+
+func add_xp(amount: float) -> void:
+	xp += amount
+	while xp >= config.xp_to_next(level):
+		xp -= config.xp_to_next(level)
+		level += 1
+		_pending_levels += 1
+	hud.set_xp(xp, config.xp_to_next(level), level)
+	if _pending_levels > 0 and not level_up.visible:
+		_open_level_up()
+
+
+func _open_level_up() -> void:
+	Sfx.play("levelup")
+	get_tree().paused = true
+	level_up.rerolls = rerolls
+	if _ring_pending > 0:
+		level_up.rerolls = 0
+		level_up.open(rings.roll_choices(3), level, "반지 선택")
+	elif _pending_levels > 0:
+		level_up.open(loadout.roll_choices(3), level - _pending_levels + 1)
+	else:
+		level_up.open(loadout.roll_choices(3), level, _bonus_title)
+
+
+func _on_reroll() -> void:
+	if rerolls <= 0:
+		return
+	rerolls -= 1
+	level_up.rerolls = rerolls
+	level_up.reopen(loadout.roll_choices(3))
+
+
+## 레벨과 상관없이 카드 한 장 (보물 상자)
+func grant_bonus_card(title_text: String = "") -> void:
+	if title_text != "":
+		_bonus_title = title_text
+	_bonus_cards += 1
+	if not level_up.visible:
+		_open_level_up()
+
+
+func _on_choice(choice: Dictionary) -> void:
+	if choice.kind == "ring":
+		rings.add(choice.id)
+		_ring_pending = maxi(0, _ring_pending - 1)
+		if _ring_pending > 0 or _pending_levels > 0 or _bonus_cards > 0:
+			_open_level_up.call_deferred()
+		else:
+			get_tree().paused = false
+		return
+	loadout.apply(choice)
+	if _pending_levels > 0:
+		_pending_levels -= 1
+	else:
+		_bonus_cards = maxi(0, _bonus_cards - 1)
+		if _bonus_cards == 0:
+			_bonus_title = "보물 상자!"
+	# 카드를 고르는 동안 반지 상자를 열었으면 그 반지 고르기도 이어서 (전엔 빠뜨리고 재개했다)
+	if _pending_levels > 0 or _bonus_cards > 0 or _ring_pending > 0:
+		_open_level_up.call_deferred()
+	else:
+		get_tree().paused = false
+
+
+func _on_player_died() -> void:
+	if revives > 0:
+		revives -= 1
+		_revive.call_deferred()
+		return
+	spawner.enabled = false
+	await get_tree().create_timer(0.8).timeout
+	get_tree().paused = true
+	game_over.open(_finish(false))
+
+
+## 불굴: 쓰러진 자리에서 체력 절반으로 일어나 주변 적을 밀쳐내고 기절시킨다
+func _revive() -> void:
+	time_fx.hitstop_then_slowmo(0.2, 1.0, 0.3)
+	await get_tree().create_timer(0.6, true, false, true).timeout
+	player.revive(0.5)
+	for e in enemies.in_radius(player.body_center(), 80.0):
+		if e is Boss:
+			continue
+		e.stun(2.0)
+		e.knock += (e.global_position - player.global_position).normalized() * 200.0 / e.def.mass
+	for c in fx_layer.get_children():
+		if c is EnemyProjectile and not c.friendly:
+			c.queue_free()
+	screen_fx.flash(Color(1, 0.85, 0.5, 0.7), 0.4)
+	screen_fx.cutin("맹세는 꺾이지 않는다", UiKit.GOLD, 0.9)
+	Fx.ring(fx_layer, player.body_center(), 80.0, Color(2.0, 1.6, 0.6), 0.5)
+	camera.shake(4.0)
+	Sfx.play("wall")
+
+
+func _restart() -> void:
+	get_tree().paused = false
+	get_tree().reload_current_scene()

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "goblin_chief"
+display_name = "고블린 족장"
+sprite = "masked_orc"
+max_hp = 380.0
+speed = 40.0
+damage = 14.0
+xp = 25.0
+radius = 7.0
+mass = 15.0
+tint = Color(1.25, 1.05, 0.6, 1)
+windup = 0.6
+attack_cooldown = 1.2
+appear_after = 99999.0
+weight = 0.0

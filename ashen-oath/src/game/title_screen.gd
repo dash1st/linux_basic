@@ -1,0 +1,251 @@
+class_name TitleScreen
+extends Control
+## 타이틀: 게임 이름 + 직업 선택 + 조작법.
+## 키보드: ←/→(A/D, 1/2)로 직업 고르고 Space/Enter로 시작. 마우스·터치: 직업 카드를 누르면 바로 시작.
+
+const MAIN_SCENE := "res://src/game/main.tscn"
+const HERO_ORDER := ["knight", "elementalist", "shadow"]
+const CARD_SIZE := Vector2(140, 100)
+const CARD_GAP := 8.0
+
+## [키, 설명]
+const CONTROLS := [
+	["WASD", "이동 (무기는 자동 공격)"],
+	["Space", "회피 (잠깐 무적)"],
+	["Shift", "공격 직전에 누르면 패링 / 누르고 있으면 막기"],
+	["Q E R", "직업 스킬 / 궁극기 (분노 게이지)"],
+	["F", "상자 열기·함정 발동·제단"],
+]
+const TOUCH_CONTROLS := [
+	["왼쪽", "화면 왼쪽을 끌어 이동 (무기는 자동 공격)"],
+	["회피", "잠깐 무적"],
+	["패링", "공격 직전에 누르기 / 누르고 있으면 막기"],
+	["Q E R", "직업 스킬 / 궁극기 (분노 게이지)"],
+	["F", "가까운 상자·함정·제단에 쓰기"],
+]
+
+var selected := 0
+var _cards: Array[Button] = []
+var _t := 0.0
+var _hint: Label
+var _started := false
+var _axis_latched := false
+var _forge: ForgeScreen
+var _forge_btn: Button
+var _codex: CodexScreen
+var _codex_btn: Button
+
+
+func _ready() -> void:
+	RenderingServer.set_default_clear_color(Color("0d0b10"))
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var touch := UiKit.is_touch()
+	selected = maxi(0, HERO_ORDER.find(GameState.hero_id))
+
+	var title := UiKit.label("잿빛 던전의 맹세", 24, UiKit.GOLD)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(title)
+	UiKit.wide(title, 10.0, 30.0)
+
+	for i in HERO_ORDER.size():
+		var card := _make_card(Registry.hero(HERO_ORDER[i]))
+		add_child(card)
+		var total := HERO_ORDER.size() * CARD_SIZE.x + (HERO_ORDER.size() - 1) * CARD_GAP
+		var x := -total / 2.0 + i * (CARD_SIZE.x + CARD_GAP)
+		UiKit.place(card, Vector2(0.5, 0), Vector2(x, 44), CARD_SIZE)
+		card.pressed.connect(_start.bind(i))
+		card.mouse_entered.connect(_select.bind(i))
+		_cards.append(card)
+
+	var rows: Array = TOUCH_CONTROLS if touch else CONTROLS
+	for i in rows.size():
+		var row: Array = rows[i]
+		var k := UiKit.label(row[0], 10, UiKit.GOLD)
+		k.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		add_child(k)
+		UiKit.place(k, Vector2(0.5, 0), Vector2(-150, 154 + i * 14), Vector2(50, 12))
+		var d := UiKit.label(row[1], 10)
+		add_child(d)
+		UiKit.place(d, Vector2(0.5, 0), Vector2(-92, 154 + i * 14))
+
+	_hint = UiKit.label("직업 카드를 눌러 시작" if touch else "← → 직업 선택 · Space 시작", 12, UiKit.TEXT)
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_hint)
+	UiKit.wide(_hint, 250.0, 14.0)
+	_forge_btn = Button.new()
+	_forge_btn.focus_mode = Control.FOCUS_NONE
+	UiKit.apply_font(_forge_btn, 10)
+	_forge_btn.add_theme_stylebox_override("normal", UiKit.panel_style(Color("ff9a4d")))
+	_forge_btn.add_theme_stylebox_override("hover", UiKit.panel_style(Color.WHITE))
+	_forge_btn.add_theme_stylebox_override("pressed", UiKit.panel_style(Color.WHITE))
+	_forge_btn.add_theme_color_override("font_color", Color("ffb36b"))
+	_forge_btn.pressed.connect(open_forge)
+	add_child(_forge_btn)
+	UiKit.place(_forge_btn, Vector2(1, 1), Vector2(-122, -26), Vector2(116, 20))
+	_update_forge_btn()
+
+	_codex_btn = Button.new()
+	_codex_btn.focus_mode = Control.FOCUS_NONE
+	UiKit.apply_font(_codex_btn, 10)
+	_codex_btn.add_theme_stylebox_override("normal", UiKit.panel_style(UiKit.GOLD))
+	_codex_btn.add_theme_stylebox_override("hover", UiKit.panel_style(Color.WHITE))
+	_codex_btn.add_theme_stylebox_override("pressed", UiKit.panel_style(Color.WHITE))
+	var pr := Codex.progress()
+	_codex_btn.text = ("도감 %d/%d" if UiKit.is_touch() else "도감 (B) %d/%d") % [pr.x, pr.y]
+	_codex_btn.pressed.connect(open_codex)
+	add_child(_codex_btn)
+	UiKit.place(_codex_btn, Vector2(0, 1), Vector2(6, -26), Vector2(84, 20))
+	_select(selected)
+
+
+func _update_forge_btn() -> void:
+	var key := "" if UiKit.is_touch() else " (U)"
+	_forge_btn.text = "맹세의 화로%s · 잿불 %d" % [key, Meta.embers()]
+
+
+func open_codex() -> void:
+	if _codex != null or _forge != null or _started:
+		return
+	_codex = CodexScreen.new()
+	add_child(_codex)
+	_codex.closed.connect(func(): _codex = null)
+
+
+func open_forge() -> void:
+	if _forge != null or _codex != null or _started:
+		return
+	_forge = ForgeScreen.new()
+	add_child(_forge)
+	_forge.closed.connect(func():
+		_forge = null
+		_update_forge_btn())
+
+
+func _make_card(h: HeroDef) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 1)
+	b.add_child(v)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 6
+	v.offset_right = -6
+	v.offset_top = 4
+
+	var top := HBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(top)
+	var pic := TextureRect.new()
+	pic.texture = SpriteAtlas.texture(h.sprite + "_idle_anim_f0")
+	pic.custom_minimum_size = Vector2(20, 32)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(pic)
+	var name_box := VBoxContainer.new()
+	name_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(name_box)
+	var nm := UiKit.label(h.display_name, 12, h.color)
+	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_box.add_child(nm)
+	var st := UiKit.label("체력 %d · 패링 %.2f초" % [h.max_hp, h.parry_window], 10, UiKit.DIM)
+	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_box.add_child(st)
+
+	var desc := UiKit.label(h.description, 10)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.custom_minimum_size = Vector2(CARD_SIZE.x - 12, 0)
+	desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(desc)
+	var names: PackedStringArray = []
+	var keys := ["Q", "E", "R"]
+	for i in h.skill_defs.size():
+		names.append("%s %s" % [keys[i], (h.skill_defs[i] as SkillDef).short_name])
+	var sk := UiKit.label(" · ".join(names), 10, UiKit.GOLD)
+	sk.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sk.custom_minimum_size = Vector2(CARD_SIZE.x - 12, 0)
+	sk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(sk)
+	var rec := UiKit.label(_record_line(h.id), 10, Color("8fe3ff"))
+	rec.name = "Record"
+	rec.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(rec)
+	return b
+
+
+func _record_line(id: String) -> String:
+	if not Meta.hero_unlocked(id):
+		return "잠김 · 잿불 %d로 열기" % Meta.HERO_UNLOCKS[id]
+	return GameState.record_text(id)
+
+
+func _select(i: int) -> void:
+	selected = clampi(i, 0, HERO_ORDER.size() - 1)
+	for k in _cards.size():
+		var h := Registry.hero(HERO_ORDER[k])
+		var on := k == selected
+		var style := UiKit.panel_style(h.color if on else UiKit.BORDER)
+		if on:
+			style.bg_color = Color(0.16, 0.13, 0.2, 0.95)
+		for s in ["normal", "hover", "pressed", "focus"]:
+			_cards[k].add_theme_stylebox_override(s, style)
+		var locked := not Meta.hero_unlocked(HERO_ORDER[k])
+		_cards[k].modulate = (Color.WHITE if on else Color(0.7, 0.7, 0.75)) * (Color(0.6, 0.6, 0.65) if locked else Color.WHITE)
+		var rec := _cards[k].find_child("Record", true, false) as Label
+		if rec != null:
+			rec.text = _record_line(HERO_ORDER[k])
+
+
+func _start(i: int) -> void:
+	if _started:
+		return
+	var id: String = HERO_ORDER[clampi(i, 0, HERO_ORDER.size() - 1)]
+	if not Meta.hero_unlocked(id):
+		_select(i)
+		if Meta.unlock_hero(id):
+			Sfx.play("levelup")
+			_hint.text = "%s 해금!" % Registry.hero(id).display_name
+			_update_forge_btn()
+			_select(i)
+		else:
+			_hint.text = "잿불이 모자라다 (%d / %d)" % [Meta.embers(), Meta.HERO_UNLOCKS[id]]
+		return
+	_started = true
+	_select(i)
+	GameState.hero_id = HERO_ORDER[selected]
+	get_tree().change_scene_to_file(MAIN_SCENE)
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	_hint.modulate.a = 0.55 + 0.45 * sin(_t * 4.0)
+
+
+func _input(event: InputEvent) -> void:
+	if _started or _forge != null or _codex != null:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var k := (event as InputEventKey).physical_keycode
+		match k:
+			KEY_LEFT, KEY_A:
+				_select(selected - 1)
+			KEY_RIGHT, KEY_D:
+				_select(selected + 1)
+			KEY_1, KEY_2, KEY_3:
+				_select(k - KEY_1)
+			KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
+				_start(selected)
+			KEY_U:
+				open_forge()
+			KEY_B:
+				open_codex()
+	elif event is InputEventJoypadButton and event.pressed:
+		_start(selected)
+	elif event is InputEventJoypadMotion and (event as InputEventJoypadMotion).axis == JOY_AXIS_LEFT_X:
+		var v := (event as InputEventJoypadMotion).axis_value
+		if absf(v) > 0.6 and not _axis_latched:
+			_axis_latched = true  # 한 번 기울일 때 한 칸만
+			_select(selected + (-1 if v < 0 else 1))
+		elif absf(v) < 0.3:
+			_axis_latched = false

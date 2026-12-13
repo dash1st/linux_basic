@@ -1,0 +1,189 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/vfx/spin_slash/spin_slash.png" id="1_oirgf"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8f3gh"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(0, 0, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gnr5d"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(208, 0, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bu33r"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(416, 0, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_s1e7k"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(624, 0, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_v2jxn"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(0, 104, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ngdiv"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(208, 104, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_jp5ym"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(416, 104, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_sydta"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(624, 104, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_imqft"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(0, 208, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bfxgy"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(208, 208, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_b7k6l"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(416, 208, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yh52m"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(624, 208, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xx6oe"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(0, 312, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8cxet"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(208, 312, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qtayu"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(416, 312, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_m1hyu"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(624, 312, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ut4lk"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(0, 416, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_u20aq"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(208, 416, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xe00c"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(416, 416, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_flc7k"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(624, 416, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_k1egu"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(0, 520, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vvfdu"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(208, 520, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_svgmr"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(416, 520, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6p6gg"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(624, 520, 208, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_unfbc"]
+atlas = ExtResource("1_oirgf")
+region = Rect2(0, 624, 208, 104)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_8f3gh")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gnr5d")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_bu33r")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_s1e7k")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_v2jxn")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ngdiv")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_jp5ym")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_sydta")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_imqft")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_bfxgy")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_b7k6l")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yh52m")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xx6oe")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_8cxet")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qtayu")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_m1hyu")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ut4lk")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_u20aq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xe00c")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_flc7k")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_k1egu")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vvfdu")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_svgmr")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6p6gg")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_unfbc")
+}],
+"loop": 0,
+"name": &"default",
+"speed": 30.0
+}]
+metadata/pixelfx_id = "melee/spin-slash"
+metadata/pixelfx_frame_size = Vector2(208, 104)
+metadata/pixelfx_pivot = Vector2(104, 84)

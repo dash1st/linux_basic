@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PassiveDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/upgrades/passive_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "twin_ring"
+display_name = "쌍둥이 반지"
+description = "투사체·번개·조각 개수 +{v}"
+icon = "coin_anim_f0"
+max_level = 2
+stat = "amount"
+per_level = 1.0
+percent = false

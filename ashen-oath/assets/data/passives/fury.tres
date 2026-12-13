@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PassiveDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/upgrades/passive_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "fury"
+display_name = "광전사의 물약"
+description = "분노 충전 +{v}"
+icon = "flask_big_green"
+max_level = 5
+stat = "rage"
+per_level = 0.2
+percent = true

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "frost_orbit"
+display_name = "서리 고리"
+description = "얼음 조각이 주위를 돌며 닿은 적에게 피해를 주고 느리게 한다."
+icon = "weapon_duel_sword"
+max_level = 5
+damage = 7.0
+cooldown = 2.0
+area = 30.0
+amount = 2
+knockback = 50.0
+level_stats = [{"amount": 1.0}, {"damage": 4.0, "area": 4.0}, {"amount": 1.0, "cooldown": -0.4}, {"amount": 1.0, "damage": 5.0}]
+level_text = PackedStringArray("조각 +1", "피해 +4, 반경 +4", "조각 +1, 회전 빨라짐", "최대: 조각 +1, 피해 +5")

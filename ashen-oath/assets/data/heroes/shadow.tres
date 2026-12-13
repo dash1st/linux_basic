@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="HeroDef" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://src/heroes/hero_def.gd" id="1"]
+[ext_resource type="Resource" path="res://assets/data/skills/blade_fan.tres" id="2"]
+[ext_resource type="Resource" path="res://assets/data/skills/shadow_step.tres" id="3"]
+[ext_resource type="Resource" path="res://assets/data/skills/execution.tres" id="4"]
+[ext_resource type="Script" path="res://src/skills/blade_fan_skill.gd" id="5"]
+[ext_resource type="Script" path="res://src/skills/shadow_step_skill.gd" id="6"]
+[ext_resource type="Script" path="res://src/skills/execution_skill.gd" id="7"]
+
+[resource]
+script = ExtResource("1")
+id = "shadow"
+display_name = "그림자 사냥꾼"
+description = "빠르고 날렵하다. 숨어서 다가가 단숨에 끝낸다."
+sprite = "elf_m"
+color = Color(0.72, 0.62, 1, 1)
+max_hp = 85.0
+max_speed = 104.0
+start_weapon = "dagger"
+parry_window = 0.17
+dodge_name = "질주"
+roll_speed = 330.0
+roll_time = 0.16
+roll_iframes = 0.2
+roll_cooldown = 1.5
+roll_charges = 2
+roll_spin = false
+skill_defs = [ExtResource("2"), ExtResource("3"), ExtResource("4")]
+skill_scripts = [ExtResource("5"), ExtResource("6"), ExtResource("7")]

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "flame_spirit"
+display_name = "불꽃 정령"
+sprite = "imp"
+max_hp = 320.0
+speed = 34.0
+damage = 14.0
+xp = 15.0
+radius = 6.0
+mass = 8.0
+tint = Color(2, 1.1, 0.5, 1)
+windup = 0.6
+attack_cooldown = 1.0
+projectile_speed = 95.0
+appear_after = 99999.0
+weight = 0.0

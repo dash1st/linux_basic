@@ -1,0 +1,15 @@
+Reviewed-Content-Hash: src/heroes/hero.gd acb7451736efa4add6341d9031b5ce17932371c8
+Reviewed-Content-Hash: src/heroes/hero_roster.gd 564e9caa72fb9c0efe104b437ca3f1d55428fa2f
+Reviewed-Content-Hash: src/heroes/hero_data.gd 6e580c3b373fe167a849442443c43583c88913c7
+Reviewed-Content-Hash: src/fx/hero_streak.gd e43db73442342479b9d072cf782783154cbe987f
+Reviewed-Content-Hash: src/ui/service_screen.gd dc3661463b964c5b5c491baa16ec813511b1c26b
+Reviewed-Content-Hash: src/ui/armory_screen.gd ca2b9c5ff7b3ae59ce79f98f233e01c5c4dd4539
+Reviewed-Content-Hash: src/game/main.gd a84dbbbd4d9a81e46510d5937656a54f1a44c53c
+Reviewed-Content-Hash: src/config/game_config.gd 2f9daad622d6afd72da25aaaa64d98cc017e0ef1
+Reviewed-Content-Hash: assets/data/game_config.tres b78f409f4ab3a7160dea9aa8880bc800f4391359
+Reviewed-Content-Hash: assets/data/heroes/knight.tres eb46fdf3ed5f7acfc73dd841bc94fb6d58566813
+Reviewed-Content-Hash: assets/data/heroes/ranger.tres a5ebd70a54970a423eeb5209399de3860de49ad5
+Reviewed-Content-Hash: assets/data/heroes/mage.tres 8de0a2e3561289956207aa5f6ada453f9bd4ea1c
+Reviewed-Content-Hash: assets/data/armory/hire_knight.tres 46f00a88f571a16528904fd213c0674b463613a6
+Reviewed-Content-Hash: assets/data/armory/hire_ranger.tres 8baa8f62e346c04edd43389419c54cfcb323ad1c
+Reviewed-Content-Hash: assets/data/armory/hire_mage.tres 85201dabc797b532e56053d87c7fa51442b7afc6

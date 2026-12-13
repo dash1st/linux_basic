@@ -1,0 +1,43 @@
+# 게임 목록(허브)을 8060 포트로 띄운다. Tailscale serve가 8060을 https://lg-sean.tailfc29e8.ts.net/ 로 내보낸다.
+#   powershell -ExecutionPolicy Bypass -File arcade/serve.ps1
+# 1) 각 게임의 빌드 폴더를 arcade/ 아래에 폴더 연결(junction)로 붙인다 (복사 없음, 관리자 권한 불필요)
+#      star-runner  -> my-game/build/releases/v0.1.0-star-runner
+#      sling-guard  -> my-game/build/releases            (슬링 가드 버전 목록)
+#      ashen-oath   -> ashen-oath/build/releases          (잿빛 던전 단계 목록)
+#    예전 주소(/v3.2.0/ 등)도 계속 열리도록 슬링 가드 버전 폴더를 맨 위에도 연결한다.
+# 2) 8060을 쓰던 python http.server가 있으면 끄고, arcade/를 띄운다 (창 없이, 이 창을 닫아도 계속).
+$ErrorActionPreference = "Stop"
+$arcade = $PSScriptRoot
+$repo = Split-Path $arcade -Parent
+$links = @{
+  "star-runner" = "$repo\my-game\build\releases\v0.1.0-star-runner"
+  "sling-guard" = "$repo\my-game\build\releases"
+  "ashen-oath"  = "$repo\ashen-oath\build\releases"
+}
+Get-ChildItem "$repo\my-game\build\releases" -Directory | Where-Object { $_.Name -like "v*" -or $_.Name -eq "preview" } |
+  ForEach-Object { $links[$_.Name] = $_.FullName }
+
+foreach ($name in $links.Keys) {
+  $path = Join-Path $arcade $name
+  if (Test-Path $path) {
+    $item = Get-Item $path -Force
+    if ($item.LinkType -ne "Junction") { Write-Output "건너뜀: $name (연결이 아닌 진짜 폴더)"; continue }
+    $item.Delete()
+  }
+  if (Test-Path $links[$name]) {
+    New-Item -ItemType Junction -Path $path -Target $links[$name] | Out-Null
+    Write-Output "연결: $name -> $($links[$name])"
+  } else {
+    Write-Output "없음: $($links[$name]) — 빌드를 먼저 만드세요"
+  }
+}
+
+# 8060의 기존 python 서버 끄기
+Get-CimInstance Win32_Process -Filter "Name like 'python%'" |
+  Where-Object { $_.CommandLine -match "http\.server\s+8060" } |
+  ForEach-Object { Stop-Process -Id $_.ProcessId -Force; Write-Output "기존 서버 종료: $($_.ProcessId)" }
+
+$py = (Get-Command python3 -ErrorAction SilentlyContinue).Source
+if (-not $py) { $py = (Get-Command python).Source }
+Start-Process -FilePath $py -ArgumentList "-m", "http.server", "8060", "--bind", "0.0.0.0", "--directory", "`"$arcade`"" -WindowStyle Hidden
+Write-Output "열림: http://localhost:8060/  (휴대폰: https://lg-sean.tailfc29e8.ts.net/)"

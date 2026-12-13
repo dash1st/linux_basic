@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "lightning"
+display_name = "낙뢰"
+description = "주변 적에게 하늘에서 번개가 떨어진다."
+icon = "weapon_green_magic_staff"
+max_level = 5
+damage = 16.0
+cooldown = 1.8
+area = 10.0
+amount = 2
+knockback = 30.0
+level_stats = [{"amount": 1.0}, {"damage": 8.0}, {"amount": 1.0, "cooldown": -0.3}, {"amount": 2.0, "area": 6.0}]
+level_text = PackedStringArray("번개 +1", "피해 +8", "번개 +1, 쿨타임 -0.3초", "최대: 번개 +2, 범위 +6")

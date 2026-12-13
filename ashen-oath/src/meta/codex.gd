@@ -1,0 +1,48 @@
+class_name Codex
+## 도감: 만난(처치한) 적·미니보스·보스, 써 본 무기·진화, 얻은 반지. 기록 파일(GameState.records_path)의 [codex].
+## 판 중에는 Main이 모아 두었다가(pending) 판이 끝나거나 층을 옮길 때 한 번에 저장한다 (처치마다 파일 쓰기 방지).
+
+const ENEMIES := [
+	["goblin", "고블린"], ["skeleton", "해골 병사"], ["orc_warrior", "오크 전사"], ["orc_shaman", "오크 주술사"],
+	["imp", "임프"], ["big_zombie", "거대 좀비"], ["spiderling", "새끼 거미"], ["spider_egg", "거미 알"],
+	["phylactery", "성물함"],
+]
+const MINIBOSSES := [["goblin_chief", "고블린 족장"], ["shadow_assassin", "그림자 암살자"], ["flame_spirit", "불꽃 정령"]]
+const BOSSES := [["spider_queen", "거미 여왕"], ["stone_golem", "석상 골렘"], ["lich", "리치"]]
+
+
+## 저장된 값 (처치 수 또는 1 = 발견)
+static func count(key: String) -> int:
+	var c := ConfigFile.new()
+	c.load(GameState.records_path)
+	return c.get_value("codex", key, 0)
+
+
+## pending: { 키: 더할 수 } 를 한 번에 저장
+static func flush(pending: Dictionary) -> void:
+	if pending.is_empty():
+		return
+	var c := ConfigFile.new()
+	c.load(GameState.records_path)
+	for k: String in pending:
+		c.set_value("codex", k, int(c.get_value("codex", k, 0)) + int(pending[k]))
+	c.save(GameState.records_path)
+	pending.clear()
+
+
+## 발견한 항목 수 / 전체
+static func progress() -> Vector2i:
+	var total := ENEMIES.size() + MINIBOSSES.size() + BOSSES.size() + Evolutions.LIST.size() * 2 + Rings.LIST.size()
+	var found := 0
+	for e: Array in ENEMIES + MINIBOSSES + BOSSES:
+		if count("enemy_" + e[0]) > 0:
+			found += 1
+	for id: String in Evolutions.LIST:
+		if count("weapon_" + id) > 0:
+			found += 1
+		if count("evo_" + id) > 0:
+			found += 1
+	for r: Array in Rings.LIST:
+		if count("ring_" + r[0]) > 0:
+			found += 1
+	return Vector2i(found, total)

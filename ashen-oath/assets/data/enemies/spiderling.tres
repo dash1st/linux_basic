@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "spiderling"
+display_name = "새끼 거미"
+sprite = "spiderling"
+max_hp = 6.0
+speed = 72.0
+damage = 4.0
+xp = 0.5
+radius = 3.0
+mass = 0.6
+appear_after = 99999.0
+weight = 0.0
+windup = 0.3
+attack_cooldown = 0.8

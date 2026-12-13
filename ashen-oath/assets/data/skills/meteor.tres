@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "meteor"
+display_name = "유성우"
+short_name = "유성"
+description = "2.4초 동안 유성 12개가 주변 적에게 떨어진다. 분노 게이지 100%에 사용."
+cooldown = 0.0
+damage = 26.0
+radius = 22.0
+duration = 2.4
+knockback = 120.0
+value = 12.0

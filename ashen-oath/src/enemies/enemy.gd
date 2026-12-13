@@ -1,0 +1,276 @@
+class_name Enemy
+extends CharacterBody2D
+## 적 한 마리. 이동 결정은 EnemyManager가 한꺼번에 하고, 여기서는 상태·그림·피격만 다룬다.
+## 원점 = 발 위치. 충돌 레이어 3(적), 마스크 1(벽·장애물)만 → 플레이어·다른 적은 통과.
+## 공격: 가까이 붙으면 windup초 동안 붉게 빛나며 멈춘 뒤 친다 (패링·구르기 타이밍).
+
+signal died(enemy: Enemy)
+
+const LAYER_ENEMY := 1 << 2
+const BURN_COLOR := Color(1.8, 0.9, 0.5)
+const SLOW_COLOR := Color(0.7, 1.1, 1.8)
+
+## 플레이어 공격 공통 효과 (Main·스킬이 설정): 치명타 확률, 원소("" / fire / ice / lightning)
+static var crit_chance := 0.0
+static var element := ""
+## 번개 연쇄용
+static var manager: EnemyManager
+const WINDUP_COLOR := Color(2.2, 0.7, 0.55)
+const STUN_COLOR := Color(0.65, 0.7, 1.3)
+
+var def: EnemyDef
+var hp: float
+var knock := Vector2.ZERO
+## 이웃에게서 밀려나는 힘 (EnemyManager가 두 프레임마다 갱신)
+var sep_push := Vector2.ZERO
+var dead := false
+var sprite: AnimatedSprite2D
+
+## 기절 남은 시간 (움직이지도 공격하지도 못함)
+var stun_t := 0.0
+## 공격 예고 남은 시간 (>0이면 예고 중)
+var windup_t := 0.0
+## 다음 공격까지
+var attack_cd := 0.0
+## 벽에 부딪히면 받을 추가 피해 (돌진에 밀려날 때 설정)
+var slam_damage := 0.0
+## 이 개체의 반경·피해·경험치 배율 (엘리트는 크다)
+var radius := 5.0
+var damage_mult := 1.0
+var xp_mult := 1.0
+var elite := false
+## 생길 때 체력 (층 배율·엘리트 포함) — 처형 판정용
+var spawn_hp := 1.0
+## true면 무기·스킬 검색에 안 잡힌다 (보스가 천장에 매달린 동안)
+var untargetable := false
+## 생긴 뒤 지난 시간 (알 부화용)
+var life_t := 0.0
+var _base_scale := 1.0
+var _shadow: Sprite2D
+var _col: CollisionShape2D
+
+## 상태 이상: 화상(초당 피해), 둔화
+var burn_t := 0.0
+var burn_dps := 0.0
+var slow_t := 0.0
+## 돌격 나팔 강화 남은 시간 (이동 x1.4, 피해 x1.3)
+var buff_t := 0.0
+var _burn_tick := 0.0
+var _flash := 0.0
+var _sprite_y := 0.0
+
+
+func setup(d: EnemyDef) -> void:
+	def = d
+	hp = d.max_hp
+	radius = d.radius
+	attack_cd = randf_range(0.0, 0.3)
+	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	collision_layer = LAYER_ENEMY
+	collision_mask = 1
+
+	var shape := CircleShape2D.new()
+	shape.radius = d.radius
+	_col = CollisionShape2D.new()
+	_col.shape = shape
+	_col.position = Vector2(0, -d.radius)
+	add_child(_col)
+
+	_shadow = Sprite2D.new()
+	_shadow.texture = DungeonFloor._shadow_texture()
+	_shadow.modulate = Color(0, 0, 0, 0.45)
+	_shadow.position = Vector2(0, -1)
+	_shadow.scale = Vector2.ONE * (d.radius / 5.0)
+	add_child(_shadow)
+
+	sprite = AnimatedSprite2D.new()
+	if ProcArt.has(d.sprite):
+		sprite.sprite_frames = ProcArt.frames(d.sprite)
+	else:
+		# 달리기 그림이 없는 것(강령술사)은 하나뿐인 애니메이션을 쓴다
+		var anim := d.sprite + "_run_anim" if SpriteAtlas.has(d.sprite + "_run_anim_f0") else d.sprite + "_anim"
+		sprite.sprite_frames = SpriteAtlas.sprite_frames("enemy_" + d.sprite, {"run": anim}, 9.0)
+	var h := sprite.sprite_frames.get_frame_texture("run", 0).get_height()
+	_sprite_y = -h / 2.0 + 1
+	sprite.position = Vector2(0, _sprite_y)
+	sprite.play("run")
+	sprite.frame = randi() % 4
+	add_child(sprite)
+
+
+## 엘리트로 만든다: 크고 단단하고 아프며, 죽으면 경험치를 많이 준다
+func make_elite(hp_mult: float, dmg_mult: float, size_mult: float) -> void:
+	elite = true
+	hp *= hp_mult  # 층 배율이 이미 들어 있다
+	spawn_hp = hp
+	damage_mult *= dmg_mult
+	xp_mult = 12.0
+	resize(size_mult)
+	var ring := EliteRing.new()
+	ring.radius = radius + 3.0
+	add_child(ring)
+	move_child(ring, 0)
+
+
+## 크기 배율 (엘리트·미니보스): 그림·충돌·그림자
+func resize(size_mult: float) -> void:
+	radius = def.radius * size_mult
+	_base_scale = size_mult
+	(_col.shape as CircleShape2D).radius = radius
+	_col.position = Vector2(0, -radius)
+	_shadow.scale = Vector2.ONE * (radius / 5.0)
+	sprite.position = Vector2(0, _sprite_y * size_mult)
+
+
+## 고블린 족장의 돌격 나팔: seconds 동안 빠르고 아프게
+func buff(seconds: float) -> void:
+	buff_t = maxf(buff_t, seconds)
+
+
+func speed_mult() -> float:
+	var m := 0.55 if slow_t > 0.0 else 1.0
+	return m * (1.4 if buff_t > 0.0 else 1.0)
+
+
+## 몸통 가운데 (피격·투사체 판정용)
+func body_center() -> Vector2:
+	return global_position - Vector2(0, radius + 2)
+
+
+## proc = 원소 효과·치명타 판정을 할지 (화상 피해·연쇄 번개 자체는 false)
+func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: float = 0.0, crit: bool = false, proc: bool = true) -> void:
+	if dead:
+		return
+	if proc and not crit and crit_chance > 0.0 and randf() < crit_chance:
+		crit = true
+		amount *= 2.0
+	if proc and element != "":
+		_apply_element(amount)
+	hp -= amount
+	_flash = 0.08
+	if knock_force > 0.0:
+		knock += knock_dir.normalized() * knock_force / (def.mass * (4.0 if elite else 1.0))
+	Fx.damage_number(get_parent(), body_center(), amount, Color("ffd34d") if crit else Color("fff3c4"), crit)
+	Sfx.play("hit_heavy" if crit else "hit")
+	if hp <= 0.0:
+		dead = true
+		died.emit(self)
+
+
+func _apply_element(amount: float) -> void:
+	match element:
+		"fire":
+			burn_t = 2.0
+			burn_dps = maxf(burn_dps, amount * 0.25)
+		"ice":
+			slow_t = 1.5
+		"lightning":
+			if manager != null and randf() < 0.35:
+				var best: Enemy = null
+				var best_d := 60.0 * 60.0
+				for o in manager.in_radius(body_center(), 60.0):
+					var d := o.body_center().distance_squared_to(body_center())
+					if o != self and not o.dead and d < best_d:
+						best = o
+						best_d = d
+				if best != null:
+					Fx.bolt(get_parent(), body_center(), best.body_center())
+					best.take_damage(amount * 0.6, Vector2.ZERO, 0.0, false, false)
+
+
+## 기절: 예고 중이던 공격도 취소된다
+func stun(seconds: float) -> void:
+	stun_t = maxf(stun_t, seconds)
+	windup_t = 0.0
+
+
+func is_winding_up() -> bool:
+	return windup_t > 0.0
+
+
+## EnemyManager가 매 물리 프레임 부른다.
+func step(delta: float, desired: Vector2) -> void:
+	velocity = desired + knock
+	var fast := knock.length() > 60.0
+	knock = knock.move_toward(Vector2.ZERO, 600.0 * delta)
+	move_and_slide()
+	# 돌진에 밀려 벽·기둥에 부딪힘
+	if slam_damage > 0.0:
+		if fast and get_slide_collision_count() > 0:
+			var dmg := slam_damage
+			slam_damage = 0.0
+			knock = Vector2.ZERO
+			Fx.ring(get_parent(), body_center(), 14.0, Color(1.6, 1.3, 0.8))
+			take_damage(dmg, Vector2.ZERO, 0.0, true)
+		elif not fast:
+			slam_damage = 0.0
+	if absf(desired.x) > 1.0:
+		sprite.flip_h = desired.x < 0
+	if stun_t > 0.0:
+		stun_t -= delta
+	if slow_t > 0.0:
+		slow_t -= delta
+	if buff_t > 0.0:
+		buff_t -= delta
+	if burn_t > 0.0:
+		burn_t -= delta
+		_burn_tick += delta
+		if _burn_tick >= 0.5:
+			_burn_tick = 0.0
+			take_damage(burn_dps * 0.5, Vector2.ZERO, 0.0, false, false)
+		if burn_t <= 0.0:
+			burn_dps = 0.0
+	_update_visual(delta)
+
+
+func _update_visual(delta: float) -> void:
+	var c := Color.WHITE
+	var squash := Vector2.ONE
+	sprite.speed_scale = 1.0
+	if stun_t > 0.0:
+		c = STUN_COLOR
+		sprite.speed_scale = 0.0
+	elif windup_t > 0.0:
+		# 예고: 붉게 깜빡이며 웅크린다
+		var k := 1.0 - windup_t / maxf(def.windup, 0.01)
+		c = Color.WHITE.lerp(WINDUP_COLOR, 0.5 + 0.5 * k)
+		squash = Vector2(1.0 + 0.15 * k, 1.0 - 0.12 * k)
+		sprite.speed_scale = 0.0
+	elif burn_t > 0.0:
+		c = BURN_COLOR
+	elif slow_t > 0.0:
+		c = SLOW_COLOR
+	elif buff_t > 0.0:
+		c = Color(1.7, 0.75, 0.6)
+	elif elite:
+		c = Color(1.35, 1.15, 0.75)
+	if c == Color.WHITE:
+		c = def.tint
+	if def.hatch_time > 0.0:
+		# 알: 부화가 가까울수록 빠르게 꿈틀
+		var k := clampf(life_t / def.hatch_time, 0.0, 1.0)
+		var w := sin(life_t * (4.0 + 22.0 * k)) * (0.04 + 0.12 * k)
+		squash = Vector2(1.0 + w, 1.0 - w)
+		if k > 0.7:
+			c = c.lerp(Color(1.6, 0.8, 0.8), (k - 0.7) / 0.3 * (0.5 + 0.5 * sin(life_t * 20.0)))
+	if _flash > 0.0:
+		_flash -= delta
+		c = Color(4, 4, 4)
+	sprite.modulate = c
+	sprite.scale = squash * _base_scale
+
+
+## 엘리트 발밑의 금빛 고리
+class EliteRing extends Node2D:
+	var radius := 8.0
+	var _t := 0.0
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var a := 0.6 + 0.3 * sin(_t * 5.0)
+		draw_set_transform(Vector2(0, -1), 0.0, Vector2(1.0, 0.5))
+		draw_arc(Vector2.ZERO, radius, 0, TAU, 24, Color(2.0, 1.6, 0.6, a), 1.5)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

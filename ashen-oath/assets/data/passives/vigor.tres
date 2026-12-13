@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PassiveDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/upgrades/passive_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "vigor"
+display_name = "활력의 물약"
+description = "최대 체력 +{v}, 그만큼 회복"
+icon = "flask_red"
+max_level = 5
+stat = "max_hp"
+per_level = 20.0
+percent = false

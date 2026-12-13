@@ -1,0 +1,3 @@
+# Godot skips this folder. Browser one-shot prototypes and their evidence
+# screenshots are not game resources: without this file Godot imports them
+# (creating *.import files beside them) and would export them.

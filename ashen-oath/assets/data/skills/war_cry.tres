@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "war_cry"
+display_name = "도발 함성"
+short_name = "함성"
+description = "주변 적을 밀쳐내고 겁먹게 한다. 4초 동안 받는 피해 40% 감소."
+cooldown = 10.0
+damage = 6.0
+radius = 70.0
+duration = 4.0
+knockback = 160.0
+stun = 0.8
+value = 0.4
