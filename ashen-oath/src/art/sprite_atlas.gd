@@ -16,6 +16,8 @@ static func sheet() -> Texture2D:
 
 
 static func region(name: String) -> Rect2:
+	if ProcIcons.has(name):
+		return Rect2(0, 0, ProcIcons.SIZE, ProcIcons.SIZE)
 	_init_extra()
 	if _extra.has(name):
 		return Rect2(_extra[name][1])
@@ -25,7 +27,7 @@ static func region(name: String) -> Rect2:
 
 static func has(name: String) -> bool:
 	_init_extra()
-	return AtlasData.REGIONS.has(name) or _extra.has(name)
+	return AtlasData.REGIONS.has(name) or _extra.has(name) or ProcIcons.has(name)
 
 
 ## 0x72 시트 밖 그림은 모두 확장 묶음 한 장 (사제 영웅·마법 숲·Dajeki·붉은 악마 공격) — tools/sprites/pack_ext.gd
@@ -41,7 +43,9 @@ static func texture(name: String) -> AtlasTexture:
 	if not _textures.has(name):
 		var t := AtlasTexture.new()
 		_init_extra()
-		if _extra.has(name):
+		if ProcIcons.has(name):
+			t.atlas = ProcIcons.texture(name)  # 0.20.5: 코드로 그린 아이콘 (반지·장갑·장화 …)
+		elif _extra.has(name):
 			var path: String = _extra[name][0]
 			if not _extra_tex.has(path):
 				_extra_tex[path] = load(path)

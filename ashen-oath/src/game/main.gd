@@ -433,12 +433,17 @@ func _on_peer_left(id: int) -> void:
 			party.on_left(id)
 			coop_update_hold()
 		Fx.text(fx_layer, player.body_center() - Vector2(0, 24), "친구가 나갔다", Color("ffb36b"))
+	if party != null:
+		party.rescale()
 
 
 ## 손님: 방장이 나가면 판이 멈추므로 알리고 타이틀로
 func _on_host_left() -> void:
-	if not is_coop_guest() and coop != null and coop.host:
+	if coop != null and coop.host:
 		return
+	if _host_gone:
+		return
+	_host_gone = true
 	screen_fx.cutin("방장이 나갔다", Color("ffb36b"), 1.2)
 	Net.inst.leave()
 	await get_tree().create_timer(2.0, true, false, true).timeout
@@ -447,9 +452,12 @@ func _on_host_left() -> void:
 		get_tree().change_scene_to_file("res://src/game/title.tscn")
 
 
+var _host_gone := false
+
+
 func _on_net_status(s: String) -> void:
-	if s == "closed" or s == "failed":
-		Fx.text(fx_layer, player.body_center() - Vector2(0, 24), "연결이 끊겼다", Color("ff6b6b"))
+	if (s == "closed" or s == "failed") and party != null:
+		party.on_disconnected()
 
 
 ## 화면 밖 화살표로 가리킬 것: 보스, 리치 성물함, 계단
@@ -460,6 +468,8 @@ func _marker_targets() -> Array:
 			out.append([rp.global_position - Vector2(0, 8), rp.hero.color])
 	if ping != null:
 		out.append_array(ping.marker_items())
+	if interactions != null and is_instance_valid(interactions.merchant) and interactions.merchant.waiting():
+		out.append([interactions.merchant.global_position - Vector2(0, 10), Color("7dffa0")])
 	if is_instance_valid(boss) and not boss.dead and not boss.untargetable:
 		out.append([boss.body_center(), Color("e05aff")])
 		if boss is Lich:
@@ -639,6 +649,7 @@ func next_floor() -> void:
 	await _floor_stats(done)
 	player.input_enabled = true
 	screen_fx.cutin("%d층 · %s" % [floor_num, FloorLayout.NAMES[dungeon.layout]], UiKit.GOLD, 0.8)
+	interactions.announce_merchant()
 	oath.offer(floor_num)
 
 
@@ -846,11 +857,16 @@ func _on_roll_ended(passed: int) -> void:
 
 
 func add_xp(amount: float) -> void:
+	if LevelCap.reached(level):
+		return
 	xp += amount
-	while xp >= config.xp_to_next(level):
+	while xp >= config.xp_to_next(level) and not LevelCap.reached(level):
 		xp -= config.xp_to_next(level)
 		level += 1
 		_pending_levels += 1
+		if LevelCap.reached(level):
+			xp = 0.0
+			LevelCap.announce(self)
 	hud.set_xp(xp, config.xp_to_next(level), level)
 	if _pending_levels > 0 and not level_up.visible:
 		_open_level_up()
@@ -882,6 +898,9 @@ func _on_reroll() -> void:
 
 ## 레벨과 상관없이 카드 한 장 (보물 상자)
 func grant_bonus_card(title_text: String = "") -> void:
+	if LevelCap.reached(level):
+		LevelCap.chest_reward(self)
+		return
 	if title_text != "":
 		_bonus_title = title_text
 	_bonus_cards += 1
@@ -1008,6 +1027,7 @@ func coop_goto_floor(n: int) -> void:
 	await _floor_stats(done, show)
 	player.input_enabled = true
 	screen_fx.cutin("%d층 · %s" % [floor_num, FloorLayout.NAMES[dungeon.layout]], UiKit.GOLD, 0.8)
+	interactions.announce_merchant()
 	if not jumped:  # 다시 들어온 사람에게 서약 카드를 띄우면 고를 때까지 모두 멈춰 있었음
 		oath.offer(floor_num)
 

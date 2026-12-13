@@ -5,6 +5,7 @@ class_name LateJoin
 
 
 static func catch_up(main: Main, target: int) -> int:
+	target = mini(target, LevelCap.MAX)
 	if target <= main.level:
 		return 0
 	var n := 0

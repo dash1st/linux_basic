@@ -129,6 +129,45 @@ func rebuild_ui() -> void:
 	main.bond.partners = partners()
 
 
+## 0.20.5: 사람 수가 바뀌면(나감·다시 들어옴·연결 끊김) 적 체력·생성 배율을 지금 인원에 맞춘다 (방장 화면만).
+## 전엔 처음 인원 그대로라, 다 나가고 혼자 남아도 6명 몫의 적이 나왔다
+func rescale() -> void:
+	if main.coop == null or not main.coop.host:
+		return
+	var n := Net.inst.players.size() if Net.inst.active else 1
+	var hp := scale_for(n)
+	var pm := spawn_scale_for(n)
+	var sp := main.spawner
+	if sp.party_hp > 0.0:
+		main.enemies.hp_mult *= hp / sp.party_hp
+	if sp.party_mult > 0.0:
+		sp.rate_mult *= pm / sp.party_mult
+	sp.party_hp = hp
+	sp.party_mult = pm
+
+
+## 0.20.5: 판 도중 중계 서버와 연결이 끊김 (피드백 "다들 나가고 혼자 하다 보니 갑자기 보석·자석이 나왔다" —
+## 전엔 아무 말 없이 혼자 하기 규칙으로 바뀌었다). 방장: 동료를 지우고 "혼자 하기로 이어감"을 크게 알림.
+## 손님: 판이 방장 화면에서 돌아가므로 이어갈 수 없다 → 알리고 타이틀로
+var _gone := false
+
+
+func on_disconnected() -> void:
+	if _gone or main.coop == null:
+		return
+	_gone = true
+	if not main.coop.host:
+		main._on_host_left()
+		return
+	for id in main.remotes.keys():
+		main._on_peer_left(id)
+	Net.inst.players.clear()
+	rescale()
+	choosing.clear()
+	main.coop_update_hold()
+	main.screen_fx.cutin("연결이 끊겼다 — 혼자 하기로 이어감", Color("ffb36b"), 1.6)
+
+
 func on_left(id: int) -> void:
 	downed.erase(id)
 	choosing.erase(id)

@@ -80,7 +80,8 @@ static func summary(m: Main, floor_only: bool) -> Dictionary:
 	if m.loadout != null:
 		for id in m.loadout.passives:
 			var pd: PassiveDef = Registry.PASSIVES.get(id)
-			pas.append([pd.display_name if pd != null else str(id), int(m.loadout.passives[id])])
+			var lv := int(m.loadout.passives[id])
+			pas.append([pd.display_name if pd != null else str(id), lv, pd.total_text(lv) if pd != null else ""])
 	var tag := ""
 	if Net.inst.active:
 		tag = "P%d " % (Net.inst.order().find(Net.inst.my_id()) + 1)
@@ -126,23 +127,31 @@ func _build(title: String, mine: Dictionary, scope: String) -> void:
 	_root.add_child(head)
 	UiKit.wide(head, 6.0, 18.0)
 
-	# 왼쪽: 받은 능력 + 능력치
+	# 왼쪽: 받은 능력 (0.20.5 피드백 "수치가 궁금하다": 패시브마다 모은 효과를 옆에) + 지금 능력치 합계
 	var left := _panel(Vector2(-236, 28), Vector2(150, 144), "받은 능력", Color("c9a8ff"))
-	var y := 16.0
+	var y := 15.0
 	if mine["passives"].is_empty():
 		_line(left, "(없음)", y, UiKit.DIM)
-		y += 10.0
+		y += 9.0
 	for p in mine["passives"]:
-		_line(left, "%s  Lv%d" % [p[0], p[1]], y, UiKit.TEXT)
-		y += 10.0
-	y += 4.0
+		_line(left, "%s %d" % [p[0], p[1]], y, UiKit.TEXT)
+		if p.size() > 2 and str(p[2]) != "":
+			var v := _line(left, str(p[2]), y, Color("8fe3ff"))
+			v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			v.size.x = 140.0
+		y += 9.0
+	# 합계 (직업·맹세의 화로·반지까지 모두 더한 값) — 자리가 남는 만큼
 	var sl: Array = mine["stats"]
+	if not sl.is_empty() and y <= 124.0:
+		y += 2.0
+		_line(left, "합계", y, UiKit.DIM)
+		y += 9.0
 	for i in sl.size():
 		if y > 134.0:
 			break
-		_line(left, sl[i], y, Color("8fe3ff"), (i % 2) * 72.0)
+		_line(left, sl[i], y, Color("ffd98a"), (i % 2) * 72.0)
 		if i % 2 == 1:
-			y += 10.0
+			y += 9.0
 
 	# 가운데: 무기별 피해
 	var mid := _panel(Vector2(-80, 28), Vector2(170, 144), "무엇으로 때렸나", Color("ff9a4d"))

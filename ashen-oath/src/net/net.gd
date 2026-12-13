@@ -7,6 +7,10 @@ extends Node
 ## RPC는 모두 이 노드(/root/NetLink)에 둔다 — 중계 서버에는 게임 화면이 없어 다른 노드 경로가 없기 때문.
 ##
 ## 1단계: 대기실(접속·직업·방장 시작) + 각자 자기 캐릭터 위치를 보내 서로 보이기.
+##
+## 0.20.5 같은 와이파이 (중계 서버 없이): 방장 기기(PC·안드로이드 앱 — 브라우저는 서버가 될 수 없다)가 직접
+## 웹소켓 서버(번호 1)가 되고 플레이어도 된다 (lan_host). 중계 서버가 하던 대기실·시작·나감 처리를 방장이 그대로 하고,
+## 손님끼리 오가는 RPC는 Godot 서버 중계(server_relay)가 넘긴다. 손님은 초대 코드(LanCode)로 방장 주소를 찾는다.
 
 signal players_changed
 signal game_started
@@ -28,6 +32,8 @@ const PORT := 8061
 ## https 페이지에서는 같은 주소의 이 경로로 (Tailscale serve가 중계 서버로 넘긴다)
 const WSS_PATH := "/mp"
 const MAX_PLAYERS := 6
+## 같은 와이파이 방장이 여는 포트
+const LAN_PORT := 8062
 ## 중계 서버가 받는 최대 인원 (테스트는 줄여서 "가득"을 만든다)
 var max_players := MAX_PLAYERS
 ## 살아 있음 신호 간격 / 이만큼 아무 소식이 없으면 중계 서버가 내보낸다 (휴대폰 화면이 꺼지거나 탭이 잠들면
@@ -40,6 +46,8 @@ const STALE_ON_JOIN := 6.0
 ## 협동 판 진행 중
 var active := false
 var is_relay := false
+## 같은 와이파이 방장 (서버이면서 플레이어)
+var lan_host := false
 var status := "closed"
 ## peer_id → {"hero": 직업 id, "name": 이름}
 var players := {}
@@ -108,8 +116,33 @@ func start_relay(port: int = PORT) -> int:
 	multiplayer.multiplayer_peer = peer
 	is_relay = true
 	_set_status("connected")
-	multiplayer.peer_disconnected.connect(_on_relay_peer_left)
+	if not multiplayer.peer_disconnected.is_connected(_on_relay_peer_left):
+		multiplayer.peer_disconnected.connect(_on_relay_peer_left)
 	return OK
+
+
+## 같은 와이파이: 이 기기가 방을 연다 (서버 + 방장 플레이어). 웹에서는 안 된다
+func host_lan(hero: String, nick: String = "", port: int = LAN_PORT) -> int:
+	leave()
+	if OS.has_feature("web"):
+		_set_status("failed")
+		return ERR_UNAVAILABLE
+	var err := start_relay(port)
+	if err != OK:
+		_set_status("failed")
+		return err
+	lan_host = true
+	game_on = false
+	players.clear()
+	players[my_id()] = {"hero": hero, "name": nick}
+	host_id = my_id()
+	players_changed.emit()
+	return OK
+
+
+## 같은 와이파이 방장: 나에게는 RPC 대신 바로 부른다 (call_local이 아닌 RPC는 나 자신에게 보낼 수 없다)
+func _is_me(pid: int) -> bool:
+	return lan_host and pid == my_id()
 
 
 func _on_relay_peer_left(id: int) -> void:
@@ -120,11 +153,16 @@ func _on_relay_peer_left(id: int) -> void:
 	players.erase(id)
 	if host_id == id:
 		host_id = players.keys().min() if not players.is_empty() else 0
+	if lan_host:
+		host_id = my_id()
 	if players.is_empty():
 		game_on = false  # 모두 나가면 방도 없어진다 (다음 사람은 새 대기실)
 		host_id = 0
 	for pid in players:
-		_left.rpc_id(pid, id)  # 남은 사람에게만 (끊기는 사람에게 보내면 오류)
+		if _is_me(pid):
+			_left(id)
+		else:
+			_left.rpc_id(pid, id)  # 남은 사람에게만 (끊기는 사람에게 보내면 오류)
 	_broadcast_lobby()
 
 
@@ -188,21 +226,33 @@ func _register(hero: String, nick: String) -> void:
 		# 판 진행 중에 들어옴 → 바로 그 판으로 (방장이 층을 알려 준다)
 		_begin.rpc_id(id, players, host_id, seed_value)
 		_joined.rpc(id)
+		if lan_host:
+			_joined(id)
 
 
 @rpc("any_peer", "reliable")
 func _start_request() -> void:
 	_touch()
 	if is_relay and multiplayer.get_remote_sender_id() == host_id:
-		seed_value = randi()
-		game_on = true
-		for pid in players:
+		_do_start()
+
+
+func _do_start() -> void:
+	seed_value = randi()
+	game_on = true
+	for pid in players:
+		if _is_me(pid):
+			_begin(players.duplicate(), host_id, seed_value)
+		else:
 			_begin.rpc_id(pid, players, host_id, seed_value)  # 방이 가득이라 못 들어온 사람은 빼고
 
 
 func _broadcast_lobby() -> void:
 	for pid in players:
-		_lobby.rpc_id(pid, players, host_id)
+		if _is_me(pid):
+			_lobby(players.duplicate(), host_id)
+		else:
+			_lobby.rpc_id(pid, players, host_id)
 
 
 # ─── 손님 (휴대폰) ───
@@ -232,7 +282,19 @@ func leave() -> void:
 	active = false
 	players.clear()
 	host_id = 0
-	if multiplayer.has_multiplayer_peer() and not is_relay:
+	if lan_host:
+		# 같은 와이파이 방장: 서버를 닫는다 (손님들은 "방장이 나갔다")
+		lan_host = false
+		is_relay = false
+		game_on = false
+		_seen.clear()
+		_hb_ok.clear()
+		if multiplayer.peer_disconnected.is_connected(_on_relay_peer_left):
+			multiplayer.peer_disconnected.disconnect(_on_relay_peer_left)
+		if multiplayer.has_multiplayer_peer():
+			multiplayer.multiplayer_peer.close()
+		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	elif multiplayer.has_multiplayer_peer() and not is_relay:
 		multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	for c in multiplayer.connected_to_server.get_connections():
@@ -247,12 +309,18 @@ func leave() -> void:
 
 ## 대기실에서 직업을 바꿨을 때
 func set_hero(hero: String) -> void:
-	if connected():
+	if lan_host:
+		if players.has(my_id()):
+			players[my_id()]["hero"] = hero
+		_broadcast_lobby()
+	elif connected():
 		_register.rpc_id(1, hero, "")
 
 
 func request_start() -> void:
-	if is_host():
+	if lan_host:
+		_do_start()
+	elif is_host():
 		_start_request.rpc_id(1)
 
 
@@ -294,7 +362,7 @@ func _full() -> void:
 
 ## 판 중 사건 보내기. to = 0이면 모두에게 (중계 서버가 넘겨줌)
 func send(to: int, kind: String, args: Array = [], reliable: bool = true) -> void:
-	if not (active and connected()) or is_relay or to == my_id():
+	if not (active and connected()) or (is_relay and not lan_host) or to == my_id():
 		return
 	if reliable:
 		if to == 0:
@@ -321,14 +389,14 @@ func send_stun(id: int, seconds: float) -> void:
 @rpc("any_peer", "reliable")
 func _ev(kind: String, args: Array) -> void:
 	_touch()
-	if not is_relay:
+	if not is_relay or lan_host:
 		event.emit(multiplayer.get_remote_sender_id(), kind, args)
 
 
 @rpc("any_peer", "unreliable_ordered")
 func _evu(kind: String, args: Array) -> void:
 	_touch()
-	if not is_relay:
+	if not is_relay or lan_host:
 		event.emit(multiplayer.get_remote_sender_id(), kind, args)
 
 
@@ -341,7 +409,7 @@ func send_state(data: Dictionary) -> void:
 @rpc("any_peer", "unreliable_ordered")
 func _state(data: Dictionary) -> void:
 	_touch()
-	if is_relay:
+	if is_relay and not lan_host:
 		return
 	state_received.emit(multiplayer.get_remote_sender_id(), data)
 

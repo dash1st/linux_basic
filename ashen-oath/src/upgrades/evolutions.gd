@@ -26,11 +26,12 @@ const LIST := {
 
 
 ## 진화한 무기 아이콘 (0.20.2: 0x72 시트에 있었지만 안 쓰던 무기 그림). 없으면 원래 아이콘
+## 0.20.5: 이름과 안 맞던 것(성채 방패=전투 도끼, 태양 화구=검, 천둥 심판=철퇴 …)은 코드로 그린 아이콘으로
 const ICONS := {
-	"shield_bash": "weapon_waraxe", "fireball": "weapon_red_gem_sword", "throwing_axe": "weapon_double_axe",
-	"holy_aura": "weapon_golden_sword", "lightning": "weapon_mace", "frost_orbit": "weapon_machete",
-	"dagger": "weapon_katana", "war_hammer": "weapon_hammer", "shadow_spikes": "weapon_cleaver",
-	"holy_lance": "weapon_anime_sword", "longbow": "weapon_bow_2",
+	"shield_bash": "pi_shield_gold", "fireball": "pi_sun", "throwing_axe": "weapon_double_axe",
+	"holy_aura": "pi_halo_gold", "lightning": "pi_bolt_storm", "frost_orbit": "pi_crown_ice",
+	"dagger": "weapon_katana", "war_hammer": "weapon_hammer", "shadow_spikes": "pi_spikes_big",
+	"holy_lance": "pi_lance_gold", "longbow": "weapon_bow_2", "shuriken": "pi_shuriken_dark",
 }
 
 

@@ -3,7 +3,7 @@
 # Godot 경로는 GODOT 환경 변수 또는 PATH의 godot.
 $godot = if ($env:GODOT) { $env:GODOT } else { "godot" }
 $tests = @("smoke_test", "combat_test", "action_test", "content_test", "hero_test", "boss_test",
-           "floor_boss_test", "meta_test", "shadow_test", "mini_test", "polish_test", "evo_test", "new_boss_test", "tree_test", "feel_test", "combo_test", "ranged_test", "oath_test", "stats_test", "terrain_test", "shop_test", "class_test", "asset_test", "difficulty_test", "boss_room_test", "forest_test", "camp_test", "lowspec_test")
+           "floor_boss_test", "meta_test", "shadow_test", "mini_test", "polish_test", "evo_test", "new_boss_test", "tree_test", "feel_test", "combo_test", "ranged_test", "oath_test", "stats_test", "terrain_test", "shop_test", "class_test", "asset_test", "difficulty_test", "boss_room_test", "forest_test", "camp_test", "lowspec_test", "feedback_0205_test")
 $failed = 0
 # 테스트 기록 파일은 매번 새로: 도중에 멈춘 테스트가 남긴 해금(예: 시작 선물 카드)이 다음 테스트를 막지 않게 (2026-12-12)
 $projName = ([regex]::Match([IO.File]::ReadAllText((Join-Path (Get-Location) "project.godot"), [Text.Encoding]::UTF8), 'config/name="([^"]+)"')).Groups[1].Value
@@ -81,6 +81,17 @@ foreach ($r in @("a", "b", "c", "d")) {
     "$out" | Set-Content "build/test-logs/coop7_test-$r.log" -Encoding utf8
 }
 Stop-Process -Id $relay.Id -Force -ErrorAction SilentlyContinue
+# 0.20.5 같은 와이파이: 중계 서버 없이 a가 방(서버)을 열고 b가 붙는다
+$a = Start-Job -ScriptBlock { param($g, $d, $p) Set-Location $d; & $g --headless --path . -s "res://tools/scripts/lan_test.gd" -- a $p 2>&1 | Out-String } -ArgumentList $godot, (Get-Location).Path, 8095
+Start-Sleep -Seconds 4
+$outB = & $godot --headless --path . -s "res://tools/scripts/lan_test.gd" -- b 8095 2>&1 | Out-String
+$null = Wait-Job -Job $a -Timeout 120
+$outA = Receive-Job -Job $a
+Remove-Job -Job $a -Force
+$pairs += ,@("lan_test (a)", "$outA")
+$pairs += ,@("lan_test (b)", $outB)
+"$outA" | Set-Content "build/test-logs/lan_test-a.log" -Encoding utf8
+$outB | Set-Content "build/test-logs/lan_test-b.log" -Encoding utf8
 foreach ($pair in $pairs) {
     $line = ($pair[1] -split "`n" | Where-Object { $_ -match "RESULT" } | Select-Object -Last 1)
     if (-not $line) { $line = "RESULT: 실행 실패" }

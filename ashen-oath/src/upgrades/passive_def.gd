@@ -25,3 +25,20 @@ func desc() -> String:
 	else:
 		v = str(snappedf(per_level, 0.01))
 	return description.replace("{v}", v)
+
+
+## 0.20.5: 층 결과 화면용 — lv단계까지 모은 효과 (예: "피해 +30%", "재사용 -16%", "최대 체력 +40")
+const STAT_NAMES := {"damage": "피해", "cooldown": "재사용", "area": "범위", "move": "이동", "pickup": "줍는 거리",
+	"max_hp": "최대 체력", "amount": "투사체", "armor": "방어", "rage": "분노", "heal": "받는 회복",
+	"parry": "패링 시간", "crit": "치명타", "xp": "경험치"}
+
+
+func total_text(lv: int) -> String:
+	var v := per_level * lv
+	var nm: String = STAT_NAMES.get(stat, stat)
+	if stat == "parry":
+		return "%s +%.2f초" % [nm, v]
+	if percent:
+		var sg := "-" if stat == "cooldown" else "+"
+		return "%s %s%d%%" % [nm, sg, roundi(v * 100.0)]
+	return "%s +%s" % [nm, str(roundi(v)) if is_equal_approx(v, roundf(v)) else str(snappedf(v, 0.01))]

@@ -99,7 +99,7 @@ func _do_place() -> void:
 	# 떠돌이 상인 (시드로 정해져 협동도 모두 같은 자리에)
 	if main.floor_num >= Merchant.MIN_FLOOR and _rng.randf() < merchant_chance:
 		merchant = Merchant.new()
-		_add(merchant, _free_spot(140.0, 16.0))
+		_add(merchant, near_start_spot(Merchant.NEAR_START, 16.0))
 	# 사슬에 묶인 사람 (풀어 주면 보답 + 매복). 상인 다음에 (원래 배치 순서를 바꾸지 않게)
 	if main.floor_num >= Captive.MIN_FLOOR and _extra_rng.randf() < captive_chance:
 		var cp := Captive.new()
@@ -126,6 +126,32 @@ func _do_place() -> void:
 				break
 		_add(a, pa)
 		_add(b, pb)
+
+
+## 층에 들어왔을 때: 상인이 와 있으면 알림 (0.20.5)
+func announce_merchant() -> void:
+	if not is_instance_valid(merchant) or not merchant.waiting():
+		return
+	await get_tree().create_timer(1.0, false).timeout
+	if is_instance_valid(merchant) and merchant.waiting() and is_instance_valid(main):
+		Fx.text(main.fx_layer, main.player.body_center() - Vector2(0, 30), "떠돌이 상인이 와 있다! (초록 점)", Color("7dffa0"), 9)
+
+
+## 층 시작 자리에서 dist쯤 떨어진 트인 곳 (난수 없이 — 협동 양쪽이 같은 자리)
+func near_start_spot(dist: float, clearance: float = 14.0) -> Vector2:
+	var c := main.dungeon.center()
+	for ring in 4:
+		for k in 12:
+			var q := c + Vector2.from_angle(-PI / 2.0 + k * TAU / 12.0) * (dist + ring * 24.0)
+			if main.dungeon.is_blocked(q, clearance):
+				continue
+			var crowded := false
+			for it in items:
+				if is_instance_valid(it) and it.position.distance_to(q) < 30.0:
+					crowded = true
+			if not crowded:
+				return q
+	return hatch_spot(c + Vector2(0, -dist))
 
 
 ## 사다리 자리: near 가까이 트인 곳

@@ -90,7 +90,7 @@ func _run() -> void:
 		main.interactions.reset(1000 + s * 1000)
 		if main.interactions.merchant != null:
 			seen += 1
-	_check(seen >= 10 and seen <= 30, "층마다 반쯤 나옴 (40층 중 %d)" % seen)
+	_check(seen == 40, "0.20.5: 2층부터 매 층 나옴 (40층 중 %d)" % seen)
 
 	# 2) 상점
 	Interactions.merchant_chance = 1.0

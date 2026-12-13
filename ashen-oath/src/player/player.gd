@@ -257,6 +257,22 @@ func hurt(amount: float, from: Vector2 = Vector2.INF, attacker: Node = null) -> 
 	return result
 
 
+## 피할 수 없는 체력 깎기 (0.20.5 미믹: 연 사람 최대 체력의 frac). 방어·막기·무적과 상관없이, 쓰러뜨리지는 않음 (1은 남김)
+func lose_hp_pct(frac: float) -> float:
+	if dead:
+		return 0.0
+	var amt := minf(max_hp() * frac, maxf(0.0, hp - 1.0))
+	if amt <= 0.0:
+		return 0.0
+	RunStats.taken += amt
+	hp -= amt
+	hurt_taken.emit(amt)
+	Sfx.play("hurt")
+	hp_changed.emit(hp, max_hp())
+	Fx.damage_number(get_parent(), global_position - Vector2(0, 20), amt, Color("ff5a5a"))
+	return amt
+
+
 ## 균형의 심판자의 심판: 막기·구르기·방패·무적 시간과 상관없이 쓰러진다
 func judge() -> void:
 	if dead:

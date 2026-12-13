@@ -39,7 +39,7 @@ func can_use() -> bool:
 func interact_by(me: bool) -> void:
 	opened = true
 	if mimic:
-		_bite()
+		_bite(me)
 		return
 	_sprite.play("open")
 	Fx.ring(get_parent(), global_position - Vector2(0, 8), 18.0, Color(2.0, 1.7, 0.7), 0.3)
@@ -62,11 +62,19 @@ func interact_by(me: bool) -> void:
 	tw.tween_callback(queue_free)
 
 
-## 미믹이 깨어남: 이빨 그림 → 상자는 사라지고 미믹(적)이 나온다. 층이 깊을수록 단단하다
-func _bite() -> void:
+## 0.20.5: 미믹을 연 사람은 무조건 최대 체력의 이만큼을 물린다
+const MIMIC_BITE := 0.1
+
+
+## 미믹이 깨어남: 이빨 그림 → 상자는 사라지고 미믹(적)이 나온다. 층이 깊을수록 단단하다.
+## 연 사람(me)은 무조건 최대 체력 10%를 물린다 (막기·구르기·방어와 상관없이, 쓰러지지는 않음)
+func _bite(me: bool = false) -> void:
 	_sprite.play("bite")
 	Sfx.play("swing")
 	Fx.text(get_parent(), global_position - Vector2(0, 26), "미믹이다!", Color("ff6a5a"), 11)
+	if me and is_instance_valid(main) and main.player != null:
+		main.player.lose_hp_pct(MIMIC_BITE)
+		main.camera.shake(3.0)
 	await get_tree().create_timer(0.45).timeout
 	if not is_instance_valid(main):
 		return

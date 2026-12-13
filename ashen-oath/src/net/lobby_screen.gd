@@ -10,6 +10,9 @@ var _list: Label
 var _start: Button
 var _addr: Label
 var _hero: Label
+## 0.20.5 같은 와이파이로 들어왔나 ("" = 중계 서버, "host" = 내가 방, "join" = 코드로 참가)
+var lan := ""
+var _lan_panel: LanPanel
 
 
 func _ready() -> void:
@@ -55,6 +58,9 @@ func _ready() -> void:
 	UiKit.place(_start, Vector2(0.5, 1), Vector2(-106, -40), Vector2(100, 24))
 	var back := _button("나가기", close)
 	UiKit.place(back, Vector2(0.5, 1), Vector2(6, -40), Vector2(100, 24))
+	var wifi := _button("같은 와이파이", _open_lan)
+	wifi.name = "LanButton"
+	UiKit.place(wifi, Vector2(1, 0), Vector2(-112, 10), Vector2(104, 20))
 	var low := Perf.toggle_button()
 	low.name = "LowSpecButton"
 	add_child(low)
@@ -63,8 +69,55 @@ func _ready() -> void:
 	Net.inst.status_changed.connect(_refresh.unbind(1))
 	Net.inst.players_changed.connect(_refresh)
 	Net.inst.game_started.connect(_on_started)
+	_join_relay()
+
+
+func _join_relay() -> void:
+	lan = ""
 	var url := Net.default_url()
 	_addr.text = "중계 서버: " + url
+	Net.inst.join(url, GameState.net_hero())
+	_refresh()
+
+
+# ─── 같은 와이파이 (0.20.5) ───
+
+func _open_lan() -> void:
+	if _lan_panel != null:
+		return
+	_lan_panel = LanPanel.new()
+	add_child(_lan_panel)
+	_lan_panel.hosted.connect(func():
+		_close_lan()
+		host_lan())
+	_lan_panel.joined.connect(func(url: String):
+		_close_lan()
+		join_lan(url))
+	_lan_panel.back.connect(_close_lan)
+
+
+func _close_lan() -> void:
+	if _lan_panel != null:
+		_lan_panel.queue_free()
+		_lan_panel = null
+
+
+func host_lan() -> void:
+	lan = "host"
+	var err := Net.inst.host_lan(GameState.net_hero())
+	var ip := LanCode.my_ip()
+	if err != OK:
+		_addr.text = "방을 열지 못했습니다 (포트 %d 사용 중?)" % Net.LAN_PORT
+	elif ip == "":
+		_addr.text = "와이파이 주소를 찾지 못했습니다 — 와이파이에 연결돼 있나요?"
+	else:
+		_addr.text = "초대 코드: %s   (주소 %s)" % [LanCode.code_for(ip), ip]
+	_refresh()
+
+
+func join_lan(url: String) -> void:
+	lan = "join"
+	_addr.text = "같은 와이파이: " + url
 	Net.inst.join(url, GameState.net_hero())
 	_refresh()
 
@@ -86,7 +139,7 @@ func _button(text: String, cb: Callable) -> Button:
 func _refresh() -> void:
 	match Net.inst.status:
 		"connecting": _status.text = "접속 중..."
-		"failed": _status.text = "접속 실패 — PC에서 중계 서버가 켜져 있는지 확인하세요"
+		"failed": _status.text = ("접속 실패 — 같은 와이파이인지, 초대 코드가 맞는지 확인하세요" if lan != "" else "접속 실패 — PC에서 중계 서버가 켜져 있는지 확인하세요")
 		"full": _status.text = "방이 가득 찼습니다 (%d명)" % Net.MAX_PLAYERS
 		"closed": _status.text = "연결이 끊겼습니다"
 		_:
@@ -130,5 +183,8 @@ func close() -> void:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).physical_keycode == KEY_ESCAPE:
-		close()
+		if _lan_panel != null:
+			_close_lan()
+		else:
+			close()
 		get_viewport().set_input_as_handled()

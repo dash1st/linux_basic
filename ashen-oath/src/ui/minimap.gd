@@ -55,6 +55,8 @@ func _draw() -> void:
 			draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), UiKit.GOLD if on else Color(0.6, 0.5, 0.2))
 		elif it is Chest and not (it as Chest).opened:
 			draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), Color("ffd34d"))
+		elif it is Merchant and (it as Merchant).waiting():
+			draw_rect(Rect2(p - Vector2(1.5, 1.5), Vector2(3, 3)), Color("7dffa0"))
 		elif it is BloodAltar and it.can_use():
 			draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), Color("ff5a7a"))
 	# 보스·미니보스

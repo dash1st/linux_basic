@@ -109,6 +109,7 @@ func on_rejoin(id: int) -> void:
 		Net.inst.send(id, "choosing", [true])
 
 	Fx.text(main.fx_layer, main.player.body_center() - Vector2(0, 24), "친구가 다시 들어왔다", Color("8fe3ff"))
+	main.party.rescale()
 	# 층은 손님 화면이 다 만들어진 뒤 손님이 "hello"로 물어보면 알려 준다
 
 
