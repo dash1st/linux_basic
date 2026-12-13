@@ -1,0 +1,46 @@
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+# 별빛 러너 — 인계 문서 (2026-12-13, 클라우드 세션 → 데스크탑 세션)
+
+## 무엇인가
+- 원터치 러너 브라우저 게임. 등불 든 꼬마가 밤 지붕을 달리며 굴뚝·까마귀·틈을 피하고 별을 모은다.
+- 조작: 탭 점프 / 길게 누르면 높이 / 공중 탭 2단 점프 (PC: Space, ↑, W).
+- 순수 HTML + Canvas 2D + JS, 빌드 과정 없음. `index.html`을 열면 실행된다.
+
+## 파일 (저장소 `dash1st/linux_basic`, 브랜치 `claude/game-dev-setup-wmquoc`)
+| 파일 | 내용 |
+|---|---|
+| `my-game/prototypes/star-runner/index.html` | 게임 본체 + 랭킹 코드 |
+| `my-game/prototypes/star-runner/config.js` | 모든 튜닝 값 (`window.CONFIG`, value/min/max/step) |
+| `my-game/prototypes/star-runner/brief.md` | 기획 요약 |
+| `arcade/server.py` | 게임 목록 서버: 정적 파일 + 랭킹 API |
+| `arcade/serve.ps1` | 게임 연결(junction) 만들고 server.py를 8060 포트로 띄움 |
+| `arcade/index.html` | 게임 목록 페이지. 별빛 러너 카드에 [데스크탑] [claude.ai] 버튼 |
+
+## 실행되는 곳 두 군데 (랭킹은 서로 따로)
+1. **claude.ai 링크**: https://claude.ai/artifact/Aq2ZDfHs8KxTcK58eM2xni
+   - 랭킹 저장소: claude.ai 아티팩트 db, `scores/<사용자 id>` 문서 하나에 `{nick, best, stars, at}`.
+   - 규칙: 모두 읽기, 각자 자기 문서만 쓰기. 공개 링크·보기 권한 사용자는 볼 수만 있음 (개인 요금제 제한). 편집자로 초대해야 기록 등록 가능.
+   - 이 링크를 고치는 것은 claude.ai 아티팩트 게시 도구가 있는 세션에서만 된다. 데스크탑 세션에서 `index.html`을 고친 뒤 claude.ai 링크에도 반영하려면 그 기능이 있는 세션에서 다시 게시해야 한다.
+2. **데스크탑 게임 목록 서버**: http://localhost:8060/star-runner/ (휴대폰: https://lg-sean.tailfc29e8.ts.net/star-runner/, Tailscale 기기만)
+   - `arcade/serve.ps1`이 `arcade/star-runner` → `my-game/prototypes/star-runner` 연결을 만든다 (늘 최신 파일).
+   - 랭킹 API: `GET /api/scores?game=star-runner&player=<id>`, `POST /api/scores {game, player, nick, score, stars}`.
+   - 점수 파일: `arcade/data/scores.json` (커밋 안 함, 지우면 초기화). 플레이어는 브라우저별 무작위 id(localStorage `starRunnerPlayer`).
+- 게임은 `window.claude`가 있으면 claude.ai 랭킹, http로 열리면 서버 랭킹, 파일로 열면 "랭킹 없음" 안내.
+- 개인 최고 기록은 별도로 브라우저 localStorage(`starRunnerBest`), 닉네임은 `starRunnerNick`.
+
+## 지금까지 한 일
+1. Claude Code Game Studios 템플릿을 `my-game/`에 설치하고, Web 방식으로 별빛 러너 제작.
+2. 버그 수정: 숨겨진 게임오버 카드가 탭을 막던 문제, 세로 화면에서 앞이 거의 안 보이던 문제(최소 460유닛 가로로 보이게 확대), 한글 깨짐(charset, 데스크탑 세션이 수정).
+3. 랭킹 TOP 10 + 닉네임 (claude.ai 쪽).
+4. 데스크탑 서버 랭킹: `python -m http.server`를 `arcade/server.py`로 교체.
+5. 게임 목록 페이지에 claude.ai 링크 버튼 추가.
+- 확인: 헤드리스 Chromium(휴대폰 크기)으로 플레이, 오류 없음. 서버 랭킹은 클라우드에서 server.py를 띄워 등록·표시·덮어쓰기 방지·잘못된 요청 거절까지 확인.
+
+## 아직 안 된 것 (다음 세션이 할 일)
+1. **데스크탑에서 새 서버 실행 확인 안 됨.** 순서:
+   - `git pull origin claude/game-dev-setup-wmquoc`
+   - `powershell -ExecutionPolicy Bypass -File arcade/serve.ps1`
+   - http://localhost:8060/api/scores?game=star-runner 에서 `{"top": ...}` JSON이 나오면 성공. 404면 예전 `http.server`가 떠 있는 것.
+   - 주의: `serve.ps1`은 이미 있는 `arcade/star-runner`가 진짜 폴더면 건너뛴다(예전 복사본이 폴더로 있으면 지우거나 옮겨야 함). 예전 복사본 `my-game/build/releases/v0.1.0-star-runner`는 더 이상 연결하지 않는다.
+2. 실제 휴대폰에서 두 랭킹 모두 기록 등록되는지 확인.
+3. 난이도 체감 미확인 (자동 테스트는 몇 초 만에 굴뚝에 부딪힘). 조절은 `config.js`.
