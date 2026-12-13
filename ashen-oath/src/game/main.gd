@@ -102,6 +102,8 @@ var coop: CoopSync
 var downed := false
 ## 협동 동료 여럿 (쓰러짐·일으키기·성직자·카드 고르기·관전)
 var party: CoopParty
+## 잿불로 부활했다 (다시 끝나도 판 수를 또 세지 않게, PaidRevive)
+var revived_paid := false
 var _send_t := 0.0
 ## 도감에 더할 것 (판 끝·층 이동 때 저장)
 var codex_pending := {}
@@ -284,6 +286,7 @@ func _ready() -> void:
 	level_up.reroll_requested.connect(_on_reroll)
 	game_over.restart_requested.connect(_restart)
 	game_over.continue_requested.connect(continue_endless)
+	game_over.revive_requested.connect(func(): PaidRevive.request(self))
 
 	Enemy.local_hero = player.hero.id
 	Enemy.remote_hero = ""
@@ -725,7 +728,7 @@ func _finish(victory: bool) -> Dictionary:
 	Codex.flush(codex_pending)
 	var r := _result(victory or endless)
 	r["endless"] = endless
-	r["new_record"] = GameState.submit(player.hero.id, r, not endless)
+	r["new_record"] = GameState.submit(player.hero.id, r, not endless and not revived_paid)
 	r["diff_opened"] = Difficulty.record(player.hero.id, r) and not endless
 	# 잿불: 이 판 전체 보상에서 이미 받은 만큼 뺀다 (정복 때 한 번 받음)
 	var total := int(Meta.reward(r) * rings.ember_mult() * Difficulty.info()["ember"]) + combo_embers + oath.embers
@@ -856,6 +859,7 @@ func _on_roll_ended(passed: int) -> void:
 
 func add_xp(amount: float) -> void:
 	if LevelCap.reached(level):
+		LevelCap.overflow_xp(self, amount)
 		return
 	xp += amount
 	while xp >= config.xp_to_next(level) and not LevelCap.reached(level):
@@ -864,6 +868,7 @@ func add_xp(amount: float) -> void:
 		_pending_levels += 1
 		if LevelCap.reached(level):
 			xp = 0.0
+			LevelCap.filling = loadout.has_weapon_upgrade()
 			LevelCap.announce(self)
 	hud.set_xp(xp, config.xp_to_next(level), level)
 	if _pending_levels > 0 and not level_up.visible:
@@ -881,9 +886,14 @@ func _open_level_up() -> void:
 		level_up.rerolls = 0
 		level_up.open(rings.roll_choices(3), level, "반지 선택")
 	elif _pending_levels > 0:
-		level_up.open(loadout.roll_choices(3), level - _pending_levels + 1)
+		level_up.open(_roll_cards(), level - _pending_levels + 1)
 	else:
-		level_up.open(loadout.roll_choices(3), level, _bonus_title)
+		level_up.open(_roll_cards(), level, _bonus_title)
+
+
+## 카드 세 장 (만렙 뒤 카드는 무기만 — 다시 뽑기도 같은 규칙)
+func _roll_cards() -> Array[Dictionary]:
+	return loadout.roll_choices(3, LevelCap.reached(level) and _pending_levels == 0)
 
 
 func _on_reroll() -> void:
@@ -891,14 +901,16 @@ func _on_reroll() -> void:
 		return
 	rerolls -= 1
 	level_up.rerolls = rerolls
-	level_up.reopen(loadout.roll_choices(3))
+	level_up.reopen(_roll_cards())
 
 
 ## 레벨과 상관없이 카드 한 장 (보물 상자)
 func grant_bonus_card(title_text: String = "") -> void:
 	if LevelCap.reached(level):
-		LevelCap.chest_reward(self)
-		return
+		if not loadout.has_weapon_upgrade():
+			LevelCap.chest_reward(self)
+			return
+		title_text = LevelCap.WEAPON_TITLE
 	if title_text != "":
 		_bonus_title = title_text
 	_bonus_cards += 1

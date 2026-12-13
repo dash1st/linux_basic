@@ -1,6 +1,6 @@
 extends SceneTree
 ## 0.20.5 피드백 테스트: 미믹 물기(연 사람 최대 체력 10%, 무조건·안 쓰러짐), 상인(2층부터 매 층·시작 자리 가까이·
-## 미니맵·화살표), 층 결과의 패시브 수치, 만렙(경험치 멈춤·상자는 아이템), 장판 겹침·중첩 제한, 아이콘이 이름에 맞음
+## 미니맵·화살표), 층 결과의 패시브 수치, 만렙(경험치 멈춤·상자는 아이템 — 무기가 다 강할 때), 장판 겹침·중첩 제한, 아이콘이 이름에 맞음
 
 var _fails := 0
 var main: Main
@@ -100,15 +100,19 @@ func _run() -> void:
 	main.add_xp(main.config.xp_to_next(main.level) * 3.0)
 	_check(main.level == LevelCap.MAX, "만렙에서 멈춤 (Lv %d)" % main.level)
 	_check(main.xp == 0.0, "만렙이면 경험치가 쌓이지 않음")
+	# 0.20.8: 무기를 다 강하게 했으면 예전처럼 멈춤 (무기 카드가 남은 경우는 feedback_0208_test)
+	for w in main.loadout.weapons.values():
+		(w as Weapon).level = (w as Weapon).def.max_level
+	var slots0: int = main.config.weapon_slots
+	main.config.weapon_slots = main.loadout.weapons.size()
+	main._bonus_cards = 0
 	main.add_xp(9999.0)
-	_check(main.level == LevelCap.MAX and main.xp == 0.0, "더 먹어도 그대로")
+	_check(main.level == LevelCap.MAX and main.xp == 0.0 and main._bonus_cards == 0, "무기도 다 강하면 더 먹어도 그대로")
 	_check(main.hud.level_label.text.contains("만렙"), "HUD에 만렙 표시: " + main.hud.level_label.text)
 	var bonus0: int = main._bonus_cards
-	var items0 := 0
-	for k in ItemDefs.ORDER:
-		items0 += main.items.count(k) if main.items.has_method("count") else 0
 	main.grant_bonus_card("보물 상자!")
-	_check(main._bonus_cards == bonus0, "만렙엔 보물 상자가 카드를 안 줌")
+	_check(main._bonus_cards == bonus0, "무기도 다 강하면 만렙 보물 상자는 카드 대신 아이템")
+	main.config.weapon_slots = slots0
 	main.level_up.visible = false
 	_check(LateJoin.catch_up(main, LevelCap.MAX + 20) == 0, "따라잡기도 만렙까지만")
 

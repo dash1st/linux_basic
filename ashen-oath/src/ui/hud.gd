@@ -140,7 +140,7 @@ func set_hp(hp: float, max_hp: float) -> void:
 
 func set_xp(xp: float, need: float, level: int) -> void:
 	xp_bar.max_value = need
-	xp_bar.value = need if LevelCap.reached(level) else xp
+	xp_bar.value = need if LevelCap.reached(level) and not LevelCap.filling else xp
 	level_label.text = ("Lv %d 만렙" % level) if LevelCap.reached(level) else "Lv %d" % level
 
 

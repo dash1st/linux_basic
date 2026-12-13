@@ -7,11 +7,14 @@ signal restart_requested
 signal continue_requested
 ## 이번 판 통계 보기 (받은 능력·무기별 피해·동료 비교)
 signal stats_requested
+## 잿불 부활 (0.20.8, 쓰러졌을 때만)
+signal revive_requested
 
 const TITLE_SCENE := "res://src/game/title.tscn"
 
 var victory := false
 var _root: Control
+var _reviving := false
 
 
 func _ready() -> void:
@@ -86,8 +89,25 @@ func open(r: Dictionary) -> void:
 		UiKit.wide(em, 184.0, 12.0)
 
 	var touch := UiKit.is_touch()
-	var again := _button("다시 도전" if touch else "다시 도전 (R)", func(): restart_requested.emit())
-	UiKit.place(again, Vector2(0.5, 0), Vector2(-106, 202), Vector2(100, 24))
+	var again: Button
+	_reviving = not victory and get_parent() is Main
+	if _reviving:
+		# 0.20.8: 쓰러지면 "다시 도전" 대신 잿불 부활 (혼자는 "처음부터"를 작게 남김)
+		var st_r: Array = PaidRevive.button_state(get_parent())
+		again = _button(st_r[0] + ("" if touch or not st_r[1] else " (R)"), func(): revive_requested.emit())
+		again.disabled = not st_r[1]
+		again.add_theme_color_override("font_color", Color("ff9a4d"))
+		UiKit.apply_font(again, 10)
+		if not Net.inst.active:
+			var fresh := _button("처음부터", func(): restart_requested.emit())
+			UiKit.apply_font(fresh, 10)
+			UiKit.place(fresh, Vector2(0.5, 0), Vector2(-50, 232), Vector2(100, 20))
+	else:
+		again = _button("다시 도전" if touch else "다시 도전 (R)", func(): restart_requested.emit())
+	if _reviving:
+		UiKit.place(again, Vector2(0.5, 0), Vector2(-146, 202), Vector2(140, 24))
+	else:
+		UiKit.place(again, Vector2(0.5, 0), Vector2(-106, 202), Vector2(100, 24))
 	var title := _button("직업 선택" if touch else "직업 선택 (T)", _to_title)
 	UiKit.place(title, Vector2(0.5, 0), Vector2(6, 202), Vector2(100, 24))
 	if victory and not endless and not (Net.inst.active and not Net.inst.is_host()):  # 협동 손님은 방장이 정한다
@@ -132,7 +152,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match (event as InputEventKey).physical_keycode:
 		KEY_R:
-			restart_requested.emit()
+			if _reviving:
+				revive_requested.emit()
+			else:
+				restart_requested.emit()
 		KEY_S:
 			stats_requested.emit()
 		KEY_T:

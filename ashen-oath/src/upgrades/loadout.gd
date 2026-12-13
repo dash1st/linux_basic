@@ -49,7 +49,8 @@ func on_trigger(kind: String) -> void:
 		w.on_trigger(kind)
 
 
-func roll_choices(n: int = 3) -> Array[Dictionary]:
+## weapons_only (0.20.8 만렙): 무기 강화·갈래·진화·빈 칸 새 무기만 (패시브·회복 없음)
+func roll_choices(n: int = 3, weapons_only: bool = false) -> Array[Dictionary]:
 	var pool: Array[Dictionary] = []
 	# 내 직업 무기만 (직업마다 무기가 다르다)
 	for id: String in WeaponTree.pool(player.hero.id if player != null and player.hero != null else ""):
@@ -75,7 +76,7 @@ func roll_choices(n: int = 3) -> Array[Dictionary]:
 		elif weapons.size() < config.weapon_slots:
 			pool.append({kind = "weapon_new", id = id, title = def.display_name,
 				desc = def.description, icon = def.icon, level = 1})
-	for id: String in Registry.PASSIVES:
+	for id: String in ([] if weapons_only else Registry.PASSIVES.keys()):
 		var pd: PassiveDef = Registry.PASSIVES[id]
 		var lv: int = passives.get(id, 0)
 		if pd.stat == "pickup" and Net.inst.active:
@@ -103,9 +104,14 @@ func roll_choices(n: int = 3) -> Array[Dictionary]:
 	if not evos.is_empty():
 		out.insert(0, evos[0])
 		out.resize(mini(out.size(), n))
-	if out.is_empty():
+	if out.is_empty() and not weapons_only:
 		out.append({kind = "heal", id = "heal", title = "회복", desc = "체력 30 회복", icon = "flask_big_red", level = 0})
 	return out
+
+
+## 무기 쪽으로 더 고를 것이 있나 (만렙 무기 카드)
+func has_weapon_upgrade() -> bool:
+	return not roll_choices(3, true).is_empty()  # 3장: 갈래 카드는 두 장 한 쌍이라 1장으로는 못 뽑는다
 
 
 func apply(choice: Dictionary) -> void:

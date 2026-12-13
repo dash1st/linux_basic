@@ -18,6 +18,8 @@ static var smith_chance := 0.35
 static var plate_chance := 0.45
 ## 상인이 나올 확률 (테스트에서 1 / 0으로 바꿈)
 static var merchant_chance := Merchant.CHANCE
+## 피의 도박사가 나올 확률 (0.20.8, 테스트에서 1 / 0으로 바꿈)
+static var gambler_chance := Gambler.CHANCE
 
 var main: Main
 var items: Array[Interactable] = []
@@ -33,6 +35,8 @@ var _next_id := 1
 ## 미믹·샘물은 따로 굴린다 (원래 배치 순서를 바꾸지 않게). 시드는 층 시드에서
 var _extra_rng := RandomNumberGenerator.new()
 var _rng3 := RandomNumberGenerator.new()
+## 0.20.8 도박사 (따로 된 rng라 예전 배치는 그대로)
+var _rng4 := RandomNumberGenerator.new()
 ## 처음 배치 중 (협동: 처음 것은 양쪽이 같은 시드로 만들고, 나중에 생기는 것만 방장이 알린다)
 var _placing := false
 
@@ -41,6 +45,7 @@ func setup(m: Main) -> void:
 	main = m
 	_rng.seed = m.config.arena_seed + 101
 	_extra_rng.seed = m.config.arena_seed + 303
+	_rng4.seed = m.config.arena_seed + 707
 	_rng3.seed = m.config.arena_seed + 505  # 0.20.4: 빠져 있어 첫 층 용병·대장장이·발판이 방장·손님마다 달랐다
 	_label = UiKit.label("", 10, UiKit.GOLD)
 	_label.z_index = 70
@@ -61,6 +66,7 @@ func reset(seed_value: int) -> void:
 	_rng.seed = seed_value + 101
 	_extra_rng.seed = seed_value + 303
 	_rng3.seed = seed_value + 505
+	_rng4.seed = seed_value + 707
 	_place()
 
 
@@ -126,6 +132,9 @@ func _do_place() -> void:
 				break
 		_add(a, pa)
 		_add(b, pb)
+	# 0.20.8 피의 도박사 (맨 뒤에: 앞선 배치를 바꾸지 않게)
+	if main.floor_num >= Gambler.MIN_FLOOR and _rng4.randf() < gambler_chance:
+		_add(Gambler.new(), _free_spot(130.0, 20.0))
 
 
 ## 층에 들어왔을 때: 상인이 와 있으면 알림 (0.20.5)

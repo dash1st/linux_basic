@@ -593,6 +593,9 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 			main.party.on_revived(from_id)
 		"gameover":
 			main.coop_game_over()
+		"rez_floor":
+			if not host:
+				PaidRevive.restart_floor(main, int(args[0]))
 		"win":
 			if not host:
 				main._win()
