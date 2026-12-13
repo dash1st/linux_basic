@@ -3,6 +3,8 @@
 <!-- Date: 2026-11-30 -->
 <meta charset="utf-8">
 <title>별빛 러너</title>
+<meta name="claude:search" content="한 번 탭으로 점프하는 밤 지붕 러너 게임. 등불 든 꼬마가 굴뚝과 까마귀를 피해 달리며 별을 모은다. 닉네임별 랭킹 TOP 10과 전체 랭킹 100위 화면이 있다. 짙은 남색 밤하늘과 노란 등불 색의 엔드리스 러너.">
+
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -97,6 +99,22 @@
   .rank li .pts { font-weight: 800; }
   .rank li.mine { background: rgba(255,200,90,.16); outline: 1px solid var(--line); }
   .rank .note { margin: 8px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .rank .more {
+    width: 100%; margin: 8px 0 0; padding: 9px; border-radius: 10px; cursor: pointer;
+    font: 700 14px var(--font); color: var(--lantern); background: transparent; border: 1px solid var(--line);
+  }
+  .rank .more:focus-visible, .boardhead button:focus-visible { outline: 2px solid var(--lantern); outline-offset: 2px; }
+  .rank .more[hidden] { display: none; }
+  #boardScreen { z-index: 4; background: rgba(8,11,32,.82); }
+  #boardScreen .card { width: min(420px, 100%); height: calc(100% - 32px); max-height: none; display: flex; flex-direction: column; padding: 18px 16px 16px; }
+  .boardhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .boardhead h2 { margin: 0; font-size: 22px; }
+  .boardhead button {
+    flex: none; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--ink);
+    border-radius: 10px; padding: 8px 14px; font: 700 14px var(--font); cursor: pointer;
+  }
+  .boardme { margin: 0 0 10px; font-size: 13px; color: var(--lantern); text-align: left; min-height: 1em; }
+  #boardScreen .rank { margin: 0; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
   .ranknote { font-size: 13px; color: var(--lantern); margin: -6px 0 12px; min-height: 1em; }
   @media (prefers-reduced-motion: reduce) { .play:active { transform: none; } }
 </style>
@@ -129,6 +147,7 @@
       <h2>랭킹 TOP 10</h2>
       <ol class="rankList"></ol>
       <p class="note rankStatus"></p>
+      <button class="more openBoard" type="button" hidden>전체 랭킹 100위 보기</button>
     </section>
   </div>
 </div>
@@ -149,6 +168,18 @@
       <h2>랭킹 TOP 10</h2>
       <ol class="rankList"></ol>
       <p class="note rankStatus"></p>
+      <button class="more openBoard" type="button" hidden>전체 랭킹 100위 보기</button>
+    </section>
+  </div>
+</div>
+
+<div class="overlay" id="boardScreen" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="boardTitle">
+    <div class="boardhead"><h2 id="boardTitle">전체 랭킹 TOP 100</h2><button type="button" id="closeBoard">닫기</button></div>
+    <p class="boardme" id="boardMe"></p>
+    <section class="rank" aria-label="전체 랭킹">
+      <ol id="boardList"></ol>
+      <p class="note" id="boardStatus"></p>
     </section>
   </div>
 </div>
@@ -180,8 +211,10 @@
   function hash(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
 
   // ---------- storage (optional) ----------
-  function loadBest() { try { return Number(localStorage.getItem("starRunnerBest")) || 0; } catch (e) { return 0; } }
-  function saveBest(v) { try { localStorage.setItem("starRunnerBest", String(v)); } catch (e) { /* storage unavailable */ } }
+  // personal best is kept per nickname, so each name has its own record on this device
+  function bestKey(n) { return "starRunnerBest:" + String(n || "").toLowerCase().replace(/\s+/g, ""); }
+  function loadBest(n) { try { return Number(localStorage.getItem(bestKey(n))) || 0; } catch (e) { return 0; } }
+  function saveBest(n, v) { try { localStorage.setItem(bestKey(n), String(v)); } catch (e) { /* storage unavailable */ } }
 
   // ---------- canvas ----------
   const VH = 360;                       // world height in units
@@ -228,7 +261,7 @@
 
   // ---------- game state ----------
   let state = "title";                 // title | play | dead
-  let camX, speed, distance, starCount, score, best = loadBest(), time, shake;
+  let camX, speed, distance, starCount, score, best = 0, time, shake;
   let roofs, chimneys, crows, starsArr, particles;
   let lastWasNewRecord = false;
   const player = { x: 0, y: 0, vy: 0, w: 22, h: 34, onGround: false, airJumps: 1, coyote: 0, buffer: 0 };
@@ -299,6 +332,7 @@
   addEventListener("pointercancel", release);
   addEventListener("keydown", e => {
     if (e.target instanceof HTMLInputElement) return;
+    if (!document.getElementById("boardScreen").hidden) return;   // full ranking is open
     if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
       e.preventDefault();
       if (e.repeat) return;
@@ -385,7 +419,7 @@
     state = "dead"; shake = 8; sfx("hit");
     sparkle(player.x, player.y - player.h / 2, 18, "#ff7a59");
     lastWasNewRecord = score > best;
-    if (lastWasNewRecord) { best = score; saveBest(best); }
+    if (lastWasNewRecord) { best = score; saveBest(nick, best); }
     document.getElementById("overReason").textContent = reason;
     document.getElementById("finalScore").textContent = score;
     document.getElementById("finalBest").textContent = best;
@@ -551,6 +585,7 @@
   function hud() { scoreEl.textContent = score; starsEl.textContent = starCount; bestEl.textContent = Math.max(best, score); }
 
   function start() {
+    setNick(document.getElementById("overScreen").hidden ? nickInputs[0].value : nickInputs[1].value);
     document.getElementById("titleScreen").hidden = true;
     document.getElementById("overScreen").hidden = true;
     reset(); state = "play"; holding = false; pressedThisFrame = false; hud();
@@ -569,23 +604,36 @@
 
   // ---------- ranking ----------
   // Two backends, picked at load:
-  //  - claude.ai link: the artifact's shared db (one row per signed-in viewer).
-  //  - arcade hub (arcade/server.py): GET/POST /api/scores, anonymous player id in localStorage.
+  //  - claude.ai link: the artifact's shared db (one doc per signed-in viewer, a row per nickname in it).
+  //  - arcade hub (arcade/server.py): GET/POST /api/scores, one row per nickname.
+  // A different nickname is a different record, on every backend.
   //  - opened as a plain file: no ranking, just a notice.
   const GAME_ID = "star-runner";
-  const NICK_KEY = "starRunnerNick", PLAYER_KEY = "starRunnerPlayer";
+  const NICK_KEY = "starRunnerNick";
   const nickInputs = Array.from(document.querySelectorAll(".nick"));
   function cleanNick(v) { return String(v || "").replace(/\s+/g, " ").trim().slice(0, 12); }
   function store(key, val) { try { if (val === undefined) return localStorage.getItem(key); localStorage.setItem(key, val); } catch (e) { return null; } return null; }
   let nick = cleanNick(store(NICK_KEY));
   if (!nick) nick = "러너" + Math.floor(100 + Math.random() * 900);
   nickInputs.forEach(i => { i.value = nick; });
+  const oldBest = Number(store("starRunnerBest")) || 0;   // before records were per name
+  if (oldBest > loadBest(nick)) saveBest(nick, oldBest);
+  best = loadBest(nick);
 
   // rows: [{nick, best, mine}]
   let backend = null, rankState = "loading", rankRows = [], myBoardBest = 0, writing = Promise.resolve();
   let viewOnly = false;
   const rankNote = document.getElementById("rankNote");
   const VIEW_ONLY_NOTE = "기록 등록은 이 게임에 초대받은 사람만 할 수 있어요.";
+
+  function nickKey(n) { return cleanNick(n).toLowerCase().replace(/\s/g, ""); }
+  /** Turns one viewer's doc into rows: {entries: {key: {nick, best, stars, at}}}, or the old {nick, best}. */
+  function docRows(id, v, myId) {
+    const list = v && v.entries && typeof v.entries === "object" ? Object.values(v.entries) : [v || {}];
+    return list.filter(r => r && Number(r.best) > 0)
+      .map(r => ({ nick: r.nick, best: Number(r.best), at: Number(r.at) || 0, mine: id === myId && nickKey(r.nick) === nickKey(nick) }));
+  }
+  function sortRows(rows) { return rows.sort((a, b) => b.best - a.best || a.at - b.at); }
 
   /** claude.ai artifact storage. */
   async function claudeBackend() {
@@ -597,52 +645,55 @@
       if (u) { myId = await u.id(); canWrite = await u.can("data.write"); }
     } catch (e) { return null; }
     viewOnly = !myId || canWrite === false;
+    let docs = [], onRowsCb = null;
+    function all() {
+      return sortRows([].concat(...docs.map(d => docRows(d.id, d.data(), myId))));
+    }
+    function myBest() { const r = all().find(x => x.mine); return r ? r.best : 0; }
+    function emit(confirmed) { myBoardBest = myBest(); if (onRowsCb) onRowsCb(all().slice(0, 10), confirmed); }
     return {
       start(onRows, onError) {
-        db.collection("scores").orderBy("best", "desc").limit(10).onSnapshot(snap => {
-          const rows = snap.docs.map(d => { const v = d.data(); return { nick: v.nick, best: v.best, mine: d.id === myId }; });
-          onRows(rows, !snap.metadata.fromCache);
-        }, onError);
-        if (myId) db.doc("scores/" + myId).get().then(snap => {
-          if (snap.exists) myBoardBest = Math.max(myBoardBest, Number(snap.data().best) || 0);
-        }).catch(() => {});
+        onRowsCb = onRows;
+        // every viewer's doc: few people can open this link, so ranking is done here
+        db.collection("scores").limit(500).onSnapshot(snap => { docs = snap.docs; emit(!snap.metadata.fromCache); }, onError);
       },
+      async full() { const rows = all(); return { rows: rows.slice(0, 100), total: rows.length }; },
       async submit(runScore, runStars) {
         const ref = db.doc("scores/" + myId), snap = await ref.get();
-        const prev = snap.exists ? Number(snap.data().best) || 0 : 0;
-        if (runScore <= Math.max(prev, myBoardBest)) return { saved: false, best: Math.max(prev, myBoardBest) };
-        await ref.set({ nick: nick, best: runScore, stars: runStars, at: Date.now() });
+        const v = snap.exists ? snap.data() : {};
+        const entries = Object.assign({}, v.entries && typeof v.entries === "object" ? v.entries : {});
+        if (!v.entries && Number(v.best) > 0) entries[nickKey(v.nick)] = { nick: v.nick, best: Number(v.best), stars: Number(v.stars) || 0, at: Number(v.at) || 0 };
+        const key = nickKey(nick), prev = entries[key] ? Number(entries[key].best) || 0 : 0;
+        if (runScore <= prev) return { saved: false, best: prev };
+        entries[key] = { nick: nick, best: runScore, stars: runStars, at: Date.now() };
+        const top = Math.max(...Object.values(entries).map(r => Number(r.best) || 0));
+        await ref.set({ entries: entries, best: top, at: Date.now() });
         return { saved: true, best: runScore };
       },
-      async rename() { await db.doc("scores/" + myId).update({ nick: nick }); },
+      async nickChanged() { emit(true); },
     };
   }
 
   /** Arcade hub server (arcade/server.py). */
   async function hubBackend() {
     if (!/^https?:$/.test(location.protocol)) return null;
-    let player = store(PLAYER_KEY);
-    if (!player || !/^[A-Za-z0-9_-]{8,64}$/.test(player)) {
-      player = "p" + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
-      store(PLAYER_KEY, player);
-    }
-    const url = "/api/scores?game=" + GAME_ID + "&player=" + player;
+    const url = n => "/api/scores?game=" + GAME_ID + "&nick=" + encodeURIComponent(nick) + "&limit=" + (n || 10);
     let first;
     try {
-      const res = await fetch(url, { cache: "no-store" });
+      const res = await fetch(url(), { cache: "no-store" });
       if (!res.ok) return null;
       first = await res.json();
       if (!Array.isArray(first.top)) return null;
     } catch (e) { return null; }
     let onRowsCb = null;
     function take(data) {
-      myBoardBest = Math.max(myBoardBest, Number(data.myBest) || 0);
+      myBoardBest = Number(data.myBest) || 0;
       if (onRowsCb) onRowsCb(data.top.map(r => ({ nick: r.nick, best: r.best, mine: !!r.mine })), true);
     }
     async function post(score, stars) {
       const res = await fetch("/api/scores", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ game: GAME_ID, player: player, nick: nick, score: score, stars: stars }),
+        body: JSON.stringify({ game: GAME_ID, nick: nick, score: score, stars: stars }),
       });
       const data = await res.json();
       if (!res.ok) throw { code: res.status === 507 ? "quota_exceeded" : "server", message: data.error };
@@ -654,14 +705,23 @@
         onRowsCb = onRows; take(first);
         setInterval(() => {                       // refresh while a card with the board is showing
           if (state === "play" || document.hidden) return;
-          fetch(url, { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(d => { if (d) take(d); }).catch(() => {});
+          fetch(url(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(d => { if (d) take(d); }).catch(() => {});
         }, 15000);
+      },
+      async full() {
+        const res = await fetch(url(100), { cache: "no-store" });
+        if (!res.ok) throw new Error("board");
+        const d = await res.json();
+        return { rows: d.top.map(r => ({ nick: r.nick, best: r.best, mine: !!r.mine })), total: d.total, myRank: d.myRank };
       },
       async submit(runScore, runStars) {
         const data = await post(runScore, runStars);
         return { saved: data.saved, best: Number(data.myBest) || 0 };
       },
-      async rename() { await post(0, 0); },
+      async nickChanged() {
+        const res = await fetch(url(), { cache: "no-store" });
+        if (res.ok) take(await res.json());
+      },
     };
   }
 
@@ -671,7 +731,9 @@
     if (n === nick) return;
     nick = n;
     store(NICK_KEY, nick);
-    if (backend && !viewOnly && myBoardBest > 0) writing = writing.then(() => backend.rename()).catch(() => {});
+    best = loadBest(nick); hud();
+    myBoardBest = 0;
+    if (backend) writing = writing.then(() => backend.nickChanged()).catch(() => {});
   }
   nickInputs.forEach(i => i.addEventListener("change", () => setNick(i.value)));
 
@@ -697,7 +759,49 @@
       });
     });
     notes.forEach(p => { p.textContent = note; p.hidden = !note; });
+    document.querySelectorAll(".openBoard").forEach(b => { b.hidden = rankState !== "ready" || !rankRows.length; });
   }
+
+  // ---------- full board (TOP 100) ----------
+  const boardScreen = document.getElementById("boardScreen"), boardList = document.getElementById("boardList");
+  const boardStatus = document.getElementById("boardStatus"), boardMe = document.getElementById("boardMe");
+  let boardFrom = null;
+  async function openBoard(e) {
+    boardFrom = e && e.currentTarget;
+    boardScreen.hidden = false;
+    boardList.textContent = ""; boardMe.textContent = "";
+    boardStatus.textContent = "전체 랭킹을 불러오는 중이에요…"; boardStatus.hidden = false;
+    document.getElementById("closeBoard").focus({ preventScroll: true });
+    try {
+      const b = await backend.full();
+      if (boardScreen.hidden) return;
+      b.rows.forEach((r, i) => {
+        const li = document.createElement("li");
+        if (r.mine) li.className = "mine";
+        const n = document.createElement("span"); n.className = "n"; n.textContent = (i + 1) + "";
+        const who = document.createElement("span"); who.className = "who";
+        who.textContent = (cleanNick(r.nick) || "이름 없음") + (r.mine ? " (나)" : "");
+        const pts = document.createElement("span"); pts.className = "pts"; pts.textContent = Number(r.best) || 0;
+        li.append(n, who, pts); boardList.append(li);
+      });
+      const mineAt = b.rows.findIndex(r => r.mine);
+      const myRank = mineAt >= 0 ? mineAt + 1 : b.myRank;
+      boardMe.textContent = myRank ? "‘" + nick + "’ " + myRank + "위 · 전체 " + b.total + "명" : "‘" + nick + "’ 이름으로는 아직 기록이 없어요 · 전체 " + b.total + "명";
+      boardStatus.textContent = b.rows.length ? (b.total > 100 ? "100위까지 보여요." : "") : "아직 기록이 없어요.";
+      boardStatus.hidden = !boardStatus.textContent;
+      const mineLi = boardList.querySelector(".mine");
+      if (mineLi) mineLi.scrollIntoView({ block: "center" });
+    } catch (err) {
+      boardStatus.textContent = "전체 랭킹을 불러오지 못했어요. 잠시 후 다시 열어 주세요.";
+    }
+  }
+  function closeBoard() {
+    boardScreen.hidden = true;
+    if (boardFrom) boardFrom.focus({ preventScroll: true });
+  }
+  document.querySelectorAll(".openBoard").forEach(b => b.addEventListener("click", openBoard));
+  document.getElementById("closeBoard").addEventListener("click", closeBoard);
+  addEventListener("keydown", e => { if (e.key === "Escape" && !boardScreen.hidden) closeBoard(); });
 
   async function initRanking() {
     renderRank();

@@ -3,15 +3,16 @@
 Replaces `python -m http.server 8060` for the hub. Static files are served
 exactly as before; on top of that there is one small JSON API:
 
-    GET  /api/scores?game=star-runner&player=<id>
-         -> {"top": [{"rank", "nick", "best", "stars", "mine"}], "myBest", "myRank"}
-    POST /api/scores  {"game", "player", "nick", "score", "stars"}
-         -> same shape plus "saved": true when the score became the player's new best.
-            A POST with a lower score only renames the player's existing row.
+    GET  /api/scores?game=star-runner&nick=<name>&limit=<1..100>
+         -> {"top": [{"rank", "nick", "best", "stars", "mine"}], "myBest", "myRank", "total"}
+    POST /api/scores  {"game", "nick", "score", "stars"}
+         -> same shape plus "saved": true when the score became that name's new best.
 
-Scores live in arcade/data/scores.json (not committed). Players are anonymous:
-each browser makes a random player id and keeps it in localStorage, so the
-ranking is for fun among the devices that can reach this server, not anti-cheat.
+One row per nickname (case and spacing ignored): the same name on a phone and
+on the desktop adds to one row, a different name makes a new row. Old rows keyed
+by a browser id are folded into their nickname on read. Scores live in
+arcade/data/scores.json (not committed); this is for fun among the devices that
+can reach this server, not anti-cheat.
 
 Run:  python arcade/server.py [--port 8060] [--bind 0.0.0.0]
 """
@@ -30,8 +31,8 @@ ARCADE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(ARCADE_DIR, "data", "scores.json")
 
 GAME_RE = re.compile(r"^[a-z0-9-]{1,40}$")
-PLAYER_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 TOP_N = 10
+TOP_MAX = 100
 MAX_PLAYERS_PER_GAME = 5000
 MAX_SCORE = 10_000_000
 MAX_BODY = 2048
@@ -64,17 +65,34 @@ def clean_nick(value):
     return " ".join(text.split())[:12] or "이름 없음"
 
 
-def board(players, player_id):
-    """Builds the public view: top rows without ids, plus this player's own rank."""
+def nick_key(nick):
+    """The row key for a nickname: case and spacing do not make a new row."""
+    return clean_nick(nick).casefold().replace(" ", "")
+
+
+def by_nick(players):
+    """Folds old rows keyed by browser id into one row per nickname (best score wins)."""
+    rows = {}
+    for row in players.values():
+        if not isinstance(row, dict) or "best" not in row:
+            continue
+        key = nick_key(row.get("nick"))
+        if key not in rows or row["best"] > rows[key]["best"]:
+            rows[key] = row
+    return rows
+
+
+def board(players, my_key, limit=TOP_N):
+    """Builds the public view: the top rows, plus the rank of the asked-for nickname."""
     ordered = sorted(players.items(), key=lambda kv: (-kv[1]["best"], kv[1].get("at", 0)))
     top = [
         {"rank": i + 1, "nick": row["nick"], "best": row["best"], "stars": row.get("stars", 0),
-         "mine": pid == player_id}
-        for i, (pid, row) in enumerate(ordered[:TOP_N])
+         "mine": key == my_key}
+        for i, (key, row) in enumerate(ordered[:limit])
     ]
-    my_rank = next((i + 1 for i, (pid, _) in enumerate(ordered) if pid == player_id), None)
-    my_best = players[player_id]["best"] if player_id in players else 0
-    return {"top": top, "myBest": my_best, "myRank": my_rank}
+    my_rank = next((i + 1 for i, (key, _) in enumerate(ordered) if key == my_key), None)
+    my_best = players[my_key]["best"] if my_key in players else 0
+    return {"top": top, "myBest": my_best, "myRank": my_rank, "total": len(ordered)}
 
 
 class ArcadeHandler(SimpleHTTPRequestHandler):
@@ -95,12 +113,16 @@ class ArcadeHandler(SimpleHTTPRequestHandler):
             return super().do_GET()
         q = parse_qs(url.query)
         game = (q.get("game") or [""])[0]
-        player = (q.get("player") or [""])[0]
+        nick = (q.get("nick") or [""])[0]
+        try:
+            limit = min(TOP_MAX, max(1, int((q.get("limit") or [TOP_N])[0])))
+        except ValueError:
+            limit = TOP_N
         if not GAME_RE.match(game):
             return self.send_json(400, {"error": "game 이름이 올바르지 않아요"})
         with _lock:
-            players = load_scores().get(game, {})
-        return self.send_json(200, board(players, player if PLAYER_RE.match(player) else None))
+            players = by_nick(load_scores().get(game, {}))
+        return self.send_json(200, board(players, nick_key(nick) if nick.strip() else None, limit))
 
     def do_POST(self):
         if urlparse(self.path).path != "/api/scores":
@@ -113,29 +135,29 @@ class ArcadeHandler(SimpleHTTPRequestHandler):
             return self.send_json(400, {"error": "요청 크기가 올바르지 않아요"})
         try:
             body = json.loads(self.rfile.read(length).decode("utf-8"))
-            game, player = str(body["game"]), str(body["player"])
+            game = str(body["game"])
             score, stars = int(body.get("score", 0)), int(body.get("stars", 0))
-        except (ValueError, KeyError, TypeError):
+        except (ValueError, KeyError, TypeError, AttributeError):
             return self.send_json(400, {"error": "요청 내용이 올바르지 않아요"})
-        if not GAME_RE.match(game) or not PLAYER_RE.match(player) or not 0 <= score <= MAX_SCORE:
+        if not GAME_RE.match(game) or not 0 <= score <= MAX_SCORE:
             return self.send_json(400, {"error": "요청 내용이 올바르지 않아요"})
         nick = clean_nick(body.get("nick"))
-        saved = changed = False
+        key = nick_key(nick)
+        saved = False
         with _lock:
             data = load_scores()
-            players = data.setdefault(game, {})
-            row = players.get(player)
+            old = data.get(game, {})
+            players = by_nick(old)
+            row = players.get(key)
             if row is None and score > 0 and len(players) >= MAX_PLAYERS_PER_GAME:
                 return self.send_json(507, {"error": "랭킹이 가득 찼어요"})
             if score > (row["best"] if row else 0):
-                players[player] = {"nick": nick, "best": score, "stars": max(0, stars), "at": int(time.time())}
-                saved = changed = True
-            elif row is not None and row["nick"] != nick:
-                row["nick"] = nick
-                changed = True
-            if changed:
+                players[key] = {"nick": nick, "best": score, "stars": max(0, stars), "at": int(time.time())}
+                saved = True
+            if saved or players != old:
+                data[game] = players
                 save_scores(data)
-            result = board(players, player)
+            result = board(players, key)
         result["saved"] = saved
         return self.send_json(200, result)
 

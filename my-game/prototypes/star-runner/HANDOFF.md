@@ -18,15 +18,16 @@
 
 ## 실행되는 곳 두 군데 (랭킹은 서로 따로)
 1. **claude.ai 링크**: https://claude.ai/artifact/Aq2ZDfHs8KxTcK58eM2xni
-   - 랭킹 저장소: claude.ai 아티팩트 db, `scores/<사용자 id>` 문서 하나에 `{nick, best, stars, at}`.
+   - 랭킹 저장소: claude.ai 아티팩트 db, `scores/<사용자 id>` 문서 하나에 `{entries: {이름키: {nick, best, stars, at}}, best, at}` (이름별 기록). 예전 `{nick, best}` 문서도 읽는다. 순위는 화면에서 모든 문서를 읽어 매긴다.
    - 규칙: 모두 읽기, 각자 자기 문서만 쓰기. 공개 링크·보기 권한 사용자는 볼 수만 있음 (개인 요금제 제한). 편집자로 초대해야 기록 등록 가능.
    - 이 링크를 고치는 것은 claude.ai 아티팩트 게시 도구가 있는 세션에서만 된다. 데스크탑 세션에서 `index.html`을 고친 뒤 claude.ai 링크에도 반영하려면 그 기능이 있는 세션에서 다시 게시해야 한다.
 2. **데스크탑 게임 목록 서버**: http://localhost:8060/star-runner/ (휴대폰: https://lg-sean.tailfc29e8.ts.net/star-runner/, Tailscale 기기만)
    - `arcade/serve.ps1`이 `arcade/star-runner` → `my-game/prototypes/star-runner` 연결을 만든다 (늘 최신 파일).
-   - 랭킹 API: `GET /api/scores?game=star-runner&player=<id>`, `POST /api/scores {game, player, nick, score, stars}`.
-   - 점수 파일: `arcade/data/scores.json` (커밋 안 함, 지우면 초기화). 플레이어는 브라우저별 무작위 id(localStorage `starRunnerPlayer`).
+   - 랭킹 API: `GET /api/scores?game=star-runner&nick=<이름>&limit=<1~100>`, `POST /api/scores {game, nick, score, stars}`.
+   - 점수 파일: `arcade/data/scores.json` (커밋 안 함, 지우면 초기화). 기록은 **닉네임별** 한 줄(대소문자·띄어쓰기 무시). 같은 이름이면 기기가 달라도 한 줄, 다른 이름이면 새 줄.
 - 게임은 `window.claude`가 있으면 claude.ai 랭킹, http로 열리면 서버 랭킹, 파일로 열면 "랭킹 없음" 안내.
-- 개인 최고 기록은 별도로 브라우저 localStorage(`starRunnerBest`), 닉네임은 `starRunnerNick`.
+- 개인 최고 기록은 브라우저 localStorage에 이름별(`starRunnerBest:<이름>`), 닉네임은 `starRunnerNick`.
+- 시작·게임오버 카드의 "전체 랭킹 100위 보기" → 게임 안 전체 화면 TOP 100.
 
 ## 지금까지 한 일
 1. Claude Code Game Studios 템플릿을 `my-game/`에 설치하고, Web 방식으로 별빛 러너 제작.
@@ -36,8 +37,11 @@
 5. 게임 목록 페이지에 claude.ai 링크 버튼 추가.
 - 확인: 헤드리스 Chromium(휴대폰 크기)으로 플레이, 오류 없음. 서버 랭킹은 클라우드에서 server.py를 띄워 등록·표시·덮어쓰기 방지·잘못된 요청 거절까지 확인.
 
+## 2026-12-13 데스크탑 세션
+- 서버 실행 확인 완료, 닉네임별 기록 + 전체 랭킹 100위 추가, claude.ai 링크 다시 게시. 자세한 것은 `my-game/production/devlog/2026-12-13.md`.
+
 ## 아직 안 된 것 (다음 세션이 할 일)
-1. **데스크탑에서 새 서버 실행 확인 안 됨.** 순서:
+1. ~~데스크탑에서 새 서버 실행 확인~~ (12-13 완료). 다시 띄우는 순서:
    - `git pull origin claude/game-dev-setup-wmquoc`
    - `powershell -ExecutionPolicy Bypass -File arcade/serve.ps1`
    - http://localhost:8060/api/scores?game=star-runner 에서 `{"top": ...}` JSON이 나오면 성공. 404면 예전 `http.server`가 떠 있는 것.
