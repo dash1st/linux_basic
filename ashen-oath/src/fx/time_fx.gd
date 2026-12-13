@@ -44,6 +44,9 @@ func _process(_delta: float) -> void:
 
 
 func _apply() -> void:
+	if Net.inst != null and Net.inst.active:
+		Engine.time_scale = 1.0  # 협동: 시간 연출을 끈다 (두 화면의 시간이 어긋나지 않게)
+		return
 	var now := Time.get_ticks_msec()
 	var s := 1.0
 	if now < _slow_until:

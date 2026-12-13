@@ -7,12 +7,15 @@ static var numbers := true
 ## 동시에 떠 있는 피해 숫자 상한 (넘으면 작은 숫자는 건너뜀 — 노드가 쌓여 느려지는 것 방지)
 const MAX_NUMBERS := 40
 static var _numbers_alive := 0
+## 저사양 모드 (Settings.low): 사망 연기 끔, 피해 숫자 MAX_NUMBERS_LOW개까지
+static var low := false
+const MAX_NUMBERS_LOW := 12
 
 
 static func damage_number(parent: Node, pos: Vector2, amount: float, color: Color = Color("fff3c4"), big: bool = false) -> void:
 	if not enabled or not numbers or parent == null:
 		return
-	if _numbers_alive >= MAX_NUMBERS and not big:
+	if _numbers_alive >= (MAX_NUMBERS_LOW if low else MAX_NUMBERS) and not big:
 		return
 	_numbers_alive += 1
 	var l := Label.new()
@@ -32,7 +35,7 @@ static func damage_number(parent: Node, pos: Vector2, amount: float, color: Colo
 
 
 static func death_puff(parent: Node, pos: Vector2) -> void:
-	if not enabled or parent == null:
+	if not enabled or low or parent == null:
 		return
 	var p := CPUParticles2D.new()
 	p.position = pos

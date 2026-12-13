@@ -12,8 +12,8 @@ signal finished
 const PANEL_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/panel.svg")
 const CANNON_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/cannon_barrel.svg")
 ## Example skill icons on the skill card.
-const SKILL_TEXTURES: Array[Texture2D] = [preload("res://assets/sprites/cartoon/active_meteor.svg"),
-	preload("res://assets/sprites/cartoon/active_bulwark.svg")]
+const SKILL_TEXTURES: Array[Texture2D] = [preload("res://assets/sprites/grok/active_meteor.png"),
+	preload("res://assets/sprites/grok/active_bulwark.png")]
 ## Screen pixels per art pixel of the wooden panels and icons.
 const PIXEL_SCALE := 4.0
 ## Palette colours (tools/sprites/make_sprites.py).

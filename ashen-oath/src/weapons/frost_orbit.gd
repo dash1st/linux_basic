@@ -13,6 +13,17 @@ func fire() -> bool:
 	return true  # 계속 돌기만 한다 (_physics_process에서 판정)
 
 
+## 눈보라 갈래: 스킬을 쓰면 고리 반경 안 적에게 얼음 파편 폭발 (피해 x2, 둔화)
+func trigger_fire() -> void:
+	var r := area() + 10.0
+	for e in enemies.in_radius(player.global_position, r):
+		RunStats.src = "frost_orbit"
+		e.take_damage(damage() * 2.0, e.global_position - player.global_position, knockback())
+		e.slow_t = maxf(e.slow_t, 1.5)
+	Fx.ring(world, player.global_position, r, Color(0.8, 1.6, 2.2), 0.3)
+	Sfx.play("hit")
+
+
 func _physics_process(delta: float) -> void:
 	super(delta)
 	if player == null or player.dead:
@@ -30,7 +41,10 @@ func _physics_process(delta: float) -> void:
 				continue
 			_touch[e] = HIT_GAP
 			e.slow_t = maxf(e.slow_t, 1.0)
+			RunStats.src = "frost_orbit"
 			e.take_damage(damage(), e.body_center() - global_position, knockback())
+			if has("freeze") and randf() < 0.25 and not e.is_boss_unit():  # 자동 무기 기절은 보스 제외 (계속 묶이면 패턴이 안 나옴)
+				e.stun(0.8)
 	queue_redraw()
 
 

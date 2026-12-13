@@ -3,20 +3,45 @@ extends Node
 ## 상호작용 물건 관리: 배치, 가장 가까운 것 찾기, 안내 글자, F 입력.
 ## 배치: 시작할 때 상자 3·함정 2·제단 1 (시드 고정), 엘리트가 죽으면 그 자리에 상자.
 
-const START_CHESTS := 3
-const TRAPS := 2
+const START_CHESTS := 4  # 0.19: 맵이 넓어져 하나 더
+const TRAPS := 3  # 0.19: 맵이 넓어져 하나 더
+## 처음 상자가 미믹일 확률 (MIMIC_FLOOR층부터). 테스트에서 1 / 0으로 바꿈
+static var mimic_chance := 0.15
+const MIMIC_FLOOR := 2
+## 샘물(푸른 = 회복, 붉은 = 분노)이 나올 확률 (층마다 하나까지)
+static var fountain_chance := 0.6
+## 사슬에 묶인 사람이 나올 확률 (Captive.MIN_FLOOR층부터, 층마다 하나까지)
+static var captive_chance := 0.5
+## 0.20.3: 용병 야영지 · 대장장이 · 발판 한 쌍이 나올 확률 (따로 된 rng라 예전 배치는 그대로)
+static var merc_chance := 0.4
+static var smith_chance := 0.35
+static var plate_chance := 0.45
+## 상인이 나올 확률 (테스트에서 1 / 0으로 바꿈)
+static var merchant_chance := Merchant.CHANCE
 
 var main: Main
 var items: Array[Interactable] = []
 ## 지금 쓸 수 있는 가장 가까운 것 (없으면 null)
 var nearest: Interactable
+## F로 물건을 쓴 물리 프레임 (아이템 칸이 같은 F를 또 쓰지 않게)
+var used_frame := -1
+## 이번 층의 떠돌이 상인 (없으면 null)
+var merchant: Merchant
 var _label: Label
 var _rng := RandomNumberGenerator.new()
+var _next_id := 1
+## 미믹·샘물은 따로 굴린다 (원래 배치 순서를 바꾸지 않게). 시드는 층 시드에서
+var _extra_rng := RandomNumberGenerator.new()
+var _rng3 := RandomNumberGenerator.new()
+## 처음 배치 중 (협동: 처음 것은 양쪽이 같은 시드로 만들고, 나중에 생기는 것만 방장이 알린다)
+var _placing := false
 
 
 func setup(m: Main) -> void:
 	main = m
 	_rng.seed = m.config.arena_seed + 101
+	_extra_rng.seed = m.config.arena_seed + 303
+	_rng3.seed = m.config.arena_seed + 505  # 0.20.4: 빠져 있어 첫 층 용병·대장장이·발판이 방장·손님마다 달랐다
 	_label = UiKit.label("", 10, UiKit.GOLD)
 	_label.z_index = 70
 	_label.visible = false
@@ -31,20 +56,111 @@ func reset(seed_value: int) -> void:
 			it.queue_free()
 	items.clear()
 	nearest = null
+	merchant = null
+	_next_id = 1
 	_rng.seed = seed_value + 101
+	_extra_rng.seed = seed_value + 303
+	_rng3.seed = seed_value + 505
 	_place()
 
 
+## 보스방: 있던 것 모두 지우고 아무것도 놓지 않는다
+func reset_empty() -> void:
+	for it in items:
+		if is_instance_valid(it):
+			it.queue_free()
+	items.clear()
+	nearest = null
+	merchant = null
+
+
 func _place() -> void:
+	_placing = true
+	_do_place()
+	_placing = false
+
+
+func _do_place() -> void:
 	var m := main
 	for i in START_CHESTS:
-		spawn_chest(_free_spot(80.0))
+		var c := spawn_chest(_free_spot(80.0))
+		c.mimic = main.floor_num >= MIMIC_FLOOR and _extra_rng.randf() < mimic_chance
 	for i in TRAPS:
 		var c := _free_spot(120.0, 40.0)
 		var trap := SpikeTrap.new()
 		_add(trap, c + Vector2(36, 0))
 		trap.place_spikes(m.floor_layer, c)
 	_add(BloodAltar.new(), _free_spot(90.0))
+	# 샘물 (0x72 벽 분수): 쓰면 한 번 회복·분노. 다른 물건 배치 뒤에 따로 굴린다
+	if _extra_rng.randf() < fountain_chance:
+		var f := Fountain.new()
+		f.red = _extra_rng.randf() < 0.4
+		_add(f, _free_spot(100.0, 16.0))
+	# 떠돌이 상인 (시드로 정해져 협동도 모두 같은 자리에)
+	if main.floor_num >= Merchant.MIN_FLOOR and _rng.randf() < merchant_chance:
+		merchant = Merchant.new()
+		_add(merchant, near_start_spot(Merchant.NEAR_START, 16.0))
+	# 사슬에 묶인 사람 (풀어 주면 보답 + 매복). 상인 다음에 (원래 배치 순서를 바꾸지 않게)
+	if main.floor_num >= Captive.MIN_FLOOR and _extra_rng.randf() < captive_chance:
+		var cp := Captive.new()
+		cp.kind = Captive.ORDER[_extra_rng.randi() % Captive.ORDER.size()]
+		_add(cp, _free_spot(150.0, 30.0))
+	# 0.20.3 용병 야영지 · 대장장이 · 발판 한 쌍
+	if main.floor_num >= MercCamp.MIN_FLOOR and _rng3.randf() < merc_chance:
+		var mc := MercCamp.new()
+		mc.kind = Companion.ORDER[_rng3.randi() % Companion.ORDER.size()]
+		_add(mc, _free_spot(120.0, 20.0))
+	if main.floor_num >= Blacksmith.MIN_FLOOR and _rng3.randf() < smith_chance:
+		_add(Blacksmith.new(), _free_spot(140.0, 20.0))
+	if _rng3.randf() < plate_chance:
+		var a := PressurePlate.new()
+		var b := PressurePlate.new()
+		b.color = "blue"
+		a.other = b
+		b.other = a
+		var pa := _free_spot(100.0, 12.0)
+		var pb := pa
+		for i in 60:
+			pb = _free_spot(100.0, 12.0)
+			if pb.distance_to(pa) > 140.0 and pb.distance_to(pa) < 260.0:
+				break
+		_add(a, pa)
+		_add(b, pb)
+
+
+## 층에 들어왔을 때: 상인이 와 있으면 알림 (0.20.5)
+func announce_merchant() -> void:
+	if not is_instance_valid(merchant) or not merchant.waiting():
+		return
+	await get_tree().create_timer(1.0, false).timeout
+	if is_instance_valid(merchant) and merchant.waiting() and is_instance_valid(main):
+		Fx.text(main.fx_layer, main.player.body_center() - Vector2(0, 30), "떠돌이 상인이 와 있다! (초록 점)", Color("7dffa0"), 9)
+
+
+## 층 시작 자리에서 dist쯤 떨어진 트인 곳 (난수 없이 — 협동 양쪽이 같은 자리)
+func near_start_spot(dist: float, clearance: float = 14.0) -> Vector2:
+	var c := main.dungeon.center()
+	for ring in 4:
+		for k in 12:
+			var q := c + Vector2.from_angle(-PI / 2.0 + k * TAU / 12.0) * (dist + ring * 24.0)
+			if main.dungeon.is_blocked(q, clearance):
+				continue
+			var crowded := false
+			for it in items:
+				if is_instance_valid(it) and it.position.distance_to(q) < 30.0:
+					crowded = true
+			if not crowded:
+				return q
+	return hatch_spot(c + Vector2(0, -dist))
+
+
+## 사다리 자리: near 가까이 트인 곳
+func hatch_spot(near: Vector2) -> Vector2:
+	for i in 40:
+		var q := near + Vector2.from_angle(i * 1.3) * (i * 3.0)
+		if not main.dungeon.is_blocked(q, 14.0):
+			return q
+	return near
 
 
 func spawn_stairs(pos: Vector2) -> Stairs:
@@ -66,11 +182,38 @@ func spawn_chest(pos: Vector2) -> Chest:
 	return c
 
 
-func _add(it: Interactable, pos: Vector2) -> void:
+func _add(it: Interactable, pos: Vector2, id: int = 0) -> void:
 	it.setup(main)
 	it.position = pos
+	it.net_id = id if id != 0 else _next_id
+	_next_id = maxi(_next_id, it.net_id) + 1
 	main.actors.add_child(it)
 	items.append(it)
+	# 협동 방장: 판 중에 생긴 것(엘리트 상자·반지 상자·계단)은 손님에게도
+	if not _placing and main.coop != null and not main.is_coop_guest():
+		var kind := "stairs" if it is Stairs else ("door" if it is BossDoor else ("hatch" if it is Hatch else ("ring" if it is Chest and (it as Chest).ring else "chest")))
+		Net.inst.send(0, "it_add", [kind, pos, it.net_id])
+
+
+## 손님: 방장이 알린 물건 만들기
+func spawn_kind(kind: String, pos: Vector2, id: int) -> void:
+	var it: Interactable
+	match kind:
+		"stairs": it = Stairs.new()
+		"door": it = BossDoor.new()
+		"hatch": it = Hatch.new()
+		"ring":
+			it = Chest.new()
+			(it as Chest).ring = true
+		_: it = Chest.new()
+	_add(it, pos, id)
+
+
+func find_id(id: int) -> Interactable:
+	for it in items:
+		if is_instance_valid(it) and it.net_id == id:
+			return it
+	return null
 
 
 ## 장애물이 없고 플레이어 시작점에서 min_dist 이상 떨어진 바닥 위 점
@@ -124,5 +267,9 @@ func use_nearest() -> bool:
 		return false
 	var it := nearest
 	nearest = null
-	it.interact()
+	used_frame = Engine.get_physics_frames()
+	if main.coop != null:
+		main.coop.request_use(it)
+	else:
+		it.interact()
 	return true

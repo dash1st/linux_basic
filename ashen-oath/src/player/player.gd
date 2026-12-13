@@ -37,11 +37,18 @@ var rolling := 0.0
 var roll_charges := 1
 ## 패링 판정 남은 시간
 var parry_window := 0.0
+## 선입력 남은 시간 (못 쓰는 순간 누른 구르기·패링을 기억)
+var buf_roll := 0.0
+var buf_parry := 0.0
 ## 패링을 다시 누를 수 있을 때까지
 var parry_lock := 0.0
 var blocking := false
 ## 받는 피해 배율 (도발 함성 등 스킬이 설정)
 var damage_taken_mult := 1.0
+## 신성한 방패 (성직자 E): 남은 시간·받는 피해 배율
+var shield_t := 0.0
+var shield_mult := 1.0
+var _shield_fx: Node2D
 ## 성벽(궁극기) 중이면 적 공격이 닿지 않는다
 var walled := false
 ## 거미줄 둔화 남은 시간
@@ -73,7 +80,7 @@ func setup(cfg: GameConfig, s: PlayerStats = null, hero_def: HeroDef = null) -> 
 	roll_charges = hero.roll_charges
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	collision_layer = LAYER_PLAYER
-	collision_mask = 1
+	collision_mask = 1 | DungeonFloor.LAYER_PIT  # 낭떠러지는 플레이어만 막는다
 
 	var shape := CircleShape2D.new()
 	shape.radius = cfg.player_radius
@@ -158,11 +165,29 @@ func try_roll() -> bool:
 	return true
 
 
+## 키를 누름: 지금 못 구르면 선입력으로 기억
+func press_roll() -> void:
+	buf_parry = 0.0
+	buf_roll = 0.0 if try_roll() else config.input_buffer
+
+
+func press_parry() -> void:
+	buf_roll = 0.0
+	buf_parry = 0.0 if try_parry() else config.input_buffer
+
+
+func _tick_buffer(delta: float) -> void:
+	if buf_roll > 0.0:
+		buf_roll = 0.0 if try_roll() else maxf(0.0, buf_roll - delta)
+	if buf_parry > 0.0:
+		buf_parry = 0.0 if try_parry() else maxf(0.0, buf_parry - delta)
+
+
 ## 패링: 이 순간부터 parry_window 안에 맞으면 패링
 func try_parry() -> bool:
 	if dead or rolling > 0.0 or _dash_t > 0.0 or parry_lock > 0.0:
 		return false
-	parry_window = hero.parry_window + stats.parry_bonus
+	parry_window = hero.parry_window + stats.parry_bonus + (config.touch_parry_bonus if UiKit.is_touch() else 0.0)
 	parry_lock = parry_window + config.parry_whiff_lock
 	return true
 
@@ -203,7 +228,7 @@ func hurt(amount: float, from: Vector2 = Vector2.INF, attacker: Node = null) -> 
 	if _iframes > 0.0:
 		return Hit.NONE
 	var result := Hit.TAKEN
-	var amt := amount * damage_taken_mult * (1.0 - stats.armor)
+	var amt := amount * hero.damage_taken * damage_taken_mult * stats.taken_mult * (1.0 - stats.armor) * stats.bond_guard * (shield_mult if shield_t > 0.0 else 1.0)
 	var knock_force := 120.0
 	if blocking and from != Vector2.INF:
 		var to_from := (from - global_position).normalized()
@@ -211,6 +236,7 @@ func hurt(amount: float, from: Vector2 = Vector2.INF, attacker: Node = null) -> 
 			amt *= 1.0 - config.block_reduction
 			knock_force = 50.0
 			result = Hit.BLOCKED
+	RunStats.taken += minf(amt, hp)
 	hp = maxf(0.0, hp - amt)
 	_iframes = config.player_iframes
 	if from != Vector2.INF:
@@ -231,6 +257,38 @@ func hurt(amount: float, from: Vector2 = Vector2.INF, attacker: Node = null) -> 
 	return result
 
 
+## 피할 수 없는 체력 깎기 (0.20.5 미믹: 연 사람 최대 체력의 frac). 방어·막기·무적과 상관없이, 쓰러뜨리지는 않음 (1은 남김)
+func lose_hp_pct(frac: float) -> float:
+	if dead:
+		return 0.0
+	var amt := minf(max_hp() * frac, maxf(0.0, hp - 1.0))
+	if amt <= 0.0:
+		return 0.0
+	RunStats.taken += amt
+	hp -= amt
+	hurt_taken.emit(amt)
+	Sfx.play("hurt")
+	hp_changed.emit(hp, max_hp())
+	Fx.damage_number(get_parent(), global_position - Vector2(0, 20), amt, Color("ff5a5a"))
+	return amt
+
+
+## 균형의 심판자의 심판: 막기·구르기·방패·무적 시간과 상관없이 쓰러진다
+func judge() -> void:
+	if dead:
+		return
+	hp = 0.0
+	dead = true
+	rolling = 0.0
+	_dash_t = 0.0
+	sprite.rotation = 0.0
+	sprite.play("idle")
+	sprite.modulate = Color(0.6, 0.3, 0.3)
+	hp_changed.emit(hp, max_hp())
+	Fx.text(get_parent(), global_position - Vector2(0, 30), "심판", Color("fff3c4"), 12)
+	died.emit()
+
+
 ## 거미줄: seconds 동안 이동 속도 절반 (구르기·점멸 속도는 그대로)
 func slow(seconds: float) -> void:
 	slow_t = maxf(slow_t, seconds)
@@ -247,9 +305,21 @@ func revive(frac: float) -> void:
 	hp_changed.emit(hp, max_hp())
 
 
+## 신성한 방패: seconds 동안 받는 피해 × mult (빛나는 방패 고리)
+func give_shield(seconds: float, mult: float) -> void:
+	shield_t = maxf(shield_t, seconds)
+	shield_mult = mult
+	if not is_instance_valid(_shield_fx):
+		_shield_fx = ShieldFx.new()
+		add_child(_shield_fx)
+
+
 func heal(amount: float) -> void:
 	if dead:
 		return
+	if stats != null:
+		amount *= stats.heal_mult + stats.bond_heal
+	RunStats.healed += maxf(0.0, minf(max_hp(), hp + amount) - hp)
 	hp = minf(max_hp(), hp + amount)
 	hp_changed.emit(hp, max_hp())
 
@@ -259,12 +329,15 @@ func _physics_process(delta: float) -> void:
 		return
 	if input_enabled:
 		if Input.is_action_just_pressed("dodge"):
-			try_roll()
+			press_roll()
 		if Input.is_action_just_pressed("parry"):
-			try_parry()
+			press_parry()
+	_tick_buffer(delta)
 	_tick_timers(delta)
-	if stats.regen > 0.0 and hp < max_hp():
-		heal(stats.regen * delta)
+	if shield_t > 0.0:
+		shield_t -= delta
+		if shield_t <= 0.0 and is_instance_valid(_shield_fx):
+			_shield_fx.queue_free()
 
 	var dir := read_input()
 	blocking = input_enabled and Input.is_action_pressed("parry") and rolling <= 0.0 and _dash_t <= 0.0

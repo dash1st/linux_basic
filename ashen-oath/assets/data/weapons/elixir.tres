@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "elixir"
+display_name = "치유 영약"
+description = "발밑에 영약을 깨뜨려 나와 곁의 동료를 회복, 둘레 적은 밀려난다."
+icon = "flask_big_yellow"
+max_level = 5
+damage = 10.0
+cooldown = 5.0
+area = 40.0
+speed = 0.0
+amount = 1
+knockback = 160.0
+level_stats = [{"damage": 4.0}, {"area": 6.0}, {"cooldown": -0.8}, {"damage": 6.0, "area": 8.0}]
+level_text = PackedStringArray("효과 +4", "범위 +6", "쿨타임 -0.8초", "최대: 효과 +6, 범위 +8")

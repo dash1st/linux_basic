@@ -6,6 +6,9 @@ extends Node2D
 
 const HIT_RADIUS := 6.0
 const LIFETIME := 3.0
+## 포물선 폭탄: 날아가는 시간, 터지는 반경
+const LOB_TIME := 0.95
+const BOMB_RADIUS := 26.0
 
 var velocity := Vector2.ZERO
 var damage := 8.0
@@ -24,7 +27,16 @@ var lifetime := LIFETIME
 var hit_radius := HIT_RADIUS
 ## 쏜 적. 바위는 패링하면 이 적에게 되돌아간다
 var source: Enemy
+## 협동: 방장이 붙인 번호, 손님 화면의 보여주기용(충돌 판정 안 함)
+var net_id := 0
+var puppet := false
 
+## > 0이면 유도 (초당 회전 라디안)
+var homing := 0.0
+## 포물선 폭탄 (kind "bomb"): 닿아도 안 맞고 도착하면 터짐
+var lob_from := Vector2.ZERO
+var lob_to := Vector2.ZERO
+var lob_time := 0.0
 var _life := LIFETIME
 var _passed := false
 var _hit := {}
@@ -45,10 +57,22 @@ func reflect(dir: Vector2, dmg: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if ItemEffects.TimeStop.active():
+		return  # 타임 스톱: 모든 화면에서 공중에 멈춤
 	_t += delta
+	if puppet:
+		global_position += velocity * delta
+		queue_redraw()
+		return
 	_life -= delta
+	if kind == "bomb" and not friendly:
+		_lob_step(delta)
+		return
+	if homing > 0.0 and not friendly and is_instance_valid(player) and not player.dead:
+		var want := (player.body_center() - global_position).angle()
+		velocity = velocity.rotated(clampf(angle_difference(velocity.angle(), want), -homing * delta, homing * delta))
 	global_position += velocity * delta
-	if _life <= 0.0 or (dungeon != null and dungeon.is_blocked(global_position + Vector2(0, 6), 0.0)):
+	if _life <= 0.0 or (dungeon != null and dungeon.is_wall(global_position + Vector2(0, 6))):
 		if kind == "web" and not friendly and _life <= 0.0:
 			_leave_web()
 		_pop()
@@ -65,9 +89,17 @@ func _physics_process(delta: float) -> void:
 			if pierce < 0:
 				_pop()
 				return
-	elif not _passed and player != null and not player.dead:
-		if global_position.distance_to(player.body_center()) <= hit_radius:
-			var res := player.hurt(damage, global_position, self)
+	elif not _passed:
+		# 협동이면 둘 중 맞는 사람 (enemies.targets)
+		var hit_p: Player = null
+		var cands: Array = enemies.targets if enemies != null and not enemies.targets.is_empty() else [player]
+		for c in cands:
+			if c != null and not c.dead and global_position.distance_to(c.body_center()) <= hit_radius:
+				hit_p = c
+				break
+		if hit_p != null:
+			var res := hit_p.hurt(damage, global_position, self)
+			player = hit_p
 			match res:
 				Player.Hit.PARRIED:
 					pass  # Main이 반사시킴
@@ -79,6 +111,21 @@ func _physics_process(delta: float) -> void:
 						Fx.text(get_parent(), player.body_center() - Vector2(0, 16), "거미줄!", Color("e8e2d0"), 10)
 					_pop()
 	queue_redraw()
+
+
+func _lob_step(delta: float) -> void:
+	global_position += velocity * delta
+	queue_redraw()
+	if _t < lob_time:
+		return
+	global_position = lob_to
+	var cands: Array = enemies.targets if enemies != null and not enemies.targets.is_empty() else [player]
+	for c in cands:
+		if c != null and not c.dead and c.global_position.distance_to(lob_to) <= BOMB_RADIUS:
+			c.hurt(damage, lob_to)
+	Fx.ring(get_parent(), lob_to, BOMB_RADIUS, Color(2.2, 1.1, 0.4), 0.3)
+	Sfx.play("hit_heavy")
+	queue_free()
 
 
 func _leave_web() -> void:
@@ -100,6 +147,14 @@ func _color() -> Color:
 		return Color(2.0, 1.6, 0.6)
 	if kind == "fire":
 		return Color(2.2, 1.0, 0.35)
+	if kind == "slash":
+		return Color(2.2, 0.45, 0.45)
+	if kind == "arrow":
+		return Color(1.9, 1.8, 1.4)
+	if kind == "hex":
+		return Color(1.5, 0.4, 1.9)
+	if kind == "homing":
+		return Color(0.6, 2.0, 0.7)
 	return Color(1.7, 1.7, 1.6) if kind == "web" else Color(1.6, 0.6, 2.0)
 
 
@@ -111,7 +166,24 @@ func _draw() -> void:
 		draw_circle(Vector2.from_angle(rot) * 2.0, 2.5, Color("9a92a3") if not friendly else Color("ffe08a"))
 		return
 	var c := _color()
+	if kind == "arrow" and not friendly:
+		var d := velocity.normalized()
+		draw_line(-d * 7.0, d * 3.0, Color(0.55, 0.42, 0.3), 1.5)
+		draw_line(d * 1.0, d * 4.5, c, 2.0)
+		draw_line(-d * 7.0, -d * 5.0 + d.orthogonal() * 2.0, Color(0.9, 0.9, 0.9), 1.0)
+		draw_line(-d * 7.0, -d * 5.0 - d.orthogonal() * 2.0, Color(0.9, 0.9, 0.9), 1.0)
+		return
+	if kind == "bomb" and not friendly:
+		# 포물선: 그림자는 바닥, 폭탄은 위로 떠 있음
+		var k := clampf(_t / (lob_time if lob_time > 0.0 else LOB_TIME), 0.0, 1.0)
+		var h := sin(k * PI) * 34.0
+		draw_circle(Vector2.ZERO, 3.5, Color(0, 0, 0, 0.35))
+		draw_circle(Vector2(0, -h), 4.0, Color("3b3340"))
+		draw_circle(Vector2(1.5, -h - 1.5), 1.5, Color(2.0, 1.2, 0.4) if fmod(_t, 0.2) < 0.1 else Color(1.0, 0.5, 0.2))
+		return
 	var r := 3.0 + 0.6 * sin(_t * 20.0)
+	if kind == "hex":
+		r += 1.0
 	draw_circle(Vector2.ZERO, r + 2.0, Color(c, 0.3))
 	draw_circle(Vector2.ZERO, r, c)
 	draw_circle(Vector2.ZERO, r * 0.45, Color(2.5, 2.5, 2.5))

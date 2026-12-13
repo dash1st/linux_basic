@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "holy_lance"
+display_name = "빛의 창"
+description = "가까운 적 쪽으로 빛줄기를 꽂는다. 닿는 적 모두 관통."
+icon = "weapon_spear"
+max_level = 5
+damage = 14.0
+cooldown = 1.7
+area = 5.0
+amount = 1
+knockback = 40.0
+level_stats = [{"damage": 6.0}, {"cooldown": -0.25}, {"area": 2.0, "damage": 5.0}, {"amount": 1.0, "damage": 8.0}]
+level_text = PackedStringArray("피해 +6", "쿨타임 -0.25초", "굵기 +2, 피해 +5", "최대: 창 +1, 피해 +8")

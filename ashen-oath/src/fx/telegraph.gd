@@ -16,6 +16,9 @@ var follow: Node2D
 var follow_speed := 6.0
 ## 차오름을 멈추고 테두리만 (따라다니는 중)
 var tracking := false
+## 협동: 번호(방장이 붙임)와 고정될 때 알릴 곳
+var net_id := 0
+static var on_lock: Callable
 var _t := 0.0
 
 
@@ -42,6 +45,8 @@ static func line(parent: Node, from: Vector2, direction: Vector2, len: float, ti
 
 ## 따라다니기를 멈추고 seconds 동안 차오른 뒤 사라진다
 func lock(seconds: float) -> void:
+	if net_id != 0 and on_lock.is_valid():
+		on_lock.call(net_id, global_position, seconds)
 	tracking = false
 	follow = null
 	_t = 0.0

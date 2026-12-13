@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+[ext_resource type="Resource" path="res://assets/data/enemies/tiny_slug.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "giant_slug"
+display_name = "거대 민달팽이"
+sprite = "slug"
+max_hp = 90.0
+speed = 24.0
+damage = 12.0
+xp = 6.0
+radius = 7.0
+mass = 4.0
+appear_after = 120.0
+weight = 0.2
+min_floor = 3
+tint = Color(1, 1, 1, 1)
+windup = 0.6
+attack_cooldown = 1.5
+split_into = ExtResource("2")
+split_count = 3

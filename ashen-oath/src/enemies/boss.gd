@@ -6,6 +6,8 @@ extends Enemy
 signal phase_changed(phase: int)
 ## 화면 흔들림 요청 (착지·내리찍기)
 signal shake_requested(amount: float)
+## 화면 가운데 큰 글자 요청 (잿빛 해일 등 꼭 봐야 하는 패턴)
+signal cutin_requested(text: String, color: Color)
 
 var boss_name := ""
 ## 층 중간 미니보스 (죽어도 층이 끝나지 않고 반지를 떨군다)
@@ -71,3 +73,44 @@ func think(_delta: float) -> void:
 
 func _on_phase2() -> void:
 	pass
+
+
+## 순간 공격이 맞을 수 있는 사람들 (협동이면 둘 다 — 손님 대역은 손님에게 넘긴다)
+func targets() -> Array:
+	if manager != null and manager.targets.size() > 1:
+		return manager.targets.filter(func(t): return is_instance_valid(t) and not t.dead)
+	return [player] if player != null and not player.dead else []
+
+
+## 남는 장판(거미줄·독·충격파 등)이 판정할 사람: 이 화면의 내 캐릭터만 (손님은 자기 화면 복사본이 판정)
+func local_player() -> Player:
+	return manager.player if manager != null else player
+
+
+## center에서 min_r~max_r 떨어진, 막히지 않은 바닥 점 (새 보스들이 쓴다)
+func free_spot(center: Vector2, min_r: float, max_r: float, clearance: float = 10.0) -> Vector2:
+	var r := dungeon.floor_rect().grow(-20.0)
+	for i in 30:
+		var p := center + Vector2.from_angle(randf() * TAU) * randf_range(min_r, max_r)
+		p.x = clampf(p.x, r.position.x, r.end.x)
+		p.y = clampf(p.y, r.position.y, r.end.y)
+		if not dungeon.is_blocked(p, clearance):
+			return p
+	return Vector2(clampf(center.x, r.position.x, r.end.x), clampf(center.y, r.position.y, r.end.y))
+
+
+## 투사체 하나 쏘기 (공통)
+func shoot(dir: Vector2, speed: float, dmg: float, kind: String = "", life: float = 3.0) -> EnemyProjectile:
+	var b := EnemyProjectile.new()
+	b.position = body_center()
+	b.velocity = dir.normalized() * speed
+	b.damage = dmg
+	b.kind = kind
+	b.lifetime = life
+	b.source = self
+	b.player = player
+	b.enemies = manager
+	b.dungeon = dungeon
+	b.floor_layer = floor_layer
+	world.add_child(b)
+	return b

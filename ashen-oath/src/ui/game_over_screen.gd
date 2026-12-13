@@ -5,6 +5,8 @@ extends CanvasLayer
 signal restart_requested
 ## 정복 뒤 계속 내려가기 (무한 모드)
 signal continue_requested
+## 이번 판 통계 보기 (받은 능력·무기별 피해·동료 비교)
+signal stats_requested
 
 const TITLE_SCENE := "res://src/game/title.tscn"
 
@@ -36,11 +38,18 @@ func open(r: Dictionary) -> void:
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(head)
 	UiKit.wide(head, 34.0, 30.0)
-	var sub := UiKit.label("%s · %d층%s" % [r.get("hero", ""), r.get("floor", 1), " 정복" if victory else "에서"], 12, r.get("hero_color", UiKit.TEXT))
+	var dl := int(r.get("difficulty", Difficulty.active))
+	var sub := UiKit.label("%s · %s%d층%s" % [r.get("hero", ""), "" if dl == Difficulty.OATH else Difficulty.label(dl) + " · ", r.get("floor", 1), " 정복" if victory else "에서"], 12, r.get("hero_color", UiKit.TEXT))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(sub)
 	UiKit.wide(sub, 66.0, 16.0)
 
+	if r.get("diff_opened", false):
+		var lv := int(r.get("difficulty", 0)) + 1
+		var op := UiKit.label("새 난이도 열림: %s" % Difficulty.label(lv), 12, Difficulty.info(lv)["color"])
+		op.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_root.add_child(op)
+		UiKit.wide(op, 4.0, 14.0)
 	if r.get("new_record", false):
 		var nr := UiKit.label("새 기록!", 12, Color("8fe3ff"))
 		nr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -81,10 +90,12 @@ func open(r: Dictionary) -> void:
 	UiKit.place(again, Vector2(0.5, 0), Vector2(-106, 202), Vector2(100, 24))
 	var title := _button("직업 선택" if touch else "직업 선택 (T)", _to_title)
 	UiKit.place(title, Vector2(0.5, 0), Vector2(6, 202), Vector2(100, 24))
-	if victory and not endless:
+	if victory and not endless and not (Net.inst.active and not Net.inst.is_host()):  # 협동 손님은 방장이 정한다
 		var cont := _button("더 깊이 내려가기" if touch else "더 깊이 (C)", func(): continue_requested.emit())
 		cont.add_theme_color_override("font_color", Color("ff9a4d"))
 		UiKit.place(cont, Vector2(0.5, 0), Vector2(-50, 232), Vector2(100, 22))
+	var st := _button("통계" if touch else "통계 (S)", func(): stats_requested.emit())
+	UiKit.place(st, Vector2(1, 0), Vector2(-78, 8), Vector2(70, 20))
 	visible = true
 	again.grab_focus()
 
@@ -111,6 +122,7 @@ func close() -> void:
 
 
 func _to_title() -> void:
+	Net.inst.leave()
 	get_tree().paused = false
 	get_tree().change_scene_to_file(TITLE_SCENE)
 
@@ -121,6 +133,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	match (event as InputEventKey).physical_keycode:
 		KEY_R:
 			restart_requested.emit()
+		KEY_S:
+			stats_requested.emit()
 		KEY_T:
 			_to_title()
 		KEY_C:

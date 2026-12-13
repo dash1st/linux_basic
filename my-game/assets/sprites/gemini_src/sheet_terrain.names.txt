@@ -1,0 +1,13 @@
+boulder
+boulder_sand
+boulder_snow
+boulder_basalt
+boulder_moss
+tree
+pine
+dead_tree
+cactus
+barrel
+crystal_fire
+crystal_frost
+crystal_shock

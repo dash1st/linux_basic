@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "gnoll_scout"
+display_name = "놀 척후병"
+sprite = "gnoll_scout"
+max_hp = 24.0
+speed = 58.0
+damage = 7.0
+xp = 3.0
+radius = 5.0
+mass = 1.0
+appear_after = 40.0
+weight = 0.22
+min_floor = 2
+tint = Color(1, 1, 1, 1)
+windup = 0.55
+attack_cooldown = 2.2
+ranged = true
+keep_distance = 115.0
+attack_range = 165.0
+projectile_speed = 150.0
+pattern = "aimed"
+shots = 1
+proj_kind = "arrow"

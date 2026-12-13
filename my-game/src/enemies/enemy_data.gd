@@ -24,9 +24,9 @@ const TRAIT_NAMES: Array[String] = ["갑옷", "비행", "거대", "주술"]
 @export_group("Look")
 ## Short name used in logs and debug output.
 @export var id: StringName = &""
-## Idle animation frames, drawn at GameConfig.pixel_scale.
+## Walk frames (one picture = no walk cycle), cycled while the monster moves.
 @export var frames: Array[Texture2D] = []
-## Seconds per idle frame.
+## Seconds of walking per frame.
 @export var frame_time: float = 0.35
 ## Show the HP bar from spawn (bosses); otherwise it appears once damaged.
 @export var hp_bar_always: bool = false

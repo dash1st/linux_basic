@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "shuriken"
+display_name = "표창"
+description = "가까운 적에게 날아가 맞히고 다음 적에게 튄다."
+icon = "pi_shuriken"
+max_level = 5
+damage = 9.0
+cooldown = 1.1
+area = 0.0
+speed = 300.0
+amount = 2
+knockback = 15.0
+level_stats = [{"damage": 4.0}, {"amount": 1.0}, {"cooldown": -0.2, "damage": 3.0}, {"amount": 1.0, "damage": 6.0}]
+level_text = PackedStringArray("피해 +4", "한 번 더 튐", "쿨타임 -0.2초, 피해 +3", "최대: 한 번 더 튐, 피해 +6")

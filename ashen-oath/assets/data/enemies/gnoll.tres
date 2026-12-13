@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "gnoll"
+display_name = "놀 약탈자"
+sprite = "dj_gnoll"
+max_hp = 55.0
+speed = 46.0
+damage = 11.0
+xp = 5.0
+radius = 7.0
+mass = 2.5
+appear_after = 90.0
+weight = 0.3
+min_floor = 3
+tint = Color(1, 1, 1, 1)
+windup = 0.45
+attack_cooldown = 1.2
+

@@ -12,6 +12,7 @@ var zombie: EnemyDef = load("res://assets/data/enemies/big_zombie.tres")
 
 
 func _initialize() -> void:
+	Affinity.neutral_for_tests()
 	GameState.records_path = "user://test_records.cfg"  # 실제 기록을 건드리지 않게
 	_run.call_deferred()
 

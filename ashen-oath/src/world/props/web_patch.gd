@@ -12,6 +12,9 @@ var _rot := 0.0
 
 func _ready() -> void:
 	_rot = randf() * TAU
+	# 협동: 남는 장판은 이 화면의 내 캐릭터만 판정 (손님은 자기 화면 복사본이 판정)
+	if Enemy.manager != null and Enemy.manager.targets.size() > 1 and not Enemy.manager.puppet:
+		player = Enemy.manager.player
 
 
 func _physics_process(delta: float) -> void:

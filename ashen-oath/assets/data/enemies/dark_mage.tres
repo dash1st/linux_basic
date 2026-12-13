@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "dark_mage"
+display_name = "어둠 마법사"
+sprite = "dj_hooded_mage"
+max_hp = 26.0
+speed = 30.0
+damage = 7.0
+xp = 4.0
+radius = 5.0
+mass = 1.1
+appear_after = 20.0
+weight = 0.3
+min_floor = 2
+tint = Color(1, 1, 1, 1)
+windup = 0.7
+attack_cooldown = 2.8
+ranged = true
+keep_distance = 135.0
+attack_range = 175.0
+projectile_speed = 120.0
+pattern = "spread"
+shots = 3
+spread_deg = 18.0
+proj_kind = ""

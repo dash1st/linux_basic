@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "forest_centaur"
+display_name = "켄타우로스 궁수"
+sprite = "forest_centaur"
+max_hp = 60.0
+speed = 62.0
+damage = 9.0
+xp = 7.0
+radius = 6.0
+mass = 2.5
+appear_after = 60.0
+weight = 0.14
+min_floor = 4
+tint = Color(1, 1, 1, 1)
+windup = 0.5
+attack_cooldown = 2.4
+ranged = true
+keep_distance = 140.0
+attack_range = 190.0
+projectile_speed = 165.0
+pattern = "burst"
+shots = 2
+proj_kind = "arrow"

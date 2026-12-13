@@ -9,6 +9,7 @@ var p: Player
 
 
 func _initialize() -> void:
+	Affinity.neutral_for_tests()
 	GameState.records_path = "user://test_records.cfg"  # 실제 기록을 건드리지 않게
 	_run.call_deferred()
 
@@ -76,7 +77,8 @@ func _run() -> void:
 
 	# 2) 강화 적용 + 맹세의 선물
 	await _start()
-	_check(is_equal_approx(p.max_hp(), 108.0) and is_equal_approx(p.hp, 108.0), "최대 체력 108 (100 + 8)")
+	var hp_base := p.hero.max_hp
+	_check(is_equal_approx(p.max_hp(), hp_base + 8.0) and is_equal_approx(p.hp, hp_base + 8.0), "최대 체력 %d (%d + 8)" % [hp_base + 8.0, hp_base])
 	_check(is_equal_approx(main.stats.damage_mult, 1.06) and is_equal_approx(main.stats.move_mult, 1.04), "피해 x1.06, 이동 x1.04")
 	var gift := await _until_proc(func(): return main.level_up.visible, 10)
 	_check(gift and paused and _labels(main.level_up).has("맹세의 선물"), "시작하자마자 '맹세의 선물' 카드")
@@ -154,8 +156,9 @@ func _run() -> void:
 	_check(t2._codex_btn.text.contains("%d/" % Codex.progress().x), "타이틀 도감 버튼: " + t2._codex_btn.text)
 	t2.open_codex()
 	await process_frame
-	var cl: Array = t2._codex.find_children("*", "Label", true, false).map(func(l): return l.text)
-	_check(cl.has("고블린  3") and cl.has("  → 성채 방패") and cl.has("흡혈의 반지") and cl.has("???"), "도감 화면: 고블린 3, 성채 방패, 흡혈의 반지, 모르는 건 ???")
+	var cl: Array = t2._codex.cells.map(func(c): return c.tooltip_text)
+	_check(cl.any(func(t): return t.begins_with("고블린  3")) and cl.has("★성채 방패") and cl.has("흡혈의 반지") and cl.has("???"), "도감 화면 칸: 고블린 3, 성채 방패, 흡혈의 반지, 모르는 건 ???")
+	_check(t2._codex.cells.all(func(c): return c.get_child(0).texture != null), "도감 칸마다 그림 (적 %d칸)" % Codex.ENEMIES.size())
 	if OS.get_cmdline_user_args().has("--shot"):
 		await process_frame
 		await RenderingServer.frame_post_draw

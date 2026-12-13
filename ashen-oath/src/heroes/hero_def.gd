@@ -8,6 +8,8 @@ extends Resource
 @export_multiline var description: String = ""
 ## 0x72 그림 접두사 (knight_m, wizzard_m ...)
 @export var sprite: String = "knight_m"
+## 다른 모습 (0x72 시트의 여성·다른 종족 그림). 타이틀에서 초상화를 누르거나 T로 바꾼다. 빈 값 = 하나뿐
+@export var alt_sprite: String = ""
 ## 직업 색 (타이틀 카드·궁극기 비네트)
 @export var color: Color = Color("ffd36b")
 
@@ -29,7 +31,18 @@ extends Resource
 @export var roll_cooldown: float = 1.2
 @export var roll_charges: int = 1
 @export var roll_spin: bool = true
+## 받는 피해 배율 (0.19.5: 방패기사 0.85 — 앞에서 버티는 직업)
+@export var damage_taken: float = 1.0
 
 @export_group("Skills")
 @export var skill_defs: Array = []
 @export var skill_scripts: Array = []
+
+
+## 다른 모습을 입힌 복사본 (alt = false거나 다른 모습이 없으면 그대로)
+func skinned(alt: bool) -> HeroDef:
+	if not alt or alt_sprite == "":
+		return self
+	var h := duplicate() as HeroDef
+	h.sprite = alt_sprite
+	return h

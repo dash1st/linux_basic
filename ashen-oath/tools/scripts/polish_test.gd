@@ -11,6 +11,7 @@ var goblin: EnemyDef = load("res://assets/data/enemies/goblin.tres")
 
 
 func _initialize() -> void:
+	Affinity.neutral_for_tests()
 	GameState.records_path = "user://test_records.cfg"
 	Settings.path = "user://test_settings.cfg"
 	_run.call_deferred()
@@ -28,6 +29,7 @@ func _frames(n: int) -> void:
 
 
 func _run() -> void:
+	Terrain.props_enabled = false  # 적 목록을 직접 세는 테스트 (통·기둥 없이)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
 	Settings.load_and_apply()
 	main = (load("res://src/game/main.tscn") as PackedScene).instantiate()
@@ -43,7 +45,7 @@ func _run() -> void:
 	main.pause_menu.open()
 	await process_frame
 	var texts: Array = main.pause_menu._toggles.map(func(t): return (t[0] as Button).text)
-	_check(texts == ["소리: 켬", "화면 흔들림: 켬", "피해 숫자: 켬"], "설정 버튼: %s" % [texts])
+	_check(texts == ["소리: 켬", "화면 흔들림: 켬", "피해 숫자: 켬", "저사양 모드: 끔"], "설정 버튼: %s" % [texts])
 	main.pause_menu.toggle("shake")
 	main.pause_menu.toggle("numbers")
 	main.pause_menu.toggle("sound")

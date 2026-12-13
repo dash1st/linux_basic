@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="HeroDef" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://src/heroes/hero_def.gd" id="1"]
+[ext_resource type="Resource" path="res://assets/data/skills/big_bomb.tres" id="2"]
+[ext_resource type="Resource" path="res://assets/data/skills/toxic_cloud.tres" id="3"]
+[ext_resource type="Resource" path="res://assets/data/skills/panacea.tres" id="4"]
+[ext_resource type="Script" path="res://src/skills/big_bomb_skill.gd" id="5"]
+[ext_resource type="Script" path="res://src/skills/toxic_cloud_skill.gd" id="6"]
+[ext_resource type="Script" path="res://src/skills/panacea_skill.gd" id="7"]
+
+[resource]
+script = ExtResource("1")
+id = "alchemist"
+display_name = "드워프 연금술사"
+description = "폭탄과 화학 장판으로 적을 녹이고, 영약으로 동료를 살린다."
+sprite = "dwarf_m"
+alt_sprite = "dwarf_f"
+color = Color(1, 0.7, 0.35, 1)
+max_hp = 110.0
+max_speed = 84.0
+start_weapon = "flask_bomb"
+parry_window = 0.2
+dodge_name = "구르기"
+roll_speed = 220.0
+roll_time = 0.3
+roll_iframes = 0.3
+roll_cooldown = 1.2
+roll_charges = 1
+roll_spin = true
+skill_defs = [ExtResource("2"), ExtResource("3"), ExtResource("4")]
+skill_scripts = [ExtResource("5"), ExtResource("6"), ExtResource("7")]

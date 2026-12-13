@@ -40,10 +40,17 @@ var _shake := 0.0
 
 
 ## 순간 확대했다가 돌아오기 (패링 등)
-func punch(amount: float = 1.06) -> void:
-	zoom = Vector2.ONE * amount
-	var tw := create_tween().set_ignore_time_scale()
-	tw.tween_property(self, "zoom", Vector2.ONE, 0.25).set_ease(Tween.EASE_OUT)
+## amount까지 커졌다가(time의 35%) 돌아온다(65%). 실제 시간 기준이라 히트스톱·슬로우 중에도 같은 속도
+func punch(amount: float = 1.06, time: float = 0.25) -> void:
+	if _punch_tw != null and _punch_tw.is_valid():
+		_punch_tw.kill()
+	zoom = Vector2.ONE
+	_punch_tw = create_tween().set_ignore_time_scale()
+	_punch_tw.tween_property(self, "zoom", Vector2.ONE * amount, time * 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	_punch_tw.tween_property(self, "zoom", Vector2.ONE, time * 0.65).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_QUAD)
+
+
+var _punch_tw: Tween
 
 
 ## 화면 흔들기 (px)

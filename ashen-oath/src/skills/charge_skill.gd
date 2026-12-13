@@ -26,6 +26,7 @@ func _tick(_delta: float) -> void:
 		var d := dmg()
 		e.stun(def.stun)
 		e.knock = Vector2.ZERO
+		RunStats.src = "skill"
 		e.take_damage(d, _dir, def.knockback, crit)
 		if not e.dead:
 			e.slam_damage = d * (def.value - 1.0)

@@ -12,6 +12,7 @@ func fire() -> bool:
 		return false
 	var n := amount()
 	var base_dir := (first.body_center() - origin).normalized()
+	aim = base_dir
 	for i in n:
 		# 여러 발이면 부채꼴로 퍼뜨린다
 		var spread := 0.0 if n == 1 else lerpf(-0.25, 0.25, float(i) / (n - 1))
@@ -22,6 +23,7 @@ func fire() -> bool:
 		fb.radius = area()
 		fb.knockback = knockback()
 		fb.enemies = enemies
+		fb.leave_pool = has("pool")
 		world.add_child(fb)
 	Sfx.play("fireball")
 	return true

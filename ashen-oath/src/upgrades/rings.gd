@@ -70,6 +70,7 @@ func on_hurt() -> void:
 		return
 	var c := main.player.body_center()
 	for e in main.enemies.in_radius(c, 40.0):
+		RunStats.src = "ring"
 		e.take_damage(25.0 * main.stats.damage_mult, e.body_center() - c, 120.0)
 	Fx.ring(main.fx_layer, c, 40.0, Color(1.2, 2.0, 0.8), 0.25)
 
@@ -98,6 +99,7 @@ func _physics_process(delta: float) -> void:
 	near.shuffle()
 	for e in near.slice(0, 3):
 		Fx.bolt(main.fx_layer, e.body_center() - Vector2(0, 60), e.body_center(), Color(1.4, 1.7, 2.4))
+		RunStats.src = "ring"
 		e.take_damage(22.0 * main.stats.damage_mult, Vector2.ZERO, 0.0)
 	if not near.is_empty():
 		Sfx.play("thunder")

@@ -11,6 +11,7 @@ var orc: EnemyDef = load("res://assets/data/enemies/orc_warrior.tres")
 
 
 func _initialize() -> void:
+	Affinity.neutral_for_tests()
 	GameState.records_path = "user://test_records.cfg"  # 실제 기록을 건드리지 않게
 	_run.call_deferred()
 
@@ -73,7 +74,7 @@ func _run() -> void:
 	var title: TitleScreen = (load("res://src/game/title.tscn") as PackedScene).instantiate()
 	root.add_child(title)
 	await process_frame
-	_check(title._cards.size() == 3, "타이틀 직업 카드 3장")
+	_check(title._cards.size() == TitleScreen.HERO_ORDER.size(), "타이틀 직업 카드 %d장" % title._cards.size())
 	title._select(1)
 	_check(TitleScreen.HERO_ORDER[title.selected] == "elementalist", "오른쪽 = 원소술사 선택")
 	title.queue_free()
@@ -169,7 +170,7 @@ func _run() -> void:
 	main.stats.apply("xp", 0.5)
 	main.gems.collected.emit(2.0)
 	_check(is_equal_approx(main.xp - xp0, 3.0), "현자의 해골: 경험치 +50%")
-	_check(Registry.WEAPONS.size() + Registry.PASSIVES.size() == 20, "카드 %d종" % (Registry.WEAPONS.size() + Registry.PASSIVES.size()))
+	_check(Registry.WEAPONS.size() + Registry.PASSIVES.size() == 31, "카드 %d종" % (Registry.WEAPONS.size() + Registry.PASSIVES.size()))
 
 	# 9) 상호작용 배치
 	await _clear()
@@ -178,7 +179,7 @@ func _run() -> void:
 	for it in inter.items:
 		kinds[it.get_class() if it.get_script() == null else (it.get_script() as Script).get_global_name()] = \
 			kinds.get((it.get_script() as Script).get_global_name(), 0) + 1
-	_check(kinds.get("Chest", 0) == 3 and kinds.get("SpikeTrap", 0) == 2 and kinds.get("BloodAltar", 0) == 1, "배치: %s" % kinds)
+	_check(kinds.get("Chest", 0) == Interactions.START_CHESTS and kinds.get("SpikeTrap", 0) == Interactions.TRAPS and kinds.get("BloodAltar", 0) == 1, "배치: %s" % kinds)
 
 	# 10) 상자 → 카드
 	var chest: Chest = null

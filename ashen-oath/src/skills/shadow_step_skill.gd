@@ -31,6 +31,7 @@ func _finish() -> void:
 	var c := p.body_center()
 	for e in kit.enemies.in_radius(c, area()):
 		e.stun(def.stun)
+		RunStats.src = "skill"
 		e.take_damage(dmg(), e.body_center() - c, def.knockback, crit)
 	Fx.ring(kit.world, c, area(), Color(0.7, 0.5, 1.8), 0.35)
 	Fx.text(kit.world, c - Vector2(0, 18), "기습!", Color("b9a2ff"))

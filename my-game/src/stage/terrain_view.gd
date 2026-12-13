@@ -10,6 +10,8 @@ extends Node2D
 ## lodge_release_min lodged balls glows: a pulsing lodge_glow_color disc behind it).
 
 const NEIGHBOURS: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
+## Corners of the disc drawn per cell of a painted AREA patch.
+const AREA_DISC_POINTS := 16
 
 var _config: GameConfig
 var _field: TerrainField
@@ -79,6 +81,9 @@ func _alpha(feature: Terrain) -> float:
 ## One patch: a tile per cell (shimmer frame from the clock) and a rim on every
 ## cell side that borders ground outside the patch, at [param alpha].
 func _draw_area(feature: Terrain, pixel: float, alpha: float) -> void:
+	if feature.data.area_texture != null:
+		_draw_painted_area(feature, pixel, alpha)
+		return
 	var frame: int = floori(_time / feature.data.frame_time) if feature.data.frame_time > 0.0 else 0
 	var texture: Texture2D = feature.data.texture_for(_theme_id, frame)
 	var step: float = feature.cell_size / pixel
@@ -104,3 +109,35 @@ func _draw_area(feature: Terrain, pixel: float, alpha: float) -> void:
 			var rim_color: Color = feature.data.edge_color
 			rim_color.a *= alpha
 			draw_rect(rim, rim_color)
+
+
+## A patch with a painted texture: one disc per cell (radius area_cell_round x the
+## cell side, so neighbours merge into a blob with round edges), first a 1-art-pixel
+## larger rim disc per cell, then the texture discs. The texture is mapped onto the
+## whole field (centre-cropped, not stretched), so neighbouring discs line up.
+func _draw_painted_area(feature: Terrain, pixel: float, alpha: float) -> void:
+	var data: TerrainData = feature.data
+	var step: float = feature.cell_size / pixel
+	var radius: float = step * _config.area_cell_round
+	var rim_color: Color = data.edge_color
+	rim_color.a *= alpha
+	for cell: Vector2i in feature.cells:
+		draw_circle((Vector2(cell) + Vector2(0.5, 0.5)) * step, radius + 1.0, rim_color)
+	var field: Vector2 = _config.field_size / pixel
+	var source: Vector2 = data.area_texture.get_size()
+	var scale: float = maxf(field.x / source.x, field.y / source.y)
+	var used: Vector2 = field / scale / source
+	var offset: Vector2 = (Vector2.ONE - used) * 0.5
+	var shimmer: float = 0.0
+	if data.frame_time > 0.0:
+		shimmer = data.shimmer_amount * sin(PI * _time / data.frame_time)
+	var tint := Color(1.0 + shimmer, 1.0 + shimmer, 1.0 + shimmer, alpha)
+	for cell: Vector2i in feature.cells:
+		var center: Vector2 = (Vector2(cell) + Vector2(0.5, 0.5)) * step
+		var points := PackedVector2Array()
+		var uvs := PackedVector2Array()
+		for i: int in AREA_DISC_POINTS:
+			var point: Vector2 = center + Vector2.from_angle(TAU * i / AREA_DISC_POINTS) * radius
+			points.append(point)
+			uvs.append(offset + point / field * used)
+		draw_colored_polygon(points, tint, uvs, data.area_texture)

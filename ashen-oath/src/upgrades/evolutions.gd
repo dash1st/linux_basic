@@ -11,7 +11,37 @@ const LIST := {
 	"lightning": ["fury", "천둥 심판", "피해 x1.8, 2번 더 떨어짐, 더 자주", 1.8, 0.6, 1.3, 2],
 	"frost_orbit": ["reach", "혹한의 왕관", "피해 x1.8, 고리 2개 더, 범위 x1.4", 1.8, 1.0, 1.4, 2],
 	"dagger": ["whetstone", "그림자 칼날 비", "피해 x1.8, 단검 3개 더, 훨씬 자주", 1.8, 0.6, 1.0, 3],
+	"war_hammer": ["vigor", "대지의 분노", "피해 x2, 충격 x1.5", 2.0, 0.8, 1.5, 0],
+	"shuriken": ["swift", "그림자 회오리", "피해 x1.8, 두 번 더 튐, 더 자주", 1.8, 0.7, 1.0, 2],
+	"shadow_spikes": ["fury", "심연의 가시숲", "피해 x1.8, 가시 2개 더", 1.8, 0.8, 1.3, 2],
+	"holy_lance": ["focus", "대천사의 창", "피해 x2, 창 1개 더, 더 자주", 2.0, 0.75, 1.3, 1],
+	"holy_water": ["reach", "생명의 샘", "피해 x1.8, 웅덩이 x1.5", 1.8, 0.8, 1.5, 1],
+	"longbow": ["swift", "바람의 장궁", "피해 x1.4, 화살 1발 더, 조금 더 자주", 1.4, 0.8, 1.0, 1],
+	"snare": ["reach", "사냥꾼의 덫밭", "피해 x1.5, 덫 1개 더, 범위 x1.3", 1.5, 0.8, 1.3, 1],
+	"volley": ["twin_ring", "천공의 화살비", "피해 x1.4, 범위 x1.3", 1.4, 0.8, 1.3, 0],
+	"flask_bomb": ["might", "용의 숨결", "피해 x1.7, 폭발 x1.25, 플라스크 1개 더", 1.7, 0.75, 1.25, 1],
+	"acid_flask": ["sage_book", "연금술사의 늪", "피해 x1.5, 장판 x1.25, 1개 더", 1.5, 0.8, 1.25, 1],
+	"elixir": ["regen", "생명의 영약", "효과 x2, 범위 x1.4, 더 자주", 2.0, 0.7, 1.4, 0],
 }
+
+
+## 진화한 무기 아이콘 (0.20.2: 0x72 시트에 있었지만 안 쓰던 무기 그림). 없으면 원래 아이콘
+## 0.20.5: 이름과 안 맞던 것(성채 방패=전투 도끼, 태양 화구=검, 천둥 심판=철퇴 …)은 코드로 그린 아이콘으로
+const ICONS := {
+	"shield_bash": "pi_shield_gold", "fireball": "pi_sun", "throwing_axe": "weapon_double_axe",
+	"holy_aura": "pi_halo_gold", "lightning": "pi_bolt_storm", "frost_orbit": "pi_crown_ice",
+	"dagger": "weapon_katana", "war_hammer": "weapon_hammer", "shadow_spikes": "pi_spikes_big",
+	"holy_lance": "pi_lance_gold", "longbow": "weapon_bow_2", "shuriken": "pi_shuriken_dark",
+}
+
+
+static func icon_for(weapon_id: String, base: String) -> String:
+	return ICONS.get(weapon_id, base)
+
+
+## 무기 칸에 그릴 아이콘 (진화했으면 진화 아이콘)
+static func icon_of(w: Weapon) -> String:
+	return icon_for(w.def.id, w.def.icon) if w.evolved else w.def.icon
 
 
 static func passive_for(weapon_id: String) -> String:
@@ -27,5 +57,5 @@ static func available(loadout: Loadout) -> Array[Dictionary]:
 			continue
 		var e: Array = LIST[id]
 		if loadout.passives.get(e[0], 0) >= 1:
-			out.append({"kind": "evolve", "id": id, "title": e[1], "desc": "진화! " + e[2], "icon": w.def.icon, "level": 0})
+			out.append({"kind": "evolve", "id": id, "title": e[1], "desc": "진화! " + e[2], "icon": icon_for(id, w.def.icon), "level": 0})
 	return out

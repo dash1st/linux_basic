@@ -5,10 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = "regen"
-display_name = "재생의 심장"
-description = "초당 체력 +{v} 회복"
-icon = "ui_heart_full"
+display_name = "축복의 성배"
+description = "받는 회복량 +{v}"
+icon = "pi_chalice"
 max_level = 5
-stat = "regen"
-per_level = 0.4
-percent = false
+stat = "heal"
+per_level = 0.15
+percent = true

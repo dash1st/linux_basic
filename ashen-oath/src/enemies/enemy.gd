@@ -11,8 +11,15 @@ const BURN_COLOR := Color(1.8, 0.9, 0.5)
 const SLOW_COLOR := Color(0.7, 1.1, 1.8)
 
 ## 플레이어 공격 공통 효과 (Main·스킬이 설정): 치명타 확률, 원소("" / fire / ice / lightning)
+## 난이도 적 이동 속도 배율 (Difficulty.begin_run)
+static var diff_speed := 1.0
+## 난이도 경험치 배율 (적이 많이 나오는 난이도에서 레벨이 너무 빨리 오르지 않게)
+static var diff_xp := 1.0
 static var crit_chance := 0.0
 static var element := ""
+## 상성: 이 화면의 내 직업, 협동 동료(방장 화면에서 손님) 직업 — Affinity.mult로 피해 배율
+static var local_hero := ""
+static var remote_hero := ""
 ## 번개 연쇄용
 static var manager: EnemyManager
 const WINDUP_COLOR := Color(2.2, 0.7, 0.55)
@@ -41,8 +48,28 @@ var xp_mult := 1.0
 var elite := false
 ## 생길 때 체력 (층 배율·엘리트 포함) — 처형 판정용
 var spawn_hp := 1.0
+## 이프리트(불꽃 정령) 분노: 체력이 절반 밑이면 분노 그림 + 25% 빠르게 (협동 손님 화면은 체력 동기화로 같이 바뀜)
+var raged := false
 ## true면 무기·스킬 검색에 안 잡힌다 (보스가 천장에 매달린 동안)
 var untargetable := false
+## 협동: 방장이 붙인 번호, 손님 화면의 보여주기용 적(puppet)인지, 손님 화면에서 따라갈 위치
+var net_id := 0
+var puppet := false
+var net_target := Vector2.ZERO
+## 협동(방장): 지난 상태 전송 뒤 방장 쪽 공격으로 받은 피해 (손님 화면에 숫자로 보여 준다), 치명타 있었나
+var net_dealt := 0.0
+## 약점 노출(망치 파쇄·표창 표식 등): 남은 시간 동안 받는 피해 x1.25
+var vuln_t := 0.0
+var net_dealt_crit := false
+var _remote_hit := false
+## 협동 방장 화면: 마지막으로 때린 손님 번호 (경험치를 그 사람에게)
+var _remote_peer := 0
+## 손님 화면: 방장 쪽 보스·미니보스의 꼭두각시 (꼭두각시는 Boss 클래스가 아니라서 따로 표시)
+var boss_puppet := false
+var _remote_elem := ""
+## 협동 콤보 표식: 표식 → 끝나는 시각(ms), 다음 콤보 가능 시각 (CoopCombo)
+var marks := {}
+var combo_ready := 0
 ## 생긴 뒤 지난 시간 (알 부화용)
 var life_t := 0.0
 var _base_scale := 1.0
@@ -58,6 +85,11 @@ var buff_t := 0.0
 var _burn_tick := 0.0
 var _flash := 0.0
 var _sprite_y := 0.0
+## 그림 자체 배율 (BossArt 큰 그림은 보스 크기 배율을 되돌려 원래 픽셀 크기로)
+var art_scale := 1.0
+## 떠다니는 큰 그림 보스 (BossArt "lift"): 자세마다 정한 높이로 천천히 오르내리고 위아래로 흔들림
+var _lift := {}
+var _float_h := 0.0
 
 
 func setup(d: EnemyDef) -> void:
@@ -81,17 +113,22 @@ func setup(d: EnemyDef) -> void:
 	_shadow.modulate = Color(0, 0, 0, 0.45)
 	_shadow.position = Vector2(0, -1)
 	_shadow.scale = Vector2.ONE * (d.radius / 5.0)
+	_shadow.visible = not Fx.low  # 저사양 모드: 그림자 끔 (그릴 것 하나 덜기)
 	add_child(_shadow)
 
 	sprite = AnimatedSprite2D.new()
 	if ProcArt.has(d.sprite):
 		sprite.sprite_frames = ProcArt.frames(d.sprite)
+	elif BossArt.has(d.sprite):
+		sprite.sprite_frames = BossArt.frames(d.sprite)
+		art_scale = BossArt.art_scale(d.sprite)
+		_lift = BossArt.lift(d.sprite)
 	else:
 		# 달리기 그림이 없는 것(강령술사)은 하나뿐인 애니메이션을 쓴다
 		var anim := d.sprite + "_run_anim" if SpriteAtlas.has(d.sprite + "_run_anim_f0") else d.sprite + "_anim"
 		sprite.sprite_frames = SpriteAtlas.sprite_frames("enemy_" + d.sprite, {"run": anim}, 9.0)
 	var h := sprite.sprite_frames.get_frame_texture("run", 0).get_height()
-	_sprite_y = -h / 2.0 + 1
+	_sprite_y = (-h / 2.0 + 1) * art_scale
 	sprite.position = Vector2(0, _sprite_y)
 	sprite.play("run")
 	sprite.frame = randi() % 4
@@ -104,7 +141,7 @@ func make_elite(hp_mult: float, dmg_mult: float, size_mult: float) -> void:
 	hp *= hp_mult  # 층 배율이 이미 들어 있다
 	spawn_hp = hp
 	damage_mult *= dmg_mult
-	xp_mult = 12.0
+	xp_mult = 12.0 * diff_xp
 	resize(size_mult)
 	var ring := EliteRing.new()
 	ring.radius = radius + 3.0
@@ -128,8 +165,8 @@ func buff(seconds: float) -> void:
 
 
 func speed_mult() -> float:
-	var m := 0.55 if slow_t > 0.0 else 1.0
-	return m * (1.4 if buff_t > 0.0 else 1.0)
+	var m := (0.55 if slow_t > 0.0 else 1.0) * diff_speed
+	return m * (1.4 if buff_t > 0.0 else 1.0) * (1.25 if raged else 1.0)
 
 
 ## 몸통 가운데 (피격·투사체 판정용)
@@ -139,26 +176,93 @@ func body_center() -> Vector2:
 
 ## proc = 원소 효과·치명타 판정을 할지 (화상 피해·연쇄 번개 자체는 false)
 func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: float = 0.0, crit: bool = false, proc: bool = true) -> void:
+	if puppet and def != null and def.id == "arbiter" and Affinity.type_of(local_hero) == Arbiter.guest_immune:
+		_flash = 0.04  # 손님: 심판자의 지금 모습엔 내 힘이 안 통한다 (방장에게 보내지도 않음)
+		return
 	if dead:
 		return
 	if proc and not crit and crit_chance > 0.0 and randf() < crit_chance:
 		crit = true
 		amount *= 2.0
+	# 상성 (원본 공격에만 — 화상·연쇄는 이미 배율이 들어간 피해에서 나온다. 손님 피해는 손님 쪽에서 곱해 옴)
+	var aff := 1.0
+	if proc and not _remote_hit:
+		aff = Affinity.mult_race(local_hero, race())
+		amount *= aff
+	if vuln_t > 0.0 and not _remote_hit and not puppet:
+		amount *= 1.25
+	var src := remote_hero if _remote_hit else local_hero
+	amount *= src_mult(src)
+	var col := Color("ffd34d") if crit else Color("fff3c4")
+	if aff > 1.01:
+		col = Color("ff9a3d")
+	elif aff < 0.99:
+		col = Color("8c8c96")
+	if puppet:
+		# 손님 화면: 맞은 모습만 보여 주고 실제 피해는 방장에게 보낸다 (내 원소 효과·치명타·상성 포함)
+		_flash = 0.08
+		Fx.damage_number(get_parent(), body_center(), amount, col, crit or aff > 1.01)
+		Sfx.play("hit_heavy" if crit else "hit")
+		Net.inst.send_hit(net_id, amount, knock_dir, knock_force, crit, element if proc else "")
+		if def.prop == "":
+			RunStats.dealt(minf(amount, maxf(hp, 0.0)), false)  # 손님: 처치는 방장이 정하므로 피해만
+		else:
+			RunStats.src = ""
+		return
 	if proc and element != "":
 		_apply_element(amount)
+	if not _remote_hit and def.prop == "":
+		RunStats.dealt(minf(amount, maxf(hp, 0.0)), hp - amount <= 0.0)
+	elif def.prop != "":
+		RunStats.src = ""
 	hp -= amount
+	if not _remote_hit:
+		net_dealt += amount
+		net_dealt_crit = net_dealt_crit or crit
 	_flash = 0.08
 	if knock_force > 0.0:
 		knock += knock_dir.normalized() * knock_force / (def.mass * (4.0 if elite else 1.0))
-	Fx.damage_number(get_parent(), body_center(), amount, Color("ffd34d") if crit else Color("fff3c4"), crit)
-	Sfx.play("hit_heavy" if crit else "hit")
+	if _remote_hit:  # 방장 화면: 동료(손님)가 넣은 피해는 하늘색
+		Fx.damage_number(get_parent(), body_center(), amount, CoopSync.PARTNER_CRIT if crit else CoopSync.PARTNER_NUM, crit)
+	else:
+		Fx.damage_number(get_parent(), body_center(), amount, col, crit or aff > 1.01)
+		Sfx.play("hit_heavy" if crit else "hit")
 	if hp <= 0.0:
 		dead = true
 		died.emit(self)
+	# 협동 콤보: 피해를 다 넣은 뒤에 (콤보 폭발이 이 적을 다시 때려도 두 번 죽지 않게)
+	if CoopCombo.main != null and (proc or _remote_hit):
+		CoopCombo.on_hit(self, src, _remote_elem if _remote_hit else element)
 
 
-func _apply_element(amount: float) -> void:
-	match element:
+## 상성 종족 (Affinity.RACE, 모습을 바꾸는 보스는 덮어씀)
+func race() -> String:
+	return Affinity.race_of(def.id)
+
+
+## 때린 사람 직업에 따른 추가 배율 (보스가 덮어씀 — 균형의 심판자 봉인)
+func src_mult(_hero_id: String) -> float:
+	return 1.0
+
+
+## 방장 화면: 손님이 보낸 피해 (치명타·원소는 손님 쪽 것)
+func remote_hit(amount: float, knock_dir: Vector2, knock_force: float, crit: bool, elem: String, peer: int = 0) -> void:
+	if dead:
+		return
+	_remote_peer = peer
+	if elem != "":
+		_apply_element(amount, elem)
+	_remote_hit = true
+	_remote_elem = elem
+	take_damage(amount, knock_dir, knock_force, crit, false)
+	_remote_hit = false
+	_remote_elem = ""
+
+
+func _apply_element(amount: float, elem: String = "") -> void:
+	if elem == "":
+		elem = element
+	match elem:
 		"fire":
 			burn_t = 2.0
 			burn_dps = maxf(burn_dps, amount * 0.25)
@@ -178,8 +282,26 @@ func _apply_element(amount: float) -> void:
 					best.take_damage(amount * 0.6, Vector2.ZERO, 0.0, false, false)
 
 
+## 약점 노출: seconds 동안 받는 피해 x1.25 (손님 화면이면 방장에게 알림 — 판정은 방장 쪽)
+func expose(seconds: float) -> void:
+	if puppet:
+		Net.inst.send(Net.inst.host_id, "vuln", [net_id, seconds])
+		return
+	vuln_t = maxf(vuln_t, seconds)
+
+
+## 보스·미니보스인가 (손님 화면 꼭두각시 포함) — 자동 무기 기절 제외 등
+func is_boss_unit() -> bool:
+	return self is Boss or boss_puppet
+
+
 ## 기절: 예고 중이던 공격도 취소된다
 func stun(seconds: float) -> void:
+	if puppet:
+		Net.inst.send_stun(net_id, seconds)
+		stun_t = maxf(stun_t, seconds)
+		windup_t = 0.0
+		return
 	stun_t = maxf(stun_t, seconds)
 	windup_t = 0.0
 
@@ -212,6 +334,8 @@ func step(delta: float, desired: Vector2) -> void:
 		slow_t -= delta
 	if buff_t > 0.0:
 		buff_t -= delta
+	if vuln_t > 0.0:
+		vuln_t -= delta
 	if burn_t > 0.0:
 		burn_t -= delta
 		_burn_tick += delta
@@ -224,6 +348,8 @@ func step(delta: float, desired: Vector2) -> void:
 
 
 func _update_visual(delta: float) -> void:
+	if def.sprite == "ifrit" and not raged and not dead and hp < spawn_hp * 0.5:
+		_enrage()
 	var c := Color.WHITE
 	var squash := Vector2.ONE
 	sprite.speed_scale = 1.0
@@ -257,7 +383,32 @@ func _update_visual(delta: float) -> void:
 		_flash -= delta
 		c = Color(4, 4, 4)
 	sprite.modulate = c
-	sprite.scale = squash * _base_scale
+	sprite.scale = squash * _base_scale * art_scale
+	if not _lift.is_empty():
+		_hover_visual(delta)
+
+
+func _hover_visual(delta: float) -> void:
+	var target: float = _lift.get(sprite.animation, 0.0)
+	# 올라갈 땐 빨리, 내려앉을 땐 조금 더 빨리 (공격 자세로 바로 내려와 보이게)
+	_float_h = move_toward(_float_h, target, delta * (40.0 if target > _float_h else 60.0))
+	var bob := sin(Time.get_ticks_msec() * 0.0036) * 2.0 * clampf(_float_h / 7.0, 0.0, 1.0)
+	sprite.position = Vector2(0, _sprite_y * _base_scale - _float_h - bob)
+	var k := clampf(1.0 - (_float_h + bob) / 40.0, 0.55, 1.0)
+	_shadow.scale = Vector2.ONE * (radius / 5.0) * k
+	_shadow.modulate.a = 0.45 * k
+
+
+func _enrage() -> void:
+	raged = true
+	var f := sprite.frame
+	sprite.sprite_frames = ProcArt.frames("ifrit_rage")
+	_sprite_y = -sprite.sprite_frames.get_frame_texture("run", 0).get_height() / 2.0 + 1
+	sprite.position = Vector2(0, _sprite_y * _base_scale)
+	sprite.play("run")
+	sprite.frame = f
+	if is_inside_tree():
+		Fx.ring(get_parent(), body_center(), 14.0 * _base_scale, Color(2.4, 1.1, 0.3), 0.3)
 
 
 ## 엘리트 발밑의 금빛 고리

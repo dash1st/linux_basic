@@ -26,10 +26,11 @@ func can_use() -> bool:
 	return not _used
 
 
-func interact() -> void:
+func interact_by(_me: bool) -> void:
 	_used = true
 	Sfx.play("stairs")
-	main.next_floor()
+	if not main.is_coop_guest():  # 층 이동은 방장(또는 혼자)이 하고 손님에게 알린다
+		main.next_floor()
 
 
 func _process(delta: float) -> void:

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "plague_giant"
+display_name = "역병 거인"
+sprite = "forest_troll"
+max_hp = 3400.0
+speed = 24.0
+damage = 24.0
+xp = 140.0
+radius = 9.0
+mass = 80.0
+tint = Color(0.9, 1.05, 0.8, 1)
+windup = 0.8
+attack_cooldown = 1.6
+appear_after = 99999.0
+weight = 0.0

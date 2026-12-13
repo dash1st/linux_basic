@@ -16,7 +16,7 @@ const UPGRADES := [
 
 
 ## 잿불로 여는 직업: id → 가격
-const HERO_UNLOCKS := {"shadow": 300}
+const HERO_UNLOCKS := {"shadow": 300, "ranger": 250, "alchemist": 350}
 
 
 static func hero_unlocked(id: String) -> bool:
@@ -81,6 +81,14 @@ static func buy(id: String) -> bool:
 	return true
 
 
+## 잿불 쓰기 (떠돌이 상인). 모자라면 false
+static func spend(n: int) -> bool:
+	if n < 0 or embers() < n:
+		return false
+	add_embers(-n)
+	return true
+
+
 static func add_embers(n: int) -> void:
 	var cfg := _cfg()
 	cfg.set_value("meta", "embers", embers() + n)
@@ -106,3 +114,19 @@ static func apply_to(stats: PlayerStats) -> void:
 	stats.move_mult += 0.04 * level("swift")
 	stats.pickup_mult += 0.15 * level("magnet")
 	stats.xp_mult += 0.08 * level("wisdom")
+
+
+## 판 도중 정산 (0.19 피드백: 상점에서 쓸 잿불이 판이 끝나야만 들어와 아무것도 못 샀음).
+## 층을 내려갈 때·상점을 열 때 지금까지의 판 보상(층·처치·엘리트·보스·패링·콤보·서약) 중 아직 안 받은 만큼을 준다.
+## 판 끝 정산(_finish)은 embers_gained를 빼고 주므로 두 번 받지 않는다.
+## grant=false: 판 도중 들어와 여러 층을 건너뛴 사람 — 건너뛴 층 보상은 주지 않고 기준만 맞춤
+static func settle(main: Main, grant: bool = true) -> int:
+	var r: Dictionary = main._result(false)
+	var total := int(reward(r) * main.rings.ember_mult()) + main.combo_embers + main.oath.embers
+	var now := maxi(0, total - main.embers_gained)
+	main.embers_gained = maxi(main.embers_gained, total)
+	if now <= 0 or not grant:
+		return 0
+	add_embers(now)
+	Fx.text(main.fx_layer, main.player.global_position - Vector2(0, 30), "잿불 +%d" % now, Color("ffb36b"), 10)
+	return now

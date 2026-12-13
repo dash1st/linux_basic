@@ -12,6 +12,7 @@ func _activate() -> void:
 	var c := p.body_center()
 	var col := Elements.color(Enemy.element)
 	for e in kit.enemies.in_radius(c, area()):
+		RunStats.src = "skill"
 		e.take_damage(dmg(), e.body_center() - c, def.knockback, crit)
 	Fx.ring(kit.world, c, area(), col, 0.3)
 	Fx.text(kit.world, c - Vector2(0, 18), Elements.NAMES[Enemy.element] + "!", Color(col.r * 0.5, col.g * 0.5, col.b * 0.5))

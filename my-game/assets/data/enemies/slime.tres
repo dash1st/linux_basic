@@ -1,14 +1,16 @@
 [gd_resource type="Resource" script_class="EnemyData" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/sprites/grok/slime_0.png" id="f0"]
+[ext_resource type="Texture2D" path="res://assets/sprites/grok/slime_1.png" id="f1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/grok/slime_2.png" id="f2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/grok/slime_3.png" id="f3"]
 [ext_resource type="Script" path="res://src/enemies/enemy_data.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/slime_0.svg" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/cartoon/slime_1.svg" id="3"]
 
 [resource]
 script = ExtResource("1")
 id = &"slime"
-frames = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
-frame_time = 0.35
+frames = Array[Texture2D]([ExtResource("f0"), ExtResource("f1"), ExtResource("f2"), ExtResource("f3")])
+frame_time = 0.18
 first_wave = 1
 weight = 3.0
 speed = 60.0

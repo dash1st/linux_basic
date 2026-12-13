@@ -35,14 +35,15 @@ func can_use() -> bool:
 	return cd <= 0.0 and main != null and main.player.hp > COST and not main.skills.rage_full()
 
 
-func interact() -> void:
+func interact_by(me: bool) -> void:
 	cd = COOLDOWN
-	var p := main.player
-	p.hp -= COST
-	p.hp_changed.emit(p.hp, p.max_hp())
-	Fx.damage_number(p.get_parent(), p.global_position - Vector2(0, 20), COST, Color("ff5a5a"))
-	main.skills.add_rage(main.config.rage_max * 10.0)
-	main.screen_fx.flash(Color(1, 0.2, 0.2, 0.4), 0.2)
+	if me:
+		var p := main.player
+		p.hp -= COST
+		p.hp_changed.emit(p.hp, p.max_hp())
+		Fx.damage_number(p.get_parent(), p.global_position - Vector2(0, 20), COST, Color("ff5a5a"))
+		main.skills.add_rage(main.config.rage_max * 10.0)
+		main.screen_fx.flash(Color(1, 0.2, 0.2, 0.4), 0.2)
 	Fx.ring(get_parent(), global_position - Vector2(0, 20), 24.0, Color(2.0, 0.5, 0.4), 0.35)
 	Sfx.play("shout")
 

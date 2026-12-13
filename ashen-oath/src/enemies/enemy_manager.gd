@@ -14,10 +14,19 @@ const MAX_BODY := 24.0
 
 var config: GameConfig
 var player: Player
+## 적이 노리는 플레이어들 (협동이면 방장 + 손님 대역). 비면 player만
+var targets: Array[Player] = []
+## 손님 화면: 적을 움직이지 않고 받은 자리만 따라감
+var puppet := false
+## 번호 → 적 (협동)
+var by_id := {}
+var _next_id := 1
 var actors: Node2D
 var enemies: Array[Enemy] = []
 ## 투사체를 붙일 곳·벽 판정 (Main이 넣어줌, 없으면 원거리 공격 안 함)
 var world: Node2D
+## 바닥 예고를 그릴 곳 (폭탄병)
+var floor_layer: Node2D
 var dungeon: DungeonFloor
 
 ## 층 배율 (Main이 층마다 바꾼다): 새로 생기는 적의 체력·피해
@@ -28,6 +37,8 @@ var _grid := {}
 ## 성능 측정 (마이크로초, 마지막 프레임): [격자, 밀어내기, 이동(step), 공격]
 var prof := [0, 0, 0, 0]
 ## 성능 측정 켜기 (perf_test만)
+## 벽이 많은 층의 길 찾기 (Terrain이 넣음, 넓은 홀이면 null)
+var flow: FlowField
 var profiling := false
 var _frame := 0
 
@@ -48,20 +59,56 @@ func spawn(def: EnemyDef, pos: Vector2, e: Enemy = null) -> Enemy:
 	e.hp *= hp_mult
 	e.spawn_hp = e.hp
 	e.damage_mult = dmg_mult
+	e.xp_mult = Enemy.diff_xp
 	e.position = pos
 	e.died.connect(_on_died)
 	actors.add_child(e)
 	enemies.append(e)
+	if e.net_id == 0:
+		e.net_id = _next_id
+		_next_id += 1
+	by_id[e.net_id] = e
+	# 이번 프레임의 범위 검색에도 잡히게 바로 격자에 (격자는 다음 물리 프레임에 다시 만든다)
+	if not _grid.is_empty():
+		var k := _key(e.global_position)
+		if _grid.has(k):
+			_grid[k].append(e)
+		else:
+			_grid[k] = [e]
 	return e
+
+
+## 가장 가까운 살아 있는 플레이어 (협동)
+func target_for(pos: Vector2) -> Player:
+	var best: Player = player
+	var best_d := INF
+	for t in targets:
+		if t == null or t.dead or not is_instance_valid(t):
+			continue
+		var d := t.global_position.distance_squared_to(pos)
+		if d < best_d:
+			best_d = d
+			best = t
+	return best
 
 
 func count() -> int:
 	return enemies.size()
 
 
+## 적 상한 (0.20.4, Perf가 넣음): 갈라지기·알·되살리기·무리도 상한 + CAP_EXTRA를 넘으면 안 생긴다
+var cap := 0
+const CAP_EXTRA := 20
+
+
+func full() -> bool:
+	return cap > 0 and enemies.size() >= cap + CAP_EXTRA
+
+
 ## 경험치·처치 없이 없앤다 (부화한 알, 층 이동)
 func remove(e: Enemy) -> void:
 	enemies.erase(e)
+	by_id.erase(e.net_id)
 	if is_instance_valid(e):
 		e.queue_free()
 
@@ -71,11 +118,21 @@ func clear() -> void:
 		if is_instance_valid(e):
 			e.queue_free()
 	enemies.clear()
+	by_id.clear()
+	_corpses.clear()
 
 
 func _on_died(e: Enemy) -> void:
+	if e.def.split_into != null and e.def.split_count > 0 and not puppet:
+		_split.call_deferred(e.def.split_into, e.def.split_count, e.global_position)
+	if not puppet and not (e is Boss) and e.def.prop == "" and not e.has_meta("revived"):
+		_corpses.append([e.def, e.global_position, _clock])
+		if _corpses.size() > 40:
+			_corpses.pop_front()
 	enemies.erase(e)
+	by_id.erase(e.net_id)
 	Fx.death_puff(actors, e.body_center())
+	BossArt.corpse(actors, e)
 	Sfx.play("enemy_die")
 	enemy_killed.emit(e)
 	e.queue_free()
@@ -84,11 +141,25 @@ func _on_died(e: Enemy) -> void:
 func _physics_process(delta: float) -> void:
 	if player == null:
 		return
+	_clock += delta
+	if puppet:
+		# 손님 화면: 받은 자리로 부드럽게, 그림만 갱신 (범위 검색용 격자는 만든다)
+		_rebuild_grid()
+		for e in enemies:
+			if not is_instance_valid(e):
+				continue
+			if e.global_position.distance_to(e.net_target) > 60.0:
+				e.global_position = e.net_target
+			else:
+				e.global_position = e.global_position.lerp(e.net_target, clampf(delta * 14.0, 0.0, 1.0))
+			if e.burn_t > 0.0:
+				e.burn_t -= delta
+			e._update_visual(delta)
+		return
 	var t0 := Time.get_ticks_usec() if profiling else 0
 	_rebuild_grid()
 	if profiling:
 		prof = [Time.get_ticks_usec() - t0, 0, 0, 0]
-	var ppos := player.global_position
 	var sep_r := config.enemy_separation
 	_frame += 1
 	var idx := 0
@@ -96,29 +167,41 @@ func _physics_process(delta: float) -> void:
 		if e.dead or not is_instance_valid(e):
 			continue
 		e.life_t += delta
+		# 협동: 가장 가까운 플레이어를 노린다 (보스는 2초마다 다시 고름)
+		var tgt: Player = player if targets.size() <= 1 else target_for(e.global_position)
 		if e is Boss:
-			(e as Boss).think(delta)
+			var b := e as Boss
+			if targets.size() > 1 and (b.player == null or b.player.dead or fmod(e.life_t, 2.0) < delta):
+				b.player = tgt
+			b.think(delta)
 			continue
+		if e.def.aura != "" and fmod(e.life_t, AURA_EVERY) < delta:
+			_aura(e)
 		if e.def.stationary or e.def.hatch_time > 0.0:
 			e.step(delta, Vector2.ZERO)
 			if e.def.hatch_time > 0.0 and e.life_t >= e.def.hatch_time and not e.dead:
 				_hatch(e)
 			continue
-		var to_player := ppos - e.global_position
+		var to_player := tgt.global_position - e.global_position
 		var dist := to_player.length()
+		var dir := to_player / maxf(dist, 0.001)
+		if flow != null and dist > 28.0:
+			var fd := flow.dir_at(e.global_position)
+			if fd != Vector2.ZERO and (fd.dot(dir) < 0.85 or not flow.clear_line(e.global_position, tgt.global_position)):
+				dir = fd  # 곧장 못 가면 길을 따라 돈다 (방향은 비슷해도 사이에 벽이 있으면 — 넓은 동굴·방에서 벽에 붙어 멈추던 것)
 		var desired := Vector2.ZERO
 		if e.stun_t <= 0.0 and e.windup_t <= 0.0:
 			if e.def.ranged:
 				# 원거리: 일정 거리를 유지 (너무 가까우면 물러남)
 				if dist > e.def.keep_distance + 12.0:
-					desired = to_player.normalized() * e.def.speed * e.speed_mult()
+					desired = dir * e.def.speed * e.speed_mult()
 				elif dist < e.def.keep_distance - 12.0:
 					desired = -to_player.normalized() * e.def.speed * 0.7
 			else:
 				# 공격 거리까지만 다가간다 (플레이어 몸을 뚫고 지나가지 않게)
 				var stop := e.radius + config.player_radius
 				if dist > stop:
-					desired = to_player.normalized() * minf(e.def.speed * e.speed_mult(), (dist - stop) * 10.0)
+					desired = dir * minf(e.def.speed * e.speed_mult(), (dist - stop) * 10.0)
 		# 주변 적과 겹치면 밀어낸다 (떼가 한 점에 뭉치지 않게)
 		var ts := Time.get_ticks_usec() if profiling else 0
 		idx += 1
@@ -129,7 +212,7 @@ func _physics_process(delta: float) -> void:
 		if not profiling:
 			e.step(delta, desired)
 			if not e.dead:
-				_attack(e, dist, delta)
+				_attack(e, dist, delta, tgt)
 			continue
 		var tm := Time.get_ticks_usec()
 		prof[1] += tm - ts
@@ -137,7 +220,7 @@ func _physics_process(delta: float) -> void:
 		var ta := Time.get_ticks_usec()
 		prof[2] += ta - tm
 		if not e.dead:
-			_attack(e, dist, delta)
+			_attack(e, dist, delta, tgt)
 		prof[3] += Time.get_ticks_usec() - ta
 
 
@@ -170,7 +253,9 @@ func _separation(e: Enemy, sep_r: float) -> Vector2:
 
 
 ## 붙으면 예고(windup) → 그때도 닿을 거리면 공격
-func _attack(e: Enemy, dist: float, delta: float) -> void:
+func _attack(e: Enemy, dist: float, delta: float, tgt: Player = null) -> void:
+	if tgt == null:
+		tgt = player
 	if e.stun_t > 0.0:
 		return
 	var reach := e.radius + config.player_radius + 3.0
@@ -183,20 +268,78 @@ func _attack(e: Enemy, dist: float, delta: float) -> void:
 			e.attack_cd = e.def.attack_cooldown
 			if e.def.ranged:
 				if dist <= reach + 40.0:
-					_shoot(e)
+					_shoot(e, tgt)
 			elif dist <= reach + 6.0:
-				player.hurt(e.def.damage * e.damage_mult * (1.3 if e.buff_t > 0.0 else 1.0), e.global_position, e)
+				tgt.hurt(e.def.damage * e.damage_mult * (1.3 if e.buff_t > 0.0 else 1.0), e.global_position, e)
 		return
 	e.attack_cd -= delta
-	if e.attack_cd <= 0.0 and dist <= reach and not player.dead and not player.stealth:
+	if e.attack_cd <= 0.0 and dist <= reach and not tgt.dead and not tgt.stealth:
 		e.windup_t = e.def.windup
+
+
+## 갈라지기 (죽은 자리에서 사방으로 튀어 나감)
+func _split(into: EnemyDef, n: int, at: Vector2) -> void:
+	if actors == null or not is_instance_valid(actors):
+		return
+	for i in n:
+		if full():
+			break
+		var a := TAU * i / n + randf() * 0.6
+		var s := spawn(into, at + Vector2.from_angle(a) * 5.0)
+		s.knock = Vector2.from_angle(a) * 110.0
+
+
+## 놀 주술사: 둘레 적을 빠르고 아프게 (buff = 고블린 족장 나팔과 같은 효과)
+const AURA_EVERY := 4.0
+const AURA_RADIUS := 80.0
+## 타락한 사제 (aura "revive"): 둘레 REVIVE_RADIUS 안에서 REVIVE_WINDOW초 안에 죽은 적을 REVIVE_MAX마리까지 일으킨다
+const REVIVE_RADIUS := 130.0
+const REVIVE_WINDOW := 8.0
+const REVIVE_MAX := 2
+## [정의, 자리, 죽은 시각(_clock)]
+var _corpses: Array = []
+var _clock := 0.0
+
+
+func _aura(e: Enemy) -> void:
+	if e.def.aura == "revive":
+		_revive(e)
+		return
+	for o in in_radius(e.global_position, AURA_RADIUS):
+		if o != e and not (o is Boss):
+			o.buff(2.5)
+	Fx.ring(actors, e.body_center(), AURA_RADIUS * 0.6, Color(1.6, 0.9, 0.4, 0.8), 0.35)
+
+
+func _revive(priest: Enemy) -> void:
+	if puppet or full():
+		return
+	var n := 0
+	for i in range(_corpses.size() - 1, -1, -1):
+		var c: Array = _corpses[i]
+		if _clock - float(c[2]) > REVIVE_WINDOW:
+			continue
+		if (c[1] as Vector2).distance_to(priest.global_position) > REVIVE_RADIUS:
+			continue
+		_corpses.remove_at(i)
+		var r := spawn(c[0], c[1])
+		r.set_meta("revived", true)
+		r.xp_mult *= 0.3
+		r.modulate = Color(0.75, 0.6, 1.0)
+		Fx.ring(actors, r.body_center(), 14.0, Color(1.2, 0.6, 2.0), 0.4)
+		n += 1
+		if n >= REVIVE_MAX:
+			break
+	if n > 0:
+		Fx.ring(actors, priest.body_center(), 26.0, Color(1.2, 0.6, 2.0), 0.4)
+		Fx.text(actors, priest.body_center() - Vector2(0, 22), "일어나라…", Color("c9a0ff"), 8)
 
 
 ## 알이 깨진다: 새끼를 낳고 사라짐 (경험치 없음)
 func _hatch(egg: Enemy) -> void:
 	var into := egg.def.hatch_into
 	for i in egg.def.hatch_count:
-		if into != null:
+		if into != null and not full():
 			var a := TAU * i / egg.def.hatch_count + randf() * 0.5
 			var s := spawn(into, egg.global_position + Vector2.from_angle(a) * 6.0)
 			s.knock = Vector2.from_angle(a) * 90.0
@@ -205,17 +348,72 @@ func _hatch(egg: Enemy) -> void:
 	remove(egg)
 
 
-func _shoot(e: Enemy) -> void:
+func _shoot(e: Enemy, tgt: Player = null) -> void:
+	if tgt == null:
+		tgt = player
+	var aim := (tgt.body_center() - e.body_center()).normalized()
+	var d := e.def
+	match d.pattern:
+		"spread":
+			for i in d.shots:
+				_proj(e, tgt, aim.rotated(deg_to_rad(d.spread_deg) * (i - (d.shots - 1) / 2.0)))
+		"ring":
+			var a0 := randf() * TAU
+			for i in d.shots:
+				_proj(e, tgt, Vector2.from_angle(a0 + TAU * i / d.shots))
+		"burst":
+			_proj(e, tgt, aim)
+			for i in range(1, d.shots):
+				get_tree().create_timer(0.13 * i, false).timeout.connect(func():
+					if is_instance_valid(e) and not e.dead and e.stun_t <= 0.0 and is_instance_valid(tgt):
+						_proj(e, tgt, (tgt.body_center() - e.body_center()).normalized()))
+		"lob":
+			_lob(e, tgt)
+		"homing":
+			var b := _proj(e, tgt, aim)
+			b.homing = 2.4
+			b.lifetime = 3.5
+		_:
+			_proj(e, tgt, aim)
+	Sfx.play("fireball")
+
+
+func _proj(e: Enemy, tgt: Player, dir: Vector2) -> EnemyProjectile:
 	var b := EnemyProjectile.new()
-	var from := e.body_center()
-	b.position = from
-	b.velocity = (player.body_center() - from).normalized() * e.def.projectile_speed
+	b.position = e.body_center()
+	b.velocity = dir * e.def.projectile_speed
 	b.damage = e.def.damage * e.damage_mult
-	b.player = player
+	b.kind = e.def.proj_kind
+	b.player = tgt
 	b.enemies = self
 	b.dungeon = dungeon
+	b.source = e
+	if b.kind == "arrow":
+		b.hit_radius = 5.0
 	world.add_child(b)
-	Sfx.play("fireball")
+	return b
+
+
+## 포물선 폭탄: 플레이어가 갈 곳(조금 앞)에 바닥 예고 → 날아가 터짐 (구르기로 피하기)
+func _lob(e: Enemy, tgt: Player) -> void:
+	var lead := tgt.velocity * 0.4 if "velocity" in tgt else Vector2.ZERO
+	var to := tgt.global_position + lead.limit_length(50.0)
+	if dungeon != null and dungeon.is_blocked(to):
+		to = tgt.global_position
+	var b := EnemyProjectile.new()
+	b.position = e.body_center()
+	b.kind = "bomb"
+	b.lob_from = b.position
+	b.lob_to = to
+	b.lob_time = EnemyProjectile.LOB_TIME
+	b.velocity = (to - b.position) / b.lob_time
+	b.damage = e.def.damage * e.damage_mult
+	b.player = tgt
+	b.enemies = self
+	b.source = e
+	world.add_child(b)
+	var fl: Node = floor_layer if floor_layer != null else world
+	Telegraph.circle(fl, to, EnemyProjectile.BOMB_RADIUS, b.lob_time, Color(2.0, 0.9, 0.3))
 
 
 func _key(p: Vector2) -> Vector2i:
@@ -249,7 +447,7 @@ func nearest(pos: Vector2, max_dist: float = INF) -> Enemy:
 	var best: Enemy = null
 	var best_d := max_dist * max_dist
 	for e in enemies:
-		if e.untargetable:
+		if e.untargetable or e.def.prop != "":  # 지형지물은 자동 조준 대상이 아니다 (범위 공격엔 맞음)
 			continue
 		var d := e.body_center().distance_squared_to(pos)
 		if d < best_d:

@@ -199,17 +199,17 @@ func _throw() -> void:
 
 ## 띠 위에 있으면 피해 (구르기 무적이면 회피)
 func _slam() -> void:
-	var pp := player.global_position
-	var hit := false
 	for d in _slam_dirs:
-		var along := (pp - global_position).dot(d)
-		var side := absf((pp - global_position).dot(d.orthogonal()))
-		if along >= -radius and along <= SLAM_LENGTH and side <= SLAM_WIDTH / 2.0 + 4.0:
-			hit = true
 		for i in 6:
 			Fx.ring(world, global_position + d * (20.0 + i * 28.0), 9.0, Color(1.6, 1.1, 0.8), 0.3)
-	if hit and not player.dead:
-		player.hurt(def.damage * 1.5 * damage_mult, global_position)
+	for t in targets():
+		var pp: Vector2 = t.global_position
+		for d in _slam_dirs:
+			var along := (pp - global_position).dot(d)
+			var side := absf((pp - global_position).dot(d.orthogonal()))
+			if along >= -radius and along <= SLAM_LENGTH and side <= SLAM_WIDTH / 2.0 + 4.0:
+				t.hurt(def.damage * 1.5 * damage_mult, global_position)
+				break
 	Sfx.play("hit_heavy")
 	shake_requested.emit(5.0)
 	state = S.SLAM_RECOVER

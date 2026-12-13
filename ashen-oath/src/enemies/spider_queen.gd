@@ -240,8 +240,9 @@ func _land() -> void:
 	sprite.visible = true
 	_shadow.visible = true
 	sprite.scale = Vector2(1.3, 0.7) * _base_scale
-	if not player.dead and player.global_position.distance_to(global_position) <= SLAM_RADIUS:
-		player.hurt(def.damage * 1.5 * damage_mult, global_position)
+	for t in targets():
+		if t.global_position.distance_to(global_position) <= SLAM_RADIUS:
+			t.hurt(def.damage * 1.5 * damage_mult, global_position)
 	for e in manager.in_radius(global_position, SLAM_RADIUS):
 		if e != self:
 			e.knock += (e.global_position - global_position).normalized() * 160.0

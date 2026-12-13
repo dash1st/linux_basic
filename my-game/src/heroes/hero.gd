@@ -76,6 +76,17 @@ var _retarget_left: float = 0.0
 var _frame: int = 0
 var _frame_left: float = 0.0
 var _facing_left: bool = false
+# Body motion (see _draw): clock, walked this frame, and the time left of each one-shot pose.
+var _anim_time: float = 0.0
+var _stepping: bool = false
+var _walking: bool = false
+var _attack_anim: float = 0.0
+var _attack_dir := Vector2.RIGHT
+var _hurt_anim: float = 0.0
+var _hurt_gap: float = 0.0
+var _knock_dir := Vector2.DOWN
+var _cast_anim: float = 0.0
+var _death_anim: float = 0.0
 
 
 ## Injects the config, the hero type, its run levels, the monsters' parent node,
@@ -223,13 +234,18 @@ func take_damage(amount: float) -> void:
 	if _dead or amount <= 0.0:
 		return
 	health -= amount / maxf(toughness, 0.1)
+	if _hurt_gap <= 0.0:
+		_hurt_anim = _config.hero_anim_hurt_time
+		_hurt_gap = _config.hero_anim_hurt_gap
+		_knock_dir = (position - target.position).normalized() if _is_valid(target) else Vector2.DOWN
 	if health <= 0.0:
 		health = 0.0
 		_dead = true
 		_dashing = false
 		_release_all()
 		target = null
-		visible = false
+		# It topples and fades (_draw), then hides itself (_process).
+		_death_anim = _config.hero_anim_death_time
 		if is_in_group(GROUP):
 			remove_from_group(GROUP)
 		died.emit(self)
@@ -240,6 +256,11 @@ func _process(delta: float) -> void:
 	if data == null:
 		return
 	if _dead:
+		if _death_anim > 0.0:
+			_death_anim -= delta
+			if _death_anim <= 0.0:
+				visible = false
+			queue_redraw()
 		return
 	_take_contact_damage(delta)
 	if _dead:
@@ -289,6 +310,8 @@ func _process(delta: float) -> void:
 			_facing_left = target.position.x < position.x
 			if _attack_left <= 0.0:
 				_attack_left = data.attack_interval
+				_attack_anim = _config.hero_anim_attack_time
+				_attack_dir = (target.position - position).normalized()
 				attacked.emit(self, target)
 	if moving:
 		_walk_toward(goal, delta)
@@ -379,20 +402,34 @@ func _dash(delta: float) -> void:
 		_facing_left = to_point.x < 0.0
 	if to_point.length() > step:
 		position += to_point.normalized() * step
+		_stepping = true
 		return
 	position = _dash_to
 	_dashing = false
 	_retarget_left = 0.0
 	_skill_left = skill_cooldown()
+	_cast_anim = _config.hero_anim_cast_time
 	skill_cast.emit(self, position)
 
 
-## Advances the walk frames and redraws.
+## Advances the walk frames and the body-motion clocks, and redraws.
 func _animate(delta: float) -> void:
-	_frame_left -= delta
-	if _frame_left <= 0.0 and data.frames.size() > 0:
-		_frame_left = data.frame_time
-		_frame = (_frame + 1) % data.frames.size()
+	_anim_time += delta
+	_walking = _stepping
+	_stepping = false
+	_attack_anim = maxf(_attack_anim - delta, 0.0)
+	_hurt_anim = maxf(_hurt_anim - delta, 0.0)
+	_hurt_gap = maxf(_hurt_gap - delta, 0.0)
+	_cast_anim = maxf(_cast_anim - delta, 0.0)
+	# Walk frames cycle only while walking; standing still shows the first frame.
+	if _walking and data.frames.size() > 1:
+		_frame_left -= delta
+		if _frame_left <= 0.0:
+			_frame_left = data.frame_time
+			_frame = (_frame + 1) % data.frames.size()
+	else:
+		_frame = 0
+		_frame_left = 0.0
 	queue_redraw()
 
 
@@ -432,6 +469,7 @@ func _walk_toward(goal: Vector2, delta: float) -> void:
 	if absf(direction.x) > 0.1:
 		_facing_left = direction.x < 0.0
 	position += direction * data.speed * delta
+	_stepping = true
 	position.x = clampf(position.x, data.radius, _config.field_size.x - data.radius)
 	position.y = clampf(position.y, data.radius, _config.wall_line_y - data.radius)
 
@@ -454,16 +492,81 @@ func _avoid_solids() -> Vector2:
 
 
 func _draw() -> void:
-	if data == null or data.frames.is_empty() or _dead:
+	if data == null or data.frames.is_empty() or (_dead and _death_anim <= 0.0):
 		return
 	var texture: Texture2D = data.frames[_frame % data.frames.size()]
 	var pixel: float = _config.pixel_scale
 	var size: Vector2 = Art.size(texture) * pixel
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0 if _facing_left else 1.0, 1.0))
-	draw_texture_rect(texture, Rect2(-size * 0.5, size), false)
+	var feet := Vector2(0.0, size.y * 0.5)
+	var pose: Dictionary = _pose()
+	var lift: float = pose.lift
+	# Ground shadow: shrinks while the hero is in the air.
+	var shadow: float = size.x * 0.36 / (1.0 + lift / maxf(size.y, 1.0))
+	draw_set_transform(feet, 0.0, Vector2(1.0, 0.32))
+	draw_circle(Vector2.ZERO, shadow, Color(0.0, 0.0, 0.0, 0.25 * pose.tint.a))
+	# The picture pivots on its feet: squash, lean and hop keep the feet planted.
+	var flip: float = -1.0 if _facing_left else 1.0
+	var body_scale: Vector2 = pose.scale
+	draw_set_transform(feet + pose.offset + Vector2(0.0, -lift), pose.angle, Vector2(body_scale.x * flip, body_scale.y))
+	draw_texture_rect(texture, Rect2(Vector2(-size.x * 0.5, -size.y), size), false, pose.tint)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if _dead:
+		return
 	var bar_y: float = -size.y * 0.5 - pixel * 2.0
 	var width: float = _config.hero_bar_width
 	draw_rect(Rect2(-width * 0.5 - pixel * 0.5, bar_y - pixel * 0.5, width + pixel, pixel * 2.0), BAR_BACK)
 	var share: float = energy_share()
 	draw_rect(Rect2(-width * 0.5, bar_y, width * share, pixel), BAR_FILL if share > LOW_SHARE else BAR_LOW)
+
+
+## Body pose this frame from the motion clocks: offset (px), lift (px up), angle (rad),
+## scale and tint. One-shot poses win over looping ones: death, skill, attack, walk, idle.
+func _pose() -> Dictionary:
+	var c: GameConfig = _config
+	var offset := Vector2.ZERO
+	var lift: float = 0.0
+	var angle: float = 0.0
+	var body_scale := Vector2.ONE
+	var tint := Color.WHITE
+	if _dead:
+		var p: float = 1.0 - clampf(_death_anim / maxf(c.hero_anim_death_time, 0.01), 0.0, 1.0)
+		var fall: float = minf(p / 0.45, 1.0)
+		angle = (PI * 0.5) * (fall * fall) * (1.0 if _facing_left else -1.0)
+		lift = sin(PI * minf(p / 0.25, 1.0)) * c.hero_anim_hop * (1.0 - fall)
+		tint.a = 1.0 - clampf((p - 0.45) / 0.55, 0.0, 1.0)
+		tint = Color(lerpf(1.0, 0.6, fall), lerpf(1.0, 0.6, fall), lerpf(1.0, 0.6, fall), tint.a)
+		return {"offset": offset, "lift": lift, "angle": angle, "scale": body_scale, "tint": tint}
+	if _cast_anim > 0.0:
+		var p: float = 1.0 - _cast_anim / maxf(c.hero_anim_cast_time, 0.01)
+		var arc: float = sin(PI * p)
+		lift = c.hero_anim_jump * arc
+		body_scale *= 1.0 + c.hero_anim_cast_grow * arc
+		if p > 0.85:
+			# Landing squash.
+			var squash: float = (p - 0.85) / 0.15
+			body_scale *= Vector2(1.0 + 0.15 * sin(PI * squash), 1.0 - 0.15 * sin(PI * squash))
+	elif _dashing:
+		angle = 0.2 * (-1.0 if _facing_left else 1.0)
+		lift = c.hero_anim_hop * 0.6
+	elif _attack_anim > 0.0:
+		var p: float = 1.0 - _attack_anim / maxf(c.hero_anim_attack_time, 0.01)
+		# Fast strike out, slower recovery.
+		var k: float = sin(PI * minf(p / 0.35, 1.0)) if p < 0.35 else 1.0 - (p - 0.35) / 0.65
+		k = clampf(k, 0.0, 1.0)
+		offset = _attack_dir * c.hero_anim_lunge * k
+		angle = c.hero_anim_lean * k * signf(_attack_dir.x if absf(_attack_dir.x) > 0.05 else 1.0)
+		body_scale = Vector2(1.0 + 0.08 * k, 1.0 - 0.06 * k)
+	elif _walking:
+		var phase: float = _anim_time * TAU * c.hero_anim_step_rate * 0.5
+		var motion: float = c.hero_anim_framed_motion if data.frames.size() > 1 else 1.0
+		lift = absf(sin(phase)) * c.hero_anim_hop * motion
+		angle = sin(phase) * c.hero_anim_sway * motion
+	else:
+		var breath: float = sin(_anim_time * TAU * c.hero_anim_breath_rate)
+		body_scale = Vector2(1.0 - c.hero_anim_breath_amount * 0.5 * breath, 1.0 + c.hero_anim_breath_amount * breath)
+	if _hurt_anim > 0.0:
+		var h: float = _hurt_anim / maxf(c.hero_anim_hurt_time, 0.01)
+		var glow: float = lerpf(1.0, c.hit_flash_brightness, h)
+		tint = Color(glow, glow, glow, 1.0)
+		offset += _knock_dir * c.hero_anim_knock * h
+	return {"offset": offset, "lift": lift, "angle": angle, "scale": body_scale, "tint": tint}

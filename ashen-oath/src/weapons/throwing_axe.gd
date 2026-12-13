@@ -10,6 +10,7 @@ func fire() -> bool:
 	if enemies.nearest(origin, RANGE) == null:
 		return false
 	var n := amount()
+	aim = player.facing
 	for i in n:
 		var spread := 0.0 if n == 1 else lerpf(-0.35, 0.35, float(i) / (n - 1))
 		var axe := AxeProjectile.new()
@@ -19,6 +20,9 @@ func fire() -> bool:
 		axe.radius = area()
 		axe.knockback = knockback()
 		axe.enemies = enemies
+		if has("return"):
+			axe.home = player
+			axe._life = AxeProjectile.LIFETIME + 0.5
 		world.add_child(axe)
 	Sfx.play("swing")
 	return true
@@ -32,6 +36,11 @@ class AxeProjectile extends Sprite2D:
 	var radius := 8.0
 	var knockback := 60.0
 	var enemies: EnemyManager
+	## 협동: 보여 주기만
+	var ghost := false
+	## 부메랑 갈래: 반쯤 날아가면 이 캐릭터에게 돌아오며 한 번 더 벤다
+	var home: Node2D
+	var _turned := false
 	var _life := LIFETIME
 	var _hit := {}
 
@@ -46,11 +55,25 @@ class AxeProjectile extends Sprite2D:
 			queue_free()
 			return
 		global_position += velocity * delta
-		velocity = velocity.move_toward(Vector2.ZERO, 80.0 * delta)
+		if home != null and is_instance_valid(home):
+			if not _turned and _life < LIFETIME * 0.55 + 0.5 - 0.25:
+				_turned = true
+				_hit.clear()
+			if _turned:
+				var back := home.global_position - Vector2(0, 8) - global_position
+				if back.length() < 8.0:
+					queue_free()
+					return
+				velocity = back.normalized() * 240.0
+		else:
+			velocity = velocity.move_toward(Vector2.ZERO, 80.0 * delta)
 		rotation += 18.0 * delta * signf(velocity.x if velocity.x != 0.0 else 1.0)
 		modulate.a = clampf(_life / 0.2, 0.0, 1.0)
+		if ghost:
+			return
 		for e in enemies.in_radius(global_position, radius):
 			if _hit.has(e):
 				continue
 			_hit[e] = true
+			RunStats.src = "throwing_axe"
 			e.take_damage(damage, velocity, knockback)

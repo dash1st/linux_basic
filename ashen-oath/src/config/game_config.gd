@@ -33,6 +33,18 @@ extends Resource
 @export var block_move_mult: float = 0.5
 ## 패링으로 반사한 투사체 피해 배율 (원래 피해 기준)
 @export var reflect_damage_mult: float = 3.0
+## 패링 손맛 (0.18): 줌 펀치 배율·시간(실제 초), 충격파 반경·기절·미는 힘 (일반 적만 — 보스·미니보스 제외)
+@export var parry_zoom: float = 1.08
+@export var parry_zoom_time: float = 0.15
+@export var parry_shock_radius: float = 90.0
+@export var parry_shock_stun: float = 0.5
+@export var parry_shock_force: float = 260.0
+## 터치 화면(휴대폰)에서 패링 판정 시간 보정
+@export var touch_parry_bonus: float = 0.05
+## 선입력: 구르기·패링을 못 쓰는 순간 누르면 이 시간(초) 안에 가능해지는 즉시 실행
+## 0.18 패링 뒤 상성 불리 무시 시간 (초)
+@export var affinity_break_time: float = 3.0
+@export var input_buffer: float = 0.12
 
 @export_group("Rage")
 ## 분노 게이지 (궁극기). 가득 차면 R
@@ -82,14 +94,17 @@ extends Resource
 
 @export_group("Floors")
 ## 층마다 이만큼 버티면 보스 등장 (초)
-@export var floor_time: float = 300.0
+@export var floor_time: float = 240.0
 ## 층마다 이 시각에 미니보스 (반지 상자를 떨굼)
-@export var miniboss_time: float = 150.0
+@export var miniboss_time: float = 120.0
 ## 마지막 층 (이 층 보스를 잡으면 승리)
-@export var final_floor: int = 3
+@export var final_floor: int = 6
 ## 층이 오를 때마다 적 체력·피해 증가 비율 (2층 = 1 + 값)
-@export var floor_hp_scale: float = 0.5
-@export var floor_dmg_scale: float = 0.2
+## 모든 층 적 체력·공격 기본 배율 (0.17 난이도 상향)
+@export var enemy_hp_base: float = 1.45
+@export var enemy_dmg_base: float = 1.35
+@export var floor_hp_scale: float = 0.6
+@export var floor_dmg_scale: float = 0.25
 ## 층이 오를 때마다 웨이브를 이만큼 앞당긴다 (초) — 센 적이 일찍 나옴
 @export var floor_wave_head_start: float = 100.0
 ## 보스전 중 일반 적 생성 배율
@@ -97,13 +112,13 @@ extends Resource
 ## 다음 층으로 내려갈 때 체력 회복 (최대 체력 비율)
 @export var floor_heal: float = 0.3
 ## 층별 어둡기 색 (없으면 ambient_color)
-@export var floor_ambient: Array[Color] = [Color(0.66, 0.62, 0.76), Color(0.55, 0.62, 0.78), Color(0.74, 0.55, 0.58)]
+@export var floor_ambient: Array[Color] = [Color(0.66, 0.62, 0.76), Color(0.55, 0.62, 0.78), Color(0.74, 0.55, 0.58), Color(0.7, 0.5, 0.52), Color(0.55, 0.68, 0.5), Color(0.78, 0.55, 0.42), Color(0.82, 0.78, 0.62)]
 
 @export_group("Arena")
 ## 타일 한 칸 크기 (px)
 @export var tile_size: int = 16
 ## 바닥 타일 수 (가로, 세로) — 벽 제외
-@export var arena_tiles: Vector2i = Vector2i(80, 60)
+@export var arena_tiles: Vector2i = Vector2i(100, 76)
 ## 기둥 개수 (장애물)
 @export var pillar_count: int = 14
 ## 나무 상자 개수 (장애물)

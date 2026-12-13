@@ -10,6 +10,7 @@ var orc: EnemyDef = load("res://assets/data/enemies/orc_warrior.tres")
 
 
 func _initialize() -> void:
+	Affinity.neutral_for_tests()
 	GameState.records_path = "user://test_records.cfg"
 	_run.call_deferred()
 
@@ -129,33 +130,33 @@ func _run() -> void:
 		t.hp = 1e6
 		var hit := await _until(func(): return t.hp < 1e6, 240)
 		_check(w.evolved and hit, "%s → %s: 적에게 피해" % [w.def.display_name, w.display_name()])
-	_check(names.size() == 7, "진화 7종: %s" % ", ".join(names))
+	_check(names.size() == Evolutions.LIST.size(), "진화 %d종" % names.size() + ": %s" % ", ".join(names))
 
-	# 4) 무한 모드: 3층 정복 → 더 깊이 → 4층 → 쓰러짐
+	# 4) 무한 모드: 마지막 층(6층) 정복 → 더 깊이 → 7층 → 쓰러짐
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameState.records_path))
 	await _start()
-	main._build_floor(3)
+	var last := main.config.final_floor
+	main._build_floor(last)
 	main.spawner.enabled = false
-	var lich := main.start_boss() as Lich
-	for ph in lich.alive_phylacteries():
-		ph.take_damage(1e9)
-	lich.take_damage(1e9)
+	main.start_boss().take_damage(1e9)
 	var won := await _until_real(func(): return main.game_over.visible, 6.0)
 	var em_win := Meta.embers()
 	var cont_btn := main.game_over.find_children("*", "Button", true, false).any(func(b): return b.text.begins_with("더 깊이"))
 	_check(won and main.game_over.victory and cont_btn, "정복 화면에 '더 깊이' 버튼")
 	_check(GameState.record("knight")["runs"] == 1 and GameState.record("knight")["wins"] == 1, "정복 기록 1회")
 	main.game_over.continue_requested.emit()
-	var down := await _until_real(func(): return main.floor_num == 4 and main.player.input_enabled, 4.0)
-	_check(down and main.endless and not paused and not main.game_over.visible, "4층으로 (무한 모드)")
-	_check(is_equal_approx(main.enemies.hp_mult, 1.0 + main.config.floor_hp_scale * 3), "4층 적 체력 x%.1f" % main.enemies.hp_mult)
+	var down := await _until_real(func(): return main.floor_num == last + 1 and main.player.input_enabled, 4.0)
+	_check(main.level_up.visible and main.level_up._choices[0].kind == "oath", "%d층도 잿빛 서약" % (last + 1))
+	main.level_up._pick(2)  # 거절
+	_check(down and main.endless and not paused and not main.game_over.visible, "%d층으로 (무한 모드)" % (last + 1))
+	_check(is_equal_approx(main.enemies.hp_mult, 1.0 + main.config.floor_hp_scale * last), "%d층 적 체력 x%.1f" % [last + 1, main.enemies.hp_mult])
 	main.player.hurt(1e9)
 	var over := await _until_real(func(): return main.game_over.visible, 4.0)
 	var heads := main.game_over.find_children("*", "Label", true, false).map(func(l): return l.text)
 	_check(over and heads.has("더 깊은 곳에서 쓰러졌다"), "무한 모드에서 쓰러짐 화면")
 	var rec := GameState.record("knight")
-	_check(rec["runs"] == 1 and rec["best_floor"] == 4 and rec["cleared"], "판 수는 그대로, 최고 4층·정복 유지")
-	_check(GameState.record_text("knight") == "정복 1회 · 최고 4층", "기록 글자: " + GameState.record_text("knight"))
+	_check(rec["runs"] == 1 and rec["best_floor"] == last + 1 and rec["cleared"], "판 수는 그대로, 최고 %d층·정복 유지" % (last + 1))
+	_check(GameState.record_text("knight") == "정복 1회 · 최고 %d층" % (last + 1), "기록 글자: " + GameState.record_text("knight"))
 	_check(Meta.embers() >= em_win and main.embers_gained == Meta.embers(), "잿불은 정복 때 받은 만큼 빼고 추가 (총 %d)" % Meta.embers())
 	paused = false
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameState.records_path))

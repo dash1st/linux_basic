@@ -11,6 +11,7 @@ var skeleton: EnemyDef = load("res://assets/data/enemies/skeleton.tres")
 
 
 func _initialize() -> void:
+	Affinity.neutral_for_tests()
 	GameState.records_path = "user://test_records.cfg"  # 실제 기록을 건드리지 않게
 	_run.call_deferred()
 
@@ -99,7 +100,7 @@ func _run() -> void:
 	_check(p.blocking, "패링 키 누르고 있으면 막기")
 	g = main.enemies.spawn(goblin, p.global_position + Vector2(10, 0))
 	await _until(func(): return p.hp < p.max_hp(), 60)
-	var expect := goblin.damage * (1.0 - main.config.block_reduction)
+	var expect := goblin.damage * (1.0 - main.config.block_reduction) * p.hero.damage_taken  # 방패기사는 받는 피해 -15%
 	_check(is_equal_approx(p.max_hp() - p.hp, expect), "막기로 피해 감소 (%.1f, 기대 %.1f)" % [p.max_hp() - p.hp, expect])
 	Input.action_release("parry")
 	await _frames(2)
@@ -136,7 +137,19 @@ func _run() -> void:
 	# 7) Q 돌진 → 벽꿍
 	await _reset()
 	var top := main.dungeon.floor_rect().position.y
-	p.global_position = Vector2(main.dungeon.center().x, top + 44.0)
+	# 위쪽 벽까지 기둥·상자가 없는 줄 (지도가 바뀌면 가운데 위에 기둥이 있을 수 있음)
+	var cx := main.dungeon.center().x
+	for k in 40:
+		var x := main.dungeon.center().x + (k / 2) * 24.0 * (1 if k % 2 == 0 else -1)
+		var clear := true
+		for y in range(int(top) + 2, int(top) + 64, 4):
+			if main.dungeon.is_blocked(Vector2(x, y), 10.0):
+				clear = false
+				break
+		if clear:
+			cx = x
+			break
+	p.global_position = Vector2(cx, top + 44.0)
 	await _frames(1)
 	p.facing = Vector2.UP
 	var sk := main.enemies.spawn(skeleton, p.global_position + Vector2(0, -14))
@@ -146,14 +159,16 @@ func _run() -> void:
 	_check(not main.skills.try_use(0), "재사용 대기 중엔 못 씀")
 	var sk_id := sk.get_instance_id()
 	var slam := await _until(func(): return not is_instance_id_valid(sk_id) or (instance_from_id(sk_id) as Enemy).dead, 90)
-	_check(slam, "돌진에 밀려 벽에 박힌 해골 처치 (16 + 벽꿍 16 > 체력 26)")
-	_check(p.global_position.y < top + 44.0 - 15.0, "돌진으로 앞으로 이동")
+	_check(slam, "돌진에 밀려 벽에 박힌 해골 처치")
+	await _frames(20)  # 돌진이 끝날 때까지 (0.19.5: 돌진 피해가 올라 해골이 바로 죽기도 함)
+	_check(p.global_position.y < top + 44.0 - 15.0, "돌진으로 앞으로 이동 (%.0f → %.0f)" % [top + 44.0, p.global_position.y])
 
 	# 8) E 도발 함성
 	await _reset()
 	var ring: Array[Enemy] = []
 	for i in 6:
 		ring.append(main.enemies.spawn(goblin, p.global_position + Vector2.from_angle(TAU * i / 6.0) * 30.0))
+		ring[-1].hp = 999.0  # 함성 피해가 올라 고블린이 죽지 않게 (밀침만 확인)
 	var d0 := ring[0].global_position.distance_to(p.global_position)
 	_check(main.skills.try_use(1), "E 도발 함성 사용")
 	_check(ring.all(func(e: Enemy): return e.stun_t > 0.0), "주변 적 모두 기절")
@@ -172,6 +187,7 @@ func _run() -> void:
 	_check(main.skills.try_use(2), "R 성벽 사용")
 	_check(p.walled and main.skills.rage == 0.0, "방벽 생성 + 분노 소모")
 	var inside := main.enemies.spawn(goblin, p.global_position + Vector2(8, 0))
+	inside.hp = 999.0  # 방벽 피해가 올라도 살아 있게 (튕겨남·공격 막힘 확인용)
 	inside.stun(0.0)
 	await _frames(30)
 	var r := main.skills.skills[2].area()

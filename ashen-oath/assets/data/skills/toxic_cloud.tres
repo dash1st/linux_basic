@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "toxic_cloud"
+display_name = "부식 구름"
+short_name = "구름"
+description = "앞에 5초 독구름 — 안의 적은 느려지고 받는 피해 +25%."
+cooldown = 10.0
+damage = 5.0
+radius = 44.0
+duration = 0.0
+speed = 0.0
+knockback = 0.0
+stun = 0.0
+value = 5.0

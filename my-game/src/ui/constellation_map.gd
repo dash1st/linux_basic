@@ -26,13 +26,29 @@ const REGION_COLORS: Dictionary[ConstellationNodeData.Region, Color] = {
 	ConstellationNodeData.Region.FIRE: Color8(255, 140, 60),
 	ConstellationNodeData.Region.FLAMETHROWER: Color8(240, 90, 70),
 }
-## Star radius (map units) per kind.
+## Half the side of a node's icon tile (map units) per kind.
 const KIND_RADIUS: Dictionary[ConstellationNodeData.Kind, float] = {
-	ConstellationNodeData.Kind.START: 28.0,
-	ConstellationNodeData.Kind.SMALL: 22.0,
-	ConstellationNodeData.Kind.NOTABLE: 17.0,
-	ConstellationNodeData.Kind.KEYSTONE: 28.0,
+	ConstellationNodeData.Kind.START: 54.0,
+	ConstellationNodeData.Kind.SMALL: 42.0,
+	ConstellationNodeData.Kind.NOTABLE: 48.0,
+	ConstellationNodeData.Kind.KEYSTONE: 52.0,
 }
+## Skill icons: res://assets/sprites/grok/skill_<effect>.png (ELEMENT: skill_element_<element>,
+## start nodes: skill_start_<tree_main>), all lower case.
+const ICON_DIR := "res://assets/sprites/grok/"
+## Tile look: frame colours per state, fill, connector colours.
+const TILE_FILL := Color(0.16, 0.2, 0.3)
+const TILE_FILL_LOCKED := Color(0.17, 0.18, 0.22)
+const FRAME_OWNED := Color(1.0, 0.8, 0.25)
+const FRAME_OPEN := Color(0.92, 0.94, 1.0)
+const FRAME_LOCKED := Color(0.36, 0.38, 0.45)
+const FRAME_KEYSTONE := Color(0.85, 0.45, 1.0)
+const ICON_LOCKED := Color(0.42, 0.42, 0.46)
+const LINE_OWNED := Color(1.0, 0.78, 0.2)
+const LINE_OPEN := Color(0.78, 0.8, 0.86)
+const LINE_LOCKED := Color(0.26, 0.27, 0.32)
+## Tint over the background painting (dims it so the tiles stand out).
+const BACKGROUND_TINT := Color(0.55, 0.55, 0.6)
 const LINK_OWNED_WIDTH := 5.0
 const LINK_WIDTH := 2.5
 const DIM_COLOR := Color(0.32, 0.34, 0.42)
@@ -67,6 +83,8 @@ var tier_points: Array[int] = []
 var spent: int = 0
 ## Whether drags, wheel, pinch and taps are handled.
 var interactive: bool = true
+## Background painting behind the map (fixed while panning); null = plain panel.
+var background: Texture2D
 ## Whether notable and keystone names are drawn (when zoomed in enough).
 var show_names: bool = true
 ## Screen px per map unit.
@@ -82,6 +100,8 @@ var _drag_moved: bool = false
 var _touches: Dictionary[int, Vector2] = {}
 var _pinch_distance: float = 0.0
 var _bounds := Rect2()
+var _icons: Dictionary[String, Texture2D] = {}
+var _box := StyleBoxFlat.new()
 
 
 func _ready() -> void:
@@ -238,7 +258,14 @@ func _radius(node: ConstellationNodeData) -> float:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.06, 0.07, 0.11, 0.6))
+	if background != null:
+		var source: Vector2 = background.get_size()
+		var cover: float = maxf(size.x / source.x, size.y / source.y)
+		var used: Vector2 = size / cover
+		draw_texture_rect_region(background, Rect2(Vector2.ZERO, size), Rect2((source - used) * 0.5, used),
+			BACKGROUND_TINT)
+	else:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.06, 0.07, 0.11, 0.6))
 	var font: Font = get_theme_default_font()
 	_draw_bands(font)
 	var drawn: Dictionary[String, bool] = {}
@@ -270,11 +297,11 @@ func _draw_bands(font: Font) -> void:
 			continue
 		tops[node.tier] = minf(tops.get(node.tier, INF), node.position.y)
 	var bottom: float = _bounds.end.y - MAP_MARGIN
-	draw_line(to_screen(start), to_screen(Vector2(start.x, bottom)), TRUNK_COLOR, maxf(8.0 * zoom, 2.0), true)
+	draw_line(to_screen(start), to_screen(Vector2(start.x, bottom)), TRUNK_COLOR, maxf(12.0 * zoom, 2.0), true)
 	for node: ConstellationNodeData in nodes:
 		if node.requires == &"" and node.kind != ConstellationNodeData.Kind.START:
 			draw_line(to_screen(Vector2(start.x, node.position.y)), to_screen(node.position), TRUNK_COLOR,
-				maxf(4.0 * zoom, 1.5), true)
+				maxf(10.0 * zoom, 1.5), true)
 	var font_size: int = clampi(roundi(22.0 * zoom), 11, 26)
 	for tier: int in tops:
 		var top: float = tops[tier] - TIER_BAND_TOP
@@ -295,61 +322,105 @@ func _draw_bands(font: Font) -> void:
 			Color(1.0, 0.84, 0.43) if spent >= gate else Color(0.6, 0.6, 0.66))
 
 
+## A connector between two linked nodes: down from the upper one, across, down into the
+## lower one (an elbow, like a tree diagram), outlined; gold when both are owned.
 func _draw_link(a: ConstellationNodeData, b: ConstellationNodeData) -> void:
-	var a_owned: bool = owned_ids.has(a.id)
-	var b_owned: bool = owned_ids.has(b.id)
-	var color: Color = LINK_DIM
-	var width: float = LINK_WIDTH
-	if a_owned and b_owned:
-		color = REGION_COLORS[b.region if b.region != ConstellationNodeData.Region.CENTER else a.region]
-		width = LINK_OWNED_WIDTH
-	elif a_owned or b_owned:
-		color = LINK_OPEN
-	draw_line(to_screen(a.position), to_screen(b.position), color, maxf(width * minf(zoom * 1.4, 1.0), 1.5),
-		true)
+	var top: ConstellationNodeData = a if a.position.y <= b.position.y else b
+	var low: ConstellationNodeData = b if top == a else a
+	var color: Color = LINE_LOCKED
+	if owned_ids.has(a.id) and owned_ids.has(b.id):
+		color = LINE_OWNED
+	elif owned_ids.has(top.id):
+		color = LINE_OPEN
+	var from: Vector2 = to_screen(top.position)
+	var to: Vector2 = to_screen(low.position)
+	var points := PackedVector2Array([from])
+	if absf(from.x - to.x) > 1.0:
+		var mid_y: float = lerpf(from.y + _radius(top), to.y - _radius(low), 0.5)
+		points.append(Vector2(from.x, mid_y))
+		points.append(Vector2(to.x, mid_y))
+	points.append(to)
+	var width: float = maxf(10.0 * zoom, 2.0)
+	draw_polyline(points, OUTLINE, width + maxf(4.0 * zoom, 1.5), false)
+	draw_polyline(points, color, width, false)
+	for corner: Vector2 in points:
+		draw_rect(Rect2(corner - Vector2.ONE * width * 0.5, Vector2.ONE * width), color)
 
 
+## A node as an icon tile: frame by state (gold owned, bright and pulsing buyable, grey
+## locked; keystones purple), the skill icon (greyed while locked), a rank pill under it,
+## a white ring when selected and, zoomed in, the name below.
 func _draw_star(node: ConstellationNodeData, font: Font) -> void:
 	var at: Vector2 = to_screen(node.position)
-	var radius: float = _radius(node)
-	if not Rect2(Vector2.ZERO, size).grow(radius + 60.0).has_point(at):
+	var half: float = _radius(node)
+	if not Rect2(Vector2.ZERO, size).grow(half + 60.0).has_point(at):
 		return
-	var region_color: Color = REGION_COLORS[node.region]
 	var owned: bool = owned_ids.has(node.id)
 	var buyable: bool = buyable_ids.has(node.id)
+	var tile := Rect2(at - Vector2.ONE * half, Vector2.ONE * half * 2.0)
+	var corner: float = half * 0.22
+	var frame: Color = FRAME_OWNED if owned else (FRAME_OPEN if buyable else FRAME_LOCKED)
+	if node.kind == ConstellationNodeData.Kind.KEYSTONE and not owned:
+		frame = FRAME_KEYSTONE if buyable else FRAME_KEYSTONE.darkened(0.45)
 	if buyable:
 		var glow: float = 0.5 + 0.5 * sin(_pulse)
-		draw_circle(at, radius + 4.0 + 3.0 * glow, Color(region_color, 0.25 + 0.3 * glow))
-	draw_circle(at, radius + 2.0, OUTLINE)
-	var fill: Color = region_color if owned else (region_color.darkened(0.55) if buyable else DIM_COLOR)
-	match node.kind:
-		ConstellationNodeData.Kind.KEYSTONE:
-			_draw_diamond(at, radius, fill)
-		ConstellationNodeData.Kind.START:
-			draw_circle(at, radius, fill)
-			draw_circle(at, radius * 0.45, OUTLINE)
-		_:
-			draw_circle(at, radius, fill)
-	if node.kind == ConstellationNodeData.Kind.NOTABLE:
-		draw_arc(at, radius - 3.0, 0.0, TAU, 24, OUTLINE, 2.0, true)
+		_draw_round_rect(tile.grow(4.0 + 5.0 * glow), corner + 6.0, Color(frame, 0.2 + 0.35 * glow))
 	if node.id == selected_id:
-		draw_arc(at, radius + 6.0, 0.0, TAU, 32, SELECT_COLOR, 3.0, true)
-	if node.max_rank > 1 and zoom >= 0.35:
-		var rank_size: int = clampi(roundi(15.0 * zoom), 9, 20)
+		_draw_round_rect(tile.grow(maxf(9.0 * zoom, 4.0)), corner + 8.0, SELECT_COLOR)
+	_draw_round_rect(tile.grow(2.0), corner + 2.0, OUTLINE)
+	_draw_round_rect(tile, corner, frame)
+	var border: float = maxf(half * 0.12, 2.0)
+	var inner: Rect2 = tile.grow(-border)
+	_draw_round_rect(inner, maxf(corner - border, 1.0), TILE_FILL if owned or buyable else TILE_FILL_LOCKED)
+	var icon: Texture2D = _icon(node)
+	var icon_rect: Rect2 = inner.grow(-half * 0.06)
+	if icon != null:
+		var tint: Color = Color.WHITE if owned or buyable else ICON_LOCKED
+		var source: Vector2 = icon.get_size()
+		var fit: float = minf(icon_rect.size.x / source.x, icon_rect.size.y / source.y)
+		var drawn: Vector2 = source * fit
+		draw_texture_rect(icon, Rect2(icon_rect.get_center() - drawn * 0.5, drawn), false, tint)
+	else:
+		draw_circle(inner.get_center(), half * 0.45, REGION_COLORS[node.region] if owned or buyable else DIM_COLOR)
+	if node.max_rank > 1 and zoom >= 0.3:
+		var rank_size: int = clampi(roundi(17.0 * zoom), 9, 22)
 		var rank_text: String = "%d/%d" % [ranks.get(node.id, 0), node.max_rank]
-		var rank_at: Vector2 = at + Vector2(-radius * 1.4, rank_size * 0.35)
-		draw_string_outline(font, rank_at, rank_text, HORIZONTAL_ALIGNMENT_CENTER, radius * 2.8,
-			rank_size, 4, OUTLINE)
-		draw_string(font, rank_at, rank_text, HORIZONTAL_ALIGNMENT_CENTER, radius * 2.8, rank_size,
-			Color.WHITE)
-	if show_names and zoom >= 0.45:
-		var font_size: int = clampi(roundi(16.0 * zoom), 10, 20)
-		var text_color: Color = region_color if owned or buyable else Color(0.7, 0.72, 0.78)
-		var width: float = 130.0 * maxf(zoom, 1.0)
-		draw_string_outline(font, at + Vector2(-width * 0.5, radius + font_size + 2.0), node.display_name,
-			HORIZONTAL_ALIGNMENT_CENTER, width, font_size, 5, OUTLINE)
-		draw_string(font, at + Vector2(-width * 0.5, radius + font_size + 2.0), node.display_name,
-			HORIZONTAL_ALIGNMENT_CENTER, width, font_size, text_color)
+		var pill_w: float = rank_size * 2.6
+		var pill := Rect2(Vector2(at.x - pill_w * 0.5, tile.end.y - rank_size * 0.6), Vector2(pill_w, rank_size * 1.2))
+		_draw_round_rect(pill, pill.size.y * 0.5, OUTLINE)
+		draw_string(font, Vector2(pill.position.x, pill.position.y + rank_size * 0.95), rank_text,
+			HORIZONTAL_ALIGNMENT_CENTER, pill.size.x, rank_size, FRAME_OWNED if owned else Color.WHITE)
+	if show_names and zoom >= 0.9:
+		var font_size: int = clampi(roundi(15.0 * zoom), 10, 20)
+		var width: float = 150.0 * zoom
+		var name_at := at + Vector2(-width * 0.5, half + font_size * 1.6)
+		draw_string_outline(font, name_at, node.display_name, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, 5, OUTLINE)
+		draw_string(font, name_at, node.display_name, HORIZONTAL_ALIGNMENT_CENTER, width, font_size,
+			Color.WHITE if owned or buyable else Color(0.7, 0.72, 0.78))
+
+
+## The icon texture of [param node] (cached; null when that icon file does not exist yet).
+func _icon(node: ConstellationNodeData) -> Texture2D:
+	var key: String
+	if node.kind == ConstellationNodeData.Kind.START:
+		key = "start_" + String(node.tree_main)
+	elif node.effect == ConstellationNodeData.Effect.ELEMENT:
+		key = "element_" + String(Element.Type.keys()[node.element])
+	else:
+		key = String(ConstellationNodeData.Effect.keys()[node.effect])
+	key = key.to_lower()
+	if not _icons.has(key):
+		var path: String = ICON_DIR + "skill_" + key + ".png"
+		_icons[key] = load(path) if ResourceLoader.exists(path) else null
+	return _icons[key]
+
+
+## Filled rounded rectangle.
+func _draw_round_rect(rect: Rect2, radius: float, color: Color) -> void:
+	_box.bg_color = color
+	_box.set_corner_radius_all(roundi(minf(radius, minf(rect.size.x, rect.size.y) * 0.5)))
+	_box.anti_aliasing = true
+	draw_style_box(_box, rect)
 
 
 func _draw_diamond(at: Vector2, radius: float, color: Color) -> void:

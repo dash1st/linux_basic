@@ -26,7 +26,7 @@ signal main_selected(main: MainWeaponData)
 signal item_buy_requested(item: ItemData)
 
 const PANEL_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/panel.svg")
-const COIN_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/coin.svg")
+const COIN_TEXTURE: Texture2D = preload("res://assets/sprites/grok/coin.png")
 const LOCK_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/badge_lock.svg")
 const CHECK_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/badge_check.svg")
 ## Screen pixels per art pixel of the wooden panels.

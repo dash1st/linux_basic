@@ -40,6 +40,8 @@ var _boss_name: Label
 ## 화면 밖 화살표
 var markers: EdgeMarkers
 var _ring_row: HBoxContainer
+## 소리 켜기·끄기 버튼 (마우스용, 터치 모드에선 터치 버튼이 대신)
+var sound_btn: Button
 
 
 func setup(p: Player, sk: SkillSet = null) -> void:
@@ -52,6 +54,16 @@ func setup(p: Player, sk: SkillSet = null) -> void:
 	level_label = UiKit.label("Lv 1", 12, UiKit.GOLD)
 	add_child(level_label)
 	UiKit.place(level_label, Vector2(1, 0), Vector2(-40, 4))
+
+	sound_btn = Button.new()
+	sound_btn.focus_mode = Control.FOCUS_NONE
+	UiKit.apply_font(sound_btn, 8)
+	sound_btn.add_theme_stylebox_override("normal", UiKit.panel_style())
+	sound_btn.add_theme_stylebox_override("hover", UiKit.panel_style(Color.WHITE))
+	sound_btn.add_theme_stylebox_override("pressed", UiKit.panel_style(Color.WHITE))
+	sound_btn.pressed.connect(func(): Settings.toggle("sound"))
+	add_child(sound_btn)
+	UiKit.place(sound_btn, Vector2(1, 0), Vector2(-70, 4), Vector2(26, 13))
 
 	hp_bar = UiKit.bar(Color("d94a4a"), Vector2(80, 7))
 	hp_bar.position = Vector2(6, 10)
@@ -66,7 +78,8 @@ func setup(p: Player, sk: SkillSet = null) -> void:
 
 	floor_label = UiKit.label("1층", 10, UiKit.GOLD)
 	add_child(floor_label)
-	UiKit.place(floor_label, Vector2(0.5, 0), Vector2(-60, 6))
+	floor_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT  # "1층 · 악몽"처럼 길어지면 왼쪽으로 (시계와 안 겹치게)
+	UiKit.place(floor_label, Vector2(0.5, 0), Vector2(-124, 6), Vector2(102, 12))
 	# 보스까지 남은 시간: 시계 오른쪽 (가운데 아래는 보스 이름 자리)
 	boss_timer_label = UiKit.label("", 10, Color("d99bff"))
 	add_child(boss_timer_label)
@@ -127,8 +140,8 @@ func set_hp(hp: float, max_hp: float) -> void:
 
 func set_xp(xp: float, need: float, level: int) -> void:
 	xp_bar.max_value = need
-	xp_bar.value = xp
-	level_label.text = "Lv %d" % level
+	xp_bar.value = need if LevelCap.reached(level) else xp
+	level_label.text = ("Lv %d 만렙" % level) if LevelCap.reached(level) else "Lv %d" % level
 
 
 func set_time(t: float) -> void:
@@ -146,8 +159,20 @@ func set_rings(r: Rings) -> void:
 		_ring_row.add_child(t)
 
 
+## 협동 손님: 방장이 보낸 보스 정보로 막대 (ratio < 0이면 숨김)
+func show_boss_remote(boss_name: String, ratio: float, phase: int) -> void:
+	_boss = null
+	_boss_root.visible = ratio >= 0.0
+	if ratio >= 0.0:
+		_boss_name.text = boss_name + ("  (분노)" if phase >= 2 else "")
+		_boss_bar.max_value = 1.0
+		_boss_bar.step = 0.001
+		_boss_bar.value = ratio
+
+
 func set_floor(n: int) -> void:
-	floor_label.text = "%d층" % n
+	floor_label.text = "%d층" % n + ("" if Difficulty.active == Difficulty.OATH else " · " + Difficulty.label())
+	floor_label.add_theme_color_override("font_color", UiKit.GOLD if Difficulty.active == Difficulty.OATH else Difficulty.info()["color"])
 
 
 ## 보스까지 남은 시간 (음수면 숨김)
@@ -188,7 +213,7 @@ func set_loadout(loadout: Loadout) -> void:
 		box.add_theme_stylebox_override("panel", UiKit.panel_style(Color("ff7a3d") if w.evolved else UiKit.BORDER))
 		var row := HBoxContainer.new()
 		var icon := TextureRect.new()
-		icon.texture = SpriteAtlas.texture(w.def.icon)
+		icon.texture = SpriteAtlas.texture(Evolutions.icon_of(w))
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.custom_minimum_size = Vector2(10, 18)
@@ -259,6 +284,8 @@ func set_touch_mode(on: bool) -> void:
 	if _br == null:
 		return
 	_slot_root.visible = not on
+	if sound_btn:
+		sound_btn.visible = not on  # 터치 모드는 터치 버튼(♪)이 대신
 	if on:
 		UiKit.place(_br, Vector2(1, 0), Vector2(-_br_size.x - 6.0, 6.0), _br_size)
 	else:
@@ -316,6 +343,9 @@ func _process(delta: float) -> void:
 		return
 	if skills != null:
 		_update_action_bar()
+	if sound_btn:
+		sound_btn.text = "소리" if Settings.sound else "음소거"
+		sound_btn.modulate = Color.WHITE if Settings.sound else Color(1.0, 0.55, 0.5)
 	if _boss != null:
 		if is_instance_valid(_boss):
 			_boss_bar.value = _boss.hp_ratio()

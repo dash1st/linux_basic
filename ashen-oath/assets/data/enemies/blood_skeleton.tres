@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "blood_skeleton"
+display_name = "핏빛 해골"
+sprite = "dj_blood_skeleton"
+max_hp = 40.0
+speed = 72.0
+damage = 8.0
+xp = 4.0
+radius = 5.0
+mass = 1.2
+appear_after = 0.0
+weight = 0.35
+min_floor = 1
+min_difficulty = 2
+tint = Color(1.1, 1, 1, 1)
+windup = 0.35
+attack_cooldown = 1.0

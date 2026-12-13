@@ -11,6 +11,7 @@ var orc: EnemyDef = load("res://assets/data/enemies/orc_warrior.tres")
 
 
 func _initialize() -> void:
+	Affinity.neutral_for_tests()
 	GameState.records_path = "user://test_records.cfg"  # 실제 기록을 건드리지 않게
 	_run.call_deferred()
 
@@ -140,6 +141,12 @@ func _run() -> void:
 	_check(main.rings.owned.size() == 3, "반지 3개까지")
 	main.rings.add("storm")
 	_check(main.rings.owned.size() == 3, "4번째는 안 들어감")
+	# 반지가 가득이면 반지 상자는 아이템을 준다
+	for i in ItemBag.SLOTS:
+		main.items.slots[i] = {}
+	main._ring_pending = 0
+	main.grant_ring_choice()
+	_check(not main.items.is_empty() and main._ring_pending == 0 and not main.level_up.visible, "반지 가득: 반지 상자 → 아이템 (%s)" % main.items.current())
 	# 흡혈
 	p.hp = 50.0
 	var e1 := main.enemies.spawn(goblin, p.global_position + Vector2(60, 0))
@@ -223,6 +230,12 @@ func _run() -> void:
 	fs._special_cd = 0.0
 	var fired := await _until(func(): return main.fx_layer.get_children().filter(func(c): return c is EnemyProjectile and c.kind == "fire").size() == 8, 90)
 	_check(fired, "불꽃 8발")
+	# 이프리트 그림: 평소 16x16, 체력 절반 밑이면 분노 그림(20x20) + 빨라짐
+	_check(fs.sprite.sprite_frames == ProcArt.frames("ifrit") and not fs.raged, "불꽃 정령 = 이프리트 그림")
+	var sm := fs.speed_mult()
+	fs.hp = fs.spawn_hp * 0.4
+	await _frames(2)
+	_check(fs.raged and fs.sprite.sprite_frames == ProcArt.frames("ifrit_rage") and is_equal_approx(fs.speed_mult(), sm * 1.25), "체력 절반 밑 → 분노 그림 + 25% 빠름")
 	fs.take_damage(999999.0)
 	await _frames(3)
 	_check(_minis().size() == 2 and _minis().all(func(m): return m.gen == 1), "죽으면 둘로 갈라짐")

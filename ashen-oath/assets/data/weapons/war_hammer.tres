@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "war_hammer"
+display_name = "전쟁 망치"
+description = "가까운 적 무리에 망치를 내리찍는다. 원형 충격 + 짧은 기절."
+icon = "weapon_big_hammer"
+max_level = 5
+damage = 32.0
+cooldown = 1.9
+area = 26.0
+knockback = 90.0
+level_stats = [{"damage": 10.0}, {"area": 6.0}, {"cooldown": -0.35, "damage": 8.0}, {"damage": 14.0, "area": 6.0}]
+level_text = PackedStringArray("피해 +10", "충격 범위 +6", "쿨타임 -0.35초, 피해 +8", "최대: 피해 +14, 범위 +6")

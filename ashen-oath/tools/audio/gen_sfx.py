@@ -64,11 +64,11 @@ def scale(xs, g):
     return [x * g for x in xs]
 
 
-def save(name, xs, gain=0.9):
+def save(name, xs, gain=0.9, fade_end=True):
     peak = max(1e-6, max(abs(x) for x in xs))
     xs = [x / peak * gain for x in xs]
-    # 끝 2ms 페이드 (딸깍 방지)
-    fade = n(0.002)
+    # 끝 2ms 페이드 (딸깍 방지). 반복 재생용(드론)은 끝과 처음이 이어져야 하므로 안 함
+    fade = n(0.002) if fade_end else 0
     for i in range(fade):
         xs[-1 - i] *= i / fade
     OUT.mkdir(parents=True, exist_ok=True)
@@ -246,6 +246,84 @@ def stairs():
     return lowpass(out, 3500)
 
 
+def parry_ring():
+    """패링 공명: 오래 울리는 높은 금속 종소리 (비정수 배음, 느린 감쇠, 살짝 맥놀이)"""
+    t = n(1.1)
+    partials = [(2093, 1.0, 1.6), (2101, 0.8, 1.6), (3320, 0.45, 2.2), (4710, 0.3, 3.0), (6050, 0.15, 4.0)]
+    return mix(*[[a * math.sin(2 * math.pi * f * i / RATE) * env(i, t, 0.001, c) for i in range(t)]
+                 for f, a, c in partials])
+
+
+def parry_thump():
+    """패링 저음 타격: 아래로 떨어지는 사인 + 짧은 저역 잡음"""
+    t = n(0.35)
+    body = tone(lambda i: 110.0 * (1.0 - 0.55 * i / t), t)
+    body = [x * env(i, t, 0.002, 2.5) for i, x in enumerate(body)]
+    punch = lowpass([noise() * env(i, n(0.05), 0.0, 4) if i < n(0.05) else 0.0 for i in range(t)], 500)
+    return mix(scale(body, 1.0), scale(punch, 1.4))
+
+
+def drone(base, partials, breath):
+    """8초 반복 드론: 모든 주파수가 1/8Hz의 배수라 끝과 처음이 이어진다. 느린 숨(진폭 흔들림) + 걸러진 바람 소리"""
+    t = n(8.0)
+    out = [0.0] * t
+    for mult, amp in partials:
+        f = round(base * mult * 8) / 8.0
+        for i in range(t):
+            out[i] += amp * math.sin(2 * math.pi * f * i / RATE)
+    for i in range(t):
+        out[i] *= 1.0 + breath * math.sin(2 * math.pi * (1 / 8.0) * i / RATE)
+    # 바람: t+0.5초 만큼 만들고 처음 0.5초에 끝 너머 0.5초를 겹친다 → 마지막 표본 다음이 처음 표본과 이어진다
+    k = n(0.5)
+    w = lowpass([noise() for _ in range(t + k)], 180)
+    w = [w[i] * (i / k) + w[t + i] * (1 - i / k) if i < k else w[i] for i in range(t)]
+    return [o + 0.35 * x for o, x in zip(out, w)]
+
+
+def amb_low():
+    return drone(55.0, [(1, 1.0), (1.5, 0.35), (2, 0.25), (2.01, 0.2)], 0.25)
+
+
+def amb_mid():
+    return drone(73.5, [(1, 1.0), (1.189, 0.3), (2, 0.3), (3, 0.12)], 0.3)
+
+
+def amb_dark():
+    return drone(49.0, [(1, 1.0), (1.414, 0.4), (2, 0.2), (2.83, 0.15)], 0.35)
+
+
+def heartbeat():
+    """심장박동 한 번 (쿵-쿵)"""
+    t = n(0.6)
+    def beat(start, amp):
+        out = [0.0] * t
+        s0 = n(start)
+        for i in range(n(0.18)):
+            if s0 + i < t:
+                out[s0 + i] = amp * math.sin(2 * math.pi * (60 - 25 * i / n(0.18)) * i / RATE) * env(i, n(0.18), 0.004, 2.0)
+        return out
+    return lowpass(mix(beat(0.0, 1.0), beat(0.22, 0.7)), 300)
+
+
+def combo():
+    """협동 콤보: 두 음이 위로 겹쳐 올라가는 화음 + 폭발 잡음"""
+    t = n(0.7)
+    a = tone(lambda i: 392.0 * (1 + 0.5 * min(1.0, i / n(0.12))), t)
+    b = tone(lambda i: 587.3 * (1 + 0.5 * min(1.0, i / n(0.12))), t, square)
+    boom = lowpass([noise() * env(i, t, 0.0, 5) for i in range(t)], 900)
+    return mix([x * env(i, t, 0.004, 2.0) for i, x in enumerate(a)],
+               [0.35 * x * env(i, t, 0.004, 2.5) for i, x in enumerate(b)], scale(boom, 1.2))
+
+
+def ping():
+    """핑: 맑은 두 번 울림"""
+    out = []
+    for f in (1318.5, 1760.0):
+        t = n(0.12)
+        out += [math.sin(2 * math.pi * f * i / RATE) * env(i, t, 0.002, 1.5) for i in range(t)]
+    return out
+
+
 SOUNDS = {
     "hit": (hit, 0.7), "hit_heavy": (hit_heavy, 0.9), "swing": (swing, 0.6), "roll": (roll, 0.6),
     "fireball": (fireball, 0.6), "explode": (explode, 0.8), "gem": (gem, 0.5), "levelup": (levelup, 0.8),
@@ -254,8 +332,12 @@ SOUNDS = {
     # 아래는 나중에 추가 (위 순서를 바꾸지 않아야 기존 소리가 그대로 나온다)
     "boss": (boss, 0.95), "evolve": (evolve, 0.8), "ring": (ring, 0.7), "thunder": (thunder, 0.85),
     "stairs": (stairs, 0.75),
+    "parry_ring": (parry_ring, 0.7), "parry_thump": (parry_thump, 0.95),
+    "amb_low": (amb_low, 0.8), "amb_mid": (amb_mid, 0.8), "amb_dark": (amb_dark, 0.8), "heartbeat": (heartbeat, 0.95),
+    "combo": (combo, 0.9), "ping": (ping, 0.7),
 }
+LOOPS = {"amb_low", "amb_mid", "amb_dark"}
 
 if __name__ == "__main__":
     for name, (fn, gain) in SOUNDS.items():
-        save(name, fn(), gain)
+        save(name, fn(), gain, fade_end=name not in LOOPS)

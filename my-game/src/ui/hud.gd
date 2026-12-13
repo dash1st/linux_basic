@@ -26,11 +26,11 @@ signal hero_pressed(hero: Hero)
 ## An item bar button was tapped (story-029-shop-items; Main uses the item).
 signal item_pressed(item: ItemData)
 
-const HEART_FULL_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/heart_full.svg")
-const HEART_EMPTY_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/heart_empty.svg")
+const HEART_FULL_TEXTURE: Texture2D = preload("res://assets/sprites/grok/heart_full.png")
+const HEART_EMPTY_TEXTURE: Texture2D = preload("res://assets/sprites/grok/heart_empty.png")
 const SPEAKER_ON_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/speaker_on.svg")
 const SPEAKER_OFF_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/speaker_off.svg")
-const COIN_TEXTURE: Texture2D = preload("res://assets/sprites/cartoon/coin.svg")
+const COIN_TEXTURE: Texture2D = preload("res://assets/sprites/grok/coin.png")
 ## Screen pixels per art pixel of a flying coin.
 const COIN_SCALE := 4.0
 ## Screen pixels per art pixel for the hearts (matches the bar's 4x scale in hud.tscn).
@@ -62,6 +62,8 @@ const PAUSE_POSITION := Vector2(20.0, 128.0)
 ## Hero buttons: size, gap, top edge (under the cannon, between the skill buttons) and
 ## the screen centre they are spread around.
 const HERO_BUTTON_SIZE := Vector2(96.0, 116.0)
+## Tallest hero portrait (px) drawn on a hero button.
+const HERO_PORTRAIT_MAX_HEIGHT := 72.0
 const HERO_BUTTON_GAP := 12.0
 const HERO_BUTTON_TOP := 1152.0
 const HERO_BUTTON_CENTER_X := 360.0
@@ -362,6 +364,8 @@ func _on_hero_button_draw(index: int) -> void:
 	if not hero.data.frames.is_empty():
 		var portrait: Texture2D = hero.data.frames[0]
 		var size: Vector2 = Art.size(portrait) * HERO_ART_SCALE
+		# Bigger hero art (AI sprites are 1.5x) still fits the button.
+		size *= minf(1.0, HERO_PORTRAIT_MAX_HEIGHT / size.y)
 		button.draw_texture_rect(portrait, Rect2((HERO_PORTRAIT_CENTER - size * 0.5).floor(), size), false)
 	var fraction: float = 0.0 if hero.is_dead() or hero.skill_level <= 0 else hero.skill_cooldown_share()
 	if fraction > 0.0:
