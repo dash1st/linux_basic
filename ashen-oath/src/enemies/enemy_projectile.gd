@@ -62,6 +62,9 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	if puppet:
 		global_position += velocity * delta
+		if not friendly and kind != "bomb" and GuardZone.covers(global_position):
+			_blocked()
+			return
 		queue_redraw()
 		return
 	_life -= delta
@@ -72,6 +75,10 @@ func _physics_process(delta: float) -> void:
 		var want := (player.body_center() - global_position).angle()
 		velocity = velocity.rotated(clampf(angle_difference(velocity.angle(), want), -homing * delta, homing * delta))
 	global_position += velocity * delta
+	# 0.20.10 성벽: 적 투사체는 안으로 못 들어온다
+	if not friendly and GuardZone.covers(global_position):
+		_blocked()
+		return
 	if _life <= 0.0 or (dungeon != null and dungeon.is_wall(global_position + Vector2(0, 6))):
 		if kind == "web" and not friendly and _life <= 0.0:
 			_leave_web()
@@ -119,6 +126,9 @@ func _lob_step(delta: float) -> void:
 	if _t < lob_time:
 		return
 	global_position = lob_to
+	if GuardZone.covers(lob_to, 6.0):
+		_blocked()
+		return
 	var cands: Array = enemies.targets if enemies != null and not enemies.targets.is_empty() else [player]
 	for c in cands:
 		if c != null and not c.dead and c.global_position.distance_to(lob_to) <= BOMB_RADIUS:
@@ -135,6 +145,12 @@ func _leave_web() -> void:
 	w.position = global_position + Vector2(0, 6)
 	w.player = player
 	floor_layer.add_child(w)
+
+
+## 성벽에 막혀 부서짐 (금빛 불똥)
+func _blocked() -> void:
+	Fx.ring(get_parent(), global_position, 7.0, Color(2.0, 1.6, 0.7), 0.15)
+	queue_free()
 
 
 func _pop() -> void:

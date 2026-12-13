@@ -122,7 +122,7 @@ func _run() -> void:
 	await _until(func(): return not _projectiles().is_empty(), 150)
 	await _frames(90)
 	_check(p.hp == p.max_hp(), "성벽이 마법탄을 막음")
-	await _until(func(): return not p.walled, 400)
+	await _until(func(): return not p.walled, 600)
 
 	# 6) 엘리트
 	await _reset()

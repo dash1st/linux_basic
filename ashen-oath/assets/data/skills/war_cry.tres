@@ -5,13 +5,13 @@
 [resource]
 script = ExtResource("1")
 id = "war_cry"
-display_name = "도발 함성"
+display_name = "전투 함성"
 short_name = "함성"
-description = "주변 적을 밀쳐내고 겁먹게 한다. 4초 동안 받는 피해 40% 감소."
-cooldown = 8.0
-damage = 10.0
-radius = 70.0
-duration = 4.0
+description = "반경 100 안의 적에게 피해(몬스터 레벨이 높을수록 더 큼), 반경 밖으로 밀쳐 내고 3초 동안 도망치게 한다. 10초 동안 나는 받는 피해 -50%, 곁의 동료는 -25%."
+cooldown = 12.0
+damage = 14.0
+radius = 100.0
+duration = 10.0
 knockback = 160.0
-stun = 0.8
-value = 0.4
+stun = 3.0
+value = 0.5

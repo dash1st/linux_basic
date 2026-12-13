@@ -508,6 +508,10 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 		"shock":
 			# 손님이 패링: 방장 적에 충격파
 			ParryFeedback.shockwave(main, args[0], args[1])
+		"shove":  # 0.20.10 손님의 전투 함성: 밀쳐 내고 겁먹게
+			var en3: Enemy = main.enemies.by_id.get(int(args[0]))
+			if en3 != null and is_instance_valid(en3):
+				en3.shove(args[1], args[2], args[3])
 		"stun":
 			var en2: Enemy = main.enemies.by_id.get(int(args[0]))
 			if en2 != null and is_instance_valid(en2):

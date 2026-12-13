@@ -208,7 +208,20 @@ func _physics_process(delta: float) -> void:
 			if fd != Vector2.ZERO and (fd.dot(dir) < 0.85 or not flow.clear_line(e.global_position, tgt.global_position)):
 				dir = fd  # 곧장 못 가면 길을 따라 돈다 (방향은 비슷해도 사이에 벽이 있으면 — 넓은 동굴·방에서 벽에 붙어 멈추던 것)
 		var desired := Vector2.ZERO
-		if e.stun_t <= 0.0 and e.windup_t <= 0.0:
+		# 0.20.10 성벽 안의 적은 바깥으로 (내 성벽·동료 성벽 모두)
+		if not GuardZone.zones.is_empty():
+			var z := GuardZone.zone_at(e.global_position)
+			if not z.is_empty():
+				var out: Vector2 = e.global_position - z[0]
+				out = out.normalized() if out.length() > 0.5 else Vector2.RIGHT.rotated(randf() * TAU)
+				e.knock = out * 240.0
+				e.windup_t = 0.0
+		if e.fear_t > 0.0 and e.stun_t <= 0.0:
+			# 0.20.10 겁먹음: 함성 친 자리에서 멀어지는 쪽으로 도망 (공격 안 함)
+			var away := e.global_position - e.fear_from
+			desired = (away.normalized() if away.length() > 0.5 else -dir) * e.def.speed * e.speed_mult() * 1.15
+			e.windup_t = 0.0
+		elif e.stun_t <= 0.0 and e.windup_t <= 0.0:
 			if e.def.ranged:
 				# 원거리: 일정 거리를 유지 (너무 가까우면 물러남)
 				if dist > e.def.keep_distance + 12.0:
@@ -280,7 +293,7 @@ func _separation(e: Enemy, sep_r: float) -> Vector2:
 func _attack(e: Enemy, dist: float, delta: float, tgt: Player = null) -> void:
 	if tgt == null:
 		tgt = player
-	if e.stun_t > 0.0:
+	if e.stun_t > 0.0 or e.fear_t > 0.0:
 		return
 	var reach := e.radius + config.player_radius + 3.0
 	if e.def.ranged:

@@ -2,8 +2,16 @@ extends Skill
 ## 방패기사 R(궁극기) — 성벽: duration초 동안 플레이어 주위에 원형 방벽.
 ## 방벽 안으로 들어온 적은 바깥으로 튕겨 나가며 피해, 적 공격은 막힌다.
 ## 성벽 중 패링하면 지속 +1초 (SkillSet이 처리).
+## 0.20.10 (사용자 요청 — 거의 무적, 동료를 지키는 벽):
+##  - 적 투사체는 성벽 안으로 못 들어온다, 안에 선 사람(나·동료)은 받는 피해 -90% (GuardZone)
+##  - 안의 적은 방장 화면에서 늘 바깥으로 밀려난다 (손님이 친 성벽도)
+##  - PULSE초마다 성벽 밀쳐 내기: 벽 바깥 PULSE_REACH까지의 적을 크게 튕겨 내고 피해·짧은 기절
 
 const TOUCH_INTERVAL := 0.4
+const PULSE := 1.5
+const PULSE_REACH := 45.0
+
+var _pulse := PULSE
 
 var _fx: WallFx
 var _touch := {}
@@ -13,6 +21,8 @@ func _activate() -> void:
 	var p := kit.player
 	p.walled = true
 	_touch.clear()
+	_pulse = PULSE
+	GuardZone.add(p, area(), def.duration)
 	_fx = WallFx.new()
 	_fx.radius = area()
 	p.add_child(_fx)
@@ -28,11 +38,41 @@ func _activate() -> void:
 		e.take_damage(dmg() * 2.0, out, def.knockback * 1.5, crit)
 		_touch[e] = TOUCH_INTERVAL
 	Fx.ring(kit.world, c - Vector2(0, 4), area() + 10.0, Color(2.0, 1.6, 0.7), 0.4)
+	_clear_shots(c, area() + 4.0)
+	Sfx.play("wall")
+
+
+## 이미 안에 있던 적 투사체도 지움
+func _clear_shots(c: Vector2, r: float) -> void:
+	for n in kit.world.get_children():
+		if n is EnemyProjectile and not (n as EnemyProjectile).friendly and n.global_position.distance_to(c) <= r:
+			(n as EnemyProjectile)._blocked()
+
+
+## 성벽 밀쳐 내기: 벽 바깥까지 닿는 충격파
+func _push_wave(c: Vector2) -> void:
+	var r := area()
+	for e in kit.enemies.in_radius(c, r + PULSE_REACH):
+		var out := e.global_position - c
+		out = out.normalized() if out.length() > 0.5 else Vector2.RIGHT.rotated(randf() * TAU)
+		RunStats.src = "skill"
+		e.take_damage(dmg(), Vector2.ZERO, 0.0, crit)
+		if not e.is_boss_unit():
+			e.stun(0.4)
+		e.shove(out * 380.0, 0.0, c)
+	Fx.ring(kit.world, c - Vector2(0, 4), r + PULSE_REACH, Color(2.0, 1.6, 0.7), 0.3)
+	Fx.ring(kit.world, c - Vector2(0, 4), r + 4.0, Color(2.2, 1.9, 1.0), 0.2)
+	kit.camera.shake(2.0)
 	Sfx.play("wall")
 
 
 func _tick(delta: float) -> void:
 	var c := kit.player.global_position
+	GuardZone.add(kit.player, area(), active_t + 0.05)  # 패링으로 늘어난 시간까지
+	_pulse -= delta
+	if _pulse <= 0.0:
+		_pulse = PULSE
+		_push_wave(c)
 	for e in _touch.keys():
 		_touch[e] -= delta
 		if _touch[e] <= 0.0 or not is_instance_valid(e):
@@ -41,9 +81,8 @@ func _tick(delta: float) -> void:
 	for e in kit.enemies.in_radius(c, r):
 		var out := e.global_position - c
 		out = out.normalized() if out.length() > 0.5 else Vector2.RIGHT.rotated(randf() * TAU)
-		e.knock = out * def.knockback / e.def.mass
-		e.windup_t = 0.0
 		if not _touch.has(e):
+			e.shove(out * def.knockback, 0.0, c)  # 손님이면 방장에게 (방장 화면은 EnemyManager도 밀어낸다)
 			_touch[e] = TOUCH_INTERVAL
 			RunStats.src = "skill"
 			e.take_damage(dmg(), Vector2.ZERO, 0.0, crit)
@@ -53,6 +92,7 @@ func _tick(delta: float) -> void:
 
 func _finish() -> void:
 	kit.player.walled = false
+	GuardZone.remove(kit.player)
 	if is_instance_valid(_fx):
 		_fx.collapse()
 

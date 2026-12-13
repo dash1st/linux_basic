@@ -163,19 +163,19 @@ func _run() -> void:
 	await _frames(20)  # 돌진이 끝날 때까지 (0.19.5: 돌진 피해가 올라 해골이 바로 죽기도 함)
 	_check(p.global_position.y < top + 44.0 - 15.0, "돌진으로 앞으로 이동 (%.0f → %.0f)" % [top + 44.0, p.global_position.y])
 
-	# 8) E 도발 함성
+	# 8) E 전투 함성 (0.20.10: 밀쳐 내고 겁먹어 도망)
 	await _reset()
 	var ring: Array[Enemy] = []
 	for i in 6:
 		ring.append(main.enemies.spawn(goblin, p.global_position + Vector2.from_angle(TAU * i / 6.0) * 30.0))
 		ring[-1].hp = 999.0  # 함성 피해가 올라 고블린이 죽지 않게 (밀침만 확인)
 	var d0 := ring[0].global_position.distance_to(p.global_position)
-	_check(main.skills.try_use(1), "E 도발 함성 사용")
-	_check(ring.all(func(e: Enemy): return e.stun_t > 0.0), "주변 적 모두 기절")
+	_check(main.skills.try_use(1), "E 전투 함성 사용")
+	_check(ring.all(func(e: Enemy): return e.fear_t > 0.0), "주변 적 모두 겁먹음")
 	_check(is_equal_approx(p.damage_taken_mult, 1.0 - main.skills.skills[1].def.value), "받는 피해 감소 x%.1f" % p.damage_taken_mult)
 	await _frames(10)
 	_check(ring[0].global_position.distance_to(p.global_position) > d0 + 5.0, "적을 밀쳐냄")
-	await _until(func(): return not main.skills.skills[1].is_active(), 300)
+	await _until(func(): return not main.skills.skills[1].is_active(), 800)
 	_check(p.damage_taken_mult == 1.0, "지속 끝나면 원래대로")
 
 	# 9) R 성벽 (궁극기)

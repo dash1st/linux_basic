@@ -35,6 +35,9 @@ var sprite: AnimatedSprite2D
 
 ## 기절 남은 시간 (움직이지도 공격하지도 못함)
 var stun_t := 0.0
+## 0.20.10 겁먹음 (전투 함성): 남은 동안 fear_from에서 멀어지는 쪽으로 도망, 공격 안 함
+var fear_t := 0.0
+var fear_from := Vector2.ZERO
 ## 공격 예고 남은 시간 (>0이면 예고 중)
 var windup_t := 0.0
 ## 다음 공격까지
@@ -306,6 +309,20 @@ func stun(seconds: float) -> void:
 	windup_t = 0.0
 
 
+## 0.20.10 무조건 밀쳐 내고 겁먹게 (질량·정예 무시). 손님 화면이면 방장에게 보낸다
+func shove(vel: Vector2, fear_secs: float, from: Vector2) -> void:
+	if dead:
+		return
+	if puppet:
+		Net.inst.send(Net.inst.host_id, "shove", [net_id, vel, fear_secs, from])
+		return
+	knock = vel
+	windup_t = 0.0
+	if fear_secs > 0.0 and not is_boss_unit():
+		fear_t = maxf(fear_t, fear_secs)
+		fear_from = from
+
+
 func is_winding_up() -> bool:
 	return windup_t > 0.0
 
@@ -331,6 +348,8 @@ func step(delta: float, desired: Vector2) -> void:
 		sprite.flip_h = desired.x < 0
 	if stun_t > 0.0:
 		stun_t -= delta
+	if fear_t > 0.0:
+		fear_t -= delta
 	if slow_t > 0.0:
 		slow_t -= delta
 	if buff_t > 0.0:

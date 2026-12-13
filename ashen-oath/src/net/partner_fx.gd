@@ -153,6 +153,7 @@ static func skill(world: Node2D, who: Node2D, color: Color, args: Array) -> void
 			var w = BULWARK.WallFx.new()
 			w.radius = area
 			who.add_child(w)
+			GuardZone.add(who, area, dur)  # 0.20.10 동료 성벽도 내 화면에서 투사체를 막고 나를 지킨다
 			var tw := w.create_tween()
 			tw.tween_interval(maxf(dur - 0.25, 0.1))
 			tw.tween_callback(w.collapse)
