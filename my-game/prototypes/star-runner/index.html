@@ -51,6 +51,7 @@
   }
   .card {
     width: min(360px, 100%); box-sizing: border-box; text-align: center;
+    max-height: calc(100% - 32px); overflow-y: auto;
     background: var(--card); border: 1px solid var(--line); border-radius: 18px;
     padding: 26px 22px 22px; box-shadow: 0 18px 50px rgba(0,0,0,.45);
   }
@@ -75,6 +76,27 @@
   }
   .play:active { transform: translateY(2px); box-shadow: 0 2px 0 #c98f2a; }
   .play:disabled { opacity: .5; }
+  .nickrow { display: flex; gap: 8px; align-items: center; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+  .nickrow label { flex: none; }
+  .nickrow input {
+    flex: 1; min-width: 0; font: 700 15px var(--font); color: var(--ink);
+    background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+  }
+  .nickrow input:focus-visible { outline: 2px solid var(--lantern); outline-offset: 1px; }
+  .rank { margin: 16px 0 0; text-align: left; }
+  .rank h2 { margin: 0 0 8px; font-size: 13px; letter-spacing: .14em; color: var(--lantern); font-weight: 700; }
+  .rank ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-variant-numeric: tabular-nums; }
+  .rank li {
+    display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; align-items: baseline;
+    padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.04); font-size: 14px;
+  }
+  .rank li .n { color: var(--muted); font-weight: 700; }
+  .rank li:nth-child(-n+3) .n { color: var(--lantern); }
+  .rank li .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rank li .pts { font-weight: 800; }
+  .rank li.mine { background: rgba(255,200,90,.16); outline: 1px solid var(--line); }
+  .rank .note { margin: 8px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .ranknote { font-size: 13px; color: var(--lantern); margin: -6px 0 12px; min-height: 1em; }
   @media (prefers-reduced-motion: reduce) { .play:active { transform: none; } }
 </style>
 
@@ -100,7 +122,13 @@
       <li><kbd>길게 누르기</kbd><span>더 높이 점프</span></li>
       <li><kbd>공중에서 탭</kbd><span>한 번 더 점프 (2단 점프)</span></li>
     </ul>
+    <div class="nickrow"><label for="nickTitle">닉네임</label><input id="nickTitle" class="nick" maxlength="12" autocomplete="off" spellcheck="false"></div>
     <button class="play" id="startBtn" type="button">달리기 시작</button>
+    <section class="rank" aria-label="랭킹">
+      <h2>랭킹 TOP 10</h2>
+      <ol class="rankList"></ol>
+      <p class="note rankStatus"></p>
+    </section>
   </div>
 </div>
 
@@ -113,7 +141,14 @@
       <div><span>최고 기록</span><strong id="finalBest">0</strong></div>
     </div>
     <div class="record" id="newRecord" hidden>새 최고 기록이에요!</div>
+    <div class="ranknote" id="rankNote" aria-live="polite"></div>
+    <div class="nickrow"><label for="nickOver">닉네임</label><input id="nickOver" class="nick" maxlength="12" autocomplete="off" spellcheck="false"></div>
     <button class="play" id="againBtn" type="button">다시 달리기</button>
+    <section class="rank" aria-label="랭킹">
+      <h2>랭킹 TOP 10</h2>
+      <ol class="rankList"></ol>
+      <p class="note rankStatus"></p>
+    </section>
   </div>
 </div>
 
@@ -262,6 +297,7 @@
   addEventListener("pointerup", release);
   addEventListener("pointercancel", release);
   addEventListener("keydown", e => {
+    if (e.target instanceof HTMLInputElement) return;
     if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
       e.preventDefault();
       if (e.repeat) return;
@@ -353,6 +389,7 @@
     document.getElementById("finalScore").textContent = score;
     document.getElementById("finalBest").textContent = best;
     document.getElementById("newRecord").hidden = !lastWasNewRecord;
+    submitScore(score, starCount);
     const again = document.getElementById("againBtn");
     again.disabled = true;               // stops a panicked jump-tap from restarting at once
     setTimeout(() => {
@@ -528,6 +565,107 @@
     muteBtn.setAttribute("aria-label", muted ? "소리 켜기" : "소리 끄기");
   });
 
+
+  // ---------- ranking (shared through the artifact's db; absent when opened as a plain file) ----------
+  const NICK_KEY = "starRunnerNick";
+  const nickInputs = Array.from(document.querySelectorAll(".nick"));
+  function cleanNick(v) { return String(v || "").replace(/\s+/g, " ").trim().slice(0, 12); }
+  let nick = "";
+  try { nick = cleanNick(localStorage.getItem(NICK_KEY)); } catch (e) { /* storage unavailable */ }
+  if (!nick) nick = "러너" + Math.floor(100 + Math.random() * 900);
+  nickInputs.forEach(i => { i.value = nick; });
+
+  let rankDb = null, myId = null, canWrite = null, rankState = "loading", rankRows = [];
+  let myBoardBest = 0, writing = Promise.resolve();
+  const rankNote = document.getElementById("rankNote");
+
+  function setNick(v) {
+    const n = cleanNick(v) || nick;
+    nickInputs.forEach(i => { if (i.value !== n) i.value = n; });
+    if (n === nick) return;
+    nick = n;
+    try { localStorage.setItem(NICK_KEY, nick); } catch (e) { /* storage unavailable */ }
+    if (rankDb && myId && myBoardBest > 0 && canWrite !== false) {   // rename my existing row
+      writing = writing.then(() => rankDb.doc("scores/" + myId).update({ nick: nick })).catch(() => {});
+    }
+  }
+  nickInputs.forEach(i => i.addEventListener("change", () => setNick(i.value)));
+
+  function renderRank() {
+    const lists = document.querySelectorAll(".rankList"), notes = document.querySelectorAll(".rankStatus");
+    let note = "";
+    if (rankState === "off") note = "랭킹은 claude.ai 링크로 열었을 때만 보여요.";
+    else if (rankState === "error") note = "랭킹을 불러오지 못했어요. 잠시 후 다시 열어 주세요.";
+    else if (rankState === "loading") note = "랭킹을 불러오는 중이에요…";
+    else if (rankState === "slow") note = "랭킹 서버에 연결하는 중이에요. 연결이 느릴 수 있어요.";
+    else if (!rankRows.length) note = "아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!";
+    if (rankState === "ready" && (!myId || canWrite === false)) note += (note ? " " : "") + "이 링크에서는 랭킹을 볼 수만 있어요.";
+    lists.forEach(ol => {
+      ol.textContent = "";
+      rankRows.forEach((r, i) => {
+        const li = document.createElement("li");
+        if (r.id === myId) li.className = "mine";
+        const n = document.createElement("span"); n.className = "n"; n.textContent = (i + 1) + "";
+        const who = document.createElement("span"); who.className = "who";
+        who.textContent = (cleanNick(r.nick) || "이름 없음") + (r.id === myId ? " (나)" : "");
+        const pts = document.createElement("span"); pts.className = "pts"; pts.textContent = Number(r.best) || 0;
+        li.append(n, who, pts); ol.append(li);
+      });
+    });
+    notes.forEach(p => { p.textContent = note; p.hidden = !note; });
+  }
+
+  async function initRanking() {
+    renderRank();
+    const use = window.claude && window.claude.use;
+    if (!use) { rankState = "off"; renderRank(); return; }
+    try {
+      const [d, u] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+      if (!d) { rankState = "off"; renderRank(); return; }
+      rankDb = d;
+      if (u) { myId = await u.id(); canWrite = await u.can("data.write"); }
+    } catch (e) { rankState = "off"; renderRank(); return; }
+    const slow = setTimeout(() => { if (rankState === "loading") { rankState = "slow"; renderRank(); } }, 10000);
+    rankDb.collection("scores").orderBy("best", "desc").limit(10).onSnapshot(snap => {
+      rankRows = snap.docs.map(doc => Object.assign({ id: doc.id }, doc.data()));
+      if (!snap.metadata.fromCache) { clearTimeout(slow); rankState = "ready"; }
+      const mine = rankRows.find(r => r.id === myId);
+      if (mine) myBoardBest = Math.max(myBoardBest, Number(mine.best) || 0);
+      renderRank();
+    }, () => { clearTimeout(slow); rankState = "error"; renderRank(); });
+    if (myId) {
+      rankDb.doc("scores/" + myId).get().then(snap => {
+        if (snap.exists) myBoardBest = Math.max(myBoardBest, Number(snap.data().best) || 0);
+      }).catch(() => {});
+    }
+  }
+
+  /** Saves this run to the shared board when it beats the player's own row. */
+  function submitScore(runScore, runStars) {
+    rankNote.textContent = "";
+    if (!rankDb) return;
+    if (!myId || canWrite === false) { rankNote.textContent = "기록 등록은 이 게임에 초대받은 사람만 할 수 있어요."; return; }
+    setNick(nickInputs[0].value);
+    writing = writing.then(async () => {
+      const ref = rankDb.doc("scores/" + myId);
+      const snap = await ref.get();
+      const prev = snap.exists ? Number(snap.data().best) || 0 : 0;
+      myBoardBest = Math.max(myBoardBest, prev);
+      if (runScore <= myBoardBest) {
+        rankNote.textContent = "랭킹에 올라간 내 최고 기록은 " + myBoardBest + "점이에요.";
+        return;
+      }
+      await ref.set({ nick: nick, best: runScore, stars: runStars, at: Date.now() });
+      myBoardBest = runScore;
+      rankNote.textContent = "랭킹에 " + runScore + "점을 등록했어요!";
+    }).catch(err => {
+      if (err && err.code === "invalid_argument") { canWrite = false; rankNote.textContent = "기록 등록은 이 게임에 초대받은 사람만 할 수 있어요."; }
+      else if (err && err.code === "quota_exceeded") rankNote.textContent = "랭킹이 가득 차서 등록하지 못했어요.";
+      else rankNote.textContent = "랭킹 등록에 실패했어요. 다음 판에 다시 시도할게요.";
+      renderRank();
+    });
+  }
+
   // ---------- loop ----------
   let lastT = performance.now(), paused = false;
   document.addEventListener("visibilitychange", () => { paused = document.hidden; lastT = performance.now(); });
@@ -544,6 +682,7 @@
 
   addEventListener("resize", resize);
   reset(); resize(); hud();
+  initRanking();
   requestAnimationFrame(frame);
 })();
 </script>
