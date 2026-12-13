@@ -167,6 +167,9 @@ func _physics_process(delta: float) -> void:
 				e.global_position = goal
 			else:
 				e.global_position = e.global_position.lerp(goal, clampf(delta * 12.0, 0.0, 1.0))
+			# 0.20.9: 손님 화면도 가는 쪽을 보게 (전에는 늘 처음 방향 — 왼쪽으로 가면 뒷걸음질처럼 보였다)
+			if absf(e.net_vel.x) > maxf(6.0, e.net_vel.length() * 0.3) and e.sprite != null:
+				e.sprite.flip_h = e.net_vel.x < 0.0
 			if e.burn_t > 0.0:
 				e.burn_t -= delta
 			e._update_visual(delta)

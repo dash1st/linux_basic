@@ -326,7 +326,8 @@ func step(delta: float, desired: Vector2) -> void:
 			take_damage(dmg, Vector2.ZERO, 0.0, true)
 		elif not fast:
 			slam_damage = 0.0
-	if absf(desired.x) > 1.0:
+	# 0.20.9: 거의 위아래로 갈 때는 그대로 (좌우로 떨며 뒷걸음처럼 보이지 않게)
+	if absf(desired.x) > maxf(1.0, desired.length() * 0.3):
 		sprite.flip_h = desired.x < 0
 	if stun_t > 0.0:
 		stun_t -= delta

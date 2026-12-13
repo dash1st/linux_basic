@@ -2,6 +2,7 @@ class_name LevelUpScreen
 extends CanvasLayer
 ## 레벨업 카드 3장. 게임이 멈춘 동안에도 동작 (PROCESS_MODE_ALWAYS).
 ## 마우스 클릭 또는 1/2/3 키, 패드는 좌우 + A.
+## 0.20.9: AUTO_SECS 동안 고르지 않으면 아무 카드나 저절로 고른다 (막대가 줄어든다)
 
 signal chosen(choice: Dictionary)
 ## 다시 뽑기 (메타 강화). Main이 새 카드로 reopen()
@@ -15,6 +16,13 @@ var _title := ""
 var _choices: Array[Dictionary] = []
 var _buttons: Array[Button] = []
 var _root: Control
+## 이만큼 지나면 저절로 고름 (0 이하면 끔 — 테스트용)
+static var auto_secs := 10.0
+var _left := 0.0
+var _deadline := 0
+var _bar: ColorRect
+var _count: Label
+var _hint_text := ""
 
 
 func _ready() -> void:
@@ -73,6 +81,21 @@ func open(choices: Array[Dictionary], level: int, title_text: String = "") -> vo
 		_root.add_child(rb)
 		UiKit.place(rb, Vector2(0.5, 0), Vector2(-45, 238), Vector2(90, 18))
 
+	_left = auto_secs
+	_deadline = Time.get_ticks_msec() + int(auto_secs * 1000.0)
+	_bar = null
+	_count = null
+	if auto_secs > 0.0:
+		var back := ColorRect.new()
+		back.color = Color(0, 0, 0, 0.6)
+		_root.add_child(back)
+		UiKit.place(back, Vector2(0.5, 0), Vector2(-100, 214), Vector2(200, 3))
+		_bar = ColorRect.new()
+		_bar.color = UiKit.GOLD
+		_root.add_child(_bar)
+		UiKit.place(_bar, Vector2(0.5, 0), Vector2(-100, 214), Vector2(200, 3))
+		_count = hint
+		_hint_text = hint.text
 	visible = true
 	if not _buttons.is_empty():
 		_buttons[0].grab_focus()
@@ -132,6 +155,18 @@ func _make_card(i: int, c: Dictionary) -> Button:
 
 	_buttons.append(b)
 	return b
+
+
+func _process(delta: float) -> void:
+	if not visible or _bar == null or _choices.is_empty():
+		return
+	_left = (_deadline - Time.get_ticks_msec()) / 1000.0  # 실제 시간 (멈춤·느려짐과 상관없이)
+	var f := clampf(_left / auto_secs, 0.0, 1.0)
+	_bar.size.x = 200.0 * f
+	_bar.color = UiKit.GOLD if _left > 3.0 else Color(1.0, 0.35, 0.25)
+	_count.text = "%s   ·   %d초 뒤 아무거나" % [_hint_text, ceili(maxf(_left, 0.0))]
+	if _left <= 0.0:
+		_pick(randi() % _choices.size())
 
 
 func _unhandled_input(event: InputEvent) -> void:
