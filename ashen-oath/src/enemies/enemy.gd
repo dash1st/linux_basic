@@ -77,7 +77,7 @@ var combo_ready := 0
 ## 생긴 뒤 지난 시간 (알 부화용)
 var life_t := 0.0
 var _base_scale := 1.0
-var _shadow: Sprite2D
+var _shadow: EnemyShadows.Info  ## 0.20.7: 그림은 EnemyShadows가 모아 그린다
 var _col: CollisionShape2D
 
 ## 상태 이상: 화상(초당 피해), 둔화
@@ -112,13 +112,9 @@ func setup(d: EnemyDef) -> void:
 	_col.position = Vector2(0, -d.radius)
 	add_child(_col)
 
-	_shadow = Sprite2D.new()
-	_shadow.texture = DungeonFloor._shadow_texture()
-	_shadow.modulate = Color(0, 0, 0, 0.45)
-	_shadow.position = Vector2(0, -1)
+	_shadow = EnemyShadows.Info.new()
 	_shadow.scale = Vector2.ONE * (d.radius / 5.0)
-	_shadow.visible = not Fx.low  # 저사양 모드: 그림자 끔 (그릴 것 하나 덜기)
-	add_child(_shadow)
+	_shadow.visible = not Fx.low  # 저사양 모드: 그림자 끔
 
 	sprite = AnimatedSprite2D.new()
 	if ProcArt.has(d.sprite):

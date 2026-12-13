@@ -85,11 +85,7 @@ func _run() -> void:
 
 
 func _partner_nums() -> int:
-	var n := 0
-	for c in main.actors.get_children():
-		if c is Label and (c as Label).get_theme_color("font_color") in [CoopSync.PARTNER_NUM, CoopSync.PARTNER_CRIT]:
-			n += 1
-	return n
+	return DamageNumbers.of(main.actors).count_color([CoopSync.PARTNER_NUM, CoopSync.PARTNER_CRIT])  # 0.20.7: 숫자는 한 노드가 모아 그림
 
 
 func _has_fx(parent: Node, cls: Variant) -> bool:

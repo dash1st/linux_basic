@@ -777,10 +777,8 @@ func _on_enemy_killed(e: Enemy) -> void:
 		_after_mini_death.call_deferred(e, e.global_position)
 	elif e is Boss:
 		_on_boss_killed(e as Boss)
-	if Net.inst.active and e._remote_hit:
-		Net.inst.send(e._remote_peer, "xp", [e.def.xp * e.xp_mult])  # 협동: 동료(손님)가 잡음 → 잡은 손님만 경험치
-	elif Net.inst.active and Net.inst.is_host():
-		coop_xp(e.def.xp * e.xp_mult)  # 내가 잡음 → 나만 (보석 없이 바로)
+	if Net.inst.active and Net.inst.is_host():  # 협동: 경험치는 모두에게 같은 양 (보석 없이 바로), 처치 보상은 잡은 사람
+		party.share_kill(e.def.xp * e.xp_mult, e._remote_peer if e._remote_hit else Net.inst.my_id())
 	elif Net.inst.active:
 		pass  # 손님 화면 꼭두각시 죽음: 경험치는 방장이 보내는 "xp"로만
 	else:

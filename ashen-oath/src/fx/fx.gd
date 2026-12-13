@@ -18,20 +18,8 @@ static func damage_number(parent: Node, pos: Vector2, amount: float, color: Colo
 	if _numbers_alive >= (MAX_NUMBERS_LOW if low else MAX_NUMBERS) and not big:
 		return
 	_numbers_alive += 1
-	var l := Label.new()
-	l.tree_exited.connect(func(): _numbers_alive -= 1)
-	l.text = str(roundi(amount)) + ("!" if big else "")
-	UiKit.apply_font(l, 12 if big else 8)
-	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_outline_color", Color.BLACK)
-	l.add_theme_constant_override("outline_size", 2)
-	l.position = pos + Vector2(randf_range(-4, 2), -10)
-	l.z_index = 50
-	parent.add_child(l)
-	var tw := l.create_tween()
-	tw.tween_property(l, "position:y", l.position.y - 10, 0.45).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.45).set_delay(0.15)
-	tw.tween_callback(l.queue_free)
+	# 0.20.7: Label 하나씩이 아니라 한 노드가 모아 그린다 (그리기 호출 줄이기)
+	DamageNumbers.of(parent).add(pos + Vector2(randf_range(-4, 2), -10), str(roundi(amount)) + ("!" if big else ""), color, 12 if big else 8)
 
 
 static func death_puff(parent: Node, pos: Vector2) -> void:

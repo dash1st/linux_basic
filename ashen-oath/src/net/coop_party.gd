@@ -29,6 +29,8 @@ var summaries := {}
 var spectate: Spectate
 var _revive_t := 0.0
 var _revive_id := 0
+## 쓰러져 있는 동안 받은 나눔 경험치 (일어나면 한꺼번에 — 관전 중에 카드가 뜨지 않게)
+var xp_bank := 0.0
 
 
 ## 적 체력 배율
@@ -59,6 +61,10 @@ var _was_choosing := false
 
 ## 멈춤 다시 보기: 오래 고르는 사람이 무시되기 시작하면 바로 풀리게 (0.5초마다)
 func _process(delta: float) -> void:
+	if xp_bank > 0.0 and not main.downed and not main.player.dead:
+		var a := xp_bank
+		xp_bank = 0.0
+		main.add_xp(a)
 	_hold_check -= delta
 	if _hold_check > 0.0:
 		return
@@ -330,6 +336,28 @@ func catchup_level(new_id: int) -> int:
 		sum += int(main.remotes[id].net_level)
 		n += 1
 	return roundi(float(sum) / n)
+
+
+# ─── 경험치 나눔 (0.20.7) ───
+## 처치 경험치는 모두가 같은 양을 받는다 (잘하는 사람만 레벨이 오르지 않게).
+## 처치 수·분노·흡혈 반지 같은 "잡은 보상"은 잡은 사람만.
+
+## 방장: 적이 죽었다 → 모두에게 나눠 줌 (killer: 막타 친 사람 번호)
+func share_kill(amount: float, killer: int) -> void:
+	Net.inst.send(0, "xpall", [amount, killer])
+	gain(amount, killer)
+
+
+## 받은 나눔 경험치: 내가 잡았으면 처치 보상까지, 아니면 경험치만
+func gain(amount: float, killer: int) -> void:
+	if killer == Net.inst.my_id():
+		main.coop_xp(amount)
+		return
+	var a := amount * main.stats.xp_mult
+	if main.downed or main.player.dead:
+		xp_bank += a
+	else:
+		main.add_xp(a)
 
 
 # ─── 관전 ───

@@ -2,7 +2,7 @@ extends SceneTree
 ## 4인 협동 테스트 (0.19 Phase 1): 중계 서버 + 네 사람 (a 방장 기사, b 성직자, c 원소술사, d 그림자)
 ##  1) 넷이 모두 서로 보임, 적은 넷을 노림, 적 생성 x1.6·체력 x2.35, 동료 칸 3개, 함께 효과 대상 3명
 ##  2) 손님끼리도 움직임이 보임 (d가 움직이면 c 화면에서도)
-##  3) b가 잡은 적의 경험치는 b에게만
+##  3) b가 잡은 적: 경험치는 모두, 처치 수는 b만
 ##  4) b가 쓰러짐 → b는 관전(동료 바꿔 보기), 모두에게 쓰러짐이 알려짐 → c가 가서 일으킴 → 관전 끝
 ##  5) 층을 내려가면 모두 이번 층 통계를 나눠 받음 (비교표)
 ##  6) 넷 다 쓰러지면 판 끝
@@ -107,8 +107,10 @@ func _run() -> void:
 		_check(await _until(func(): return dn.global_position.distance_to(spot) < 12.0, 4.0), "손님끼리도 움직임이 보임 (c 화면의 d)")
 	await _sync(3)
 
-	# 3) b가 잡은 적 경험치는 b에게만
+	# 3) b가 잡은 적: 경험치는 모두에게 같은 양, 처치 수는 b만 (0.20.7)
 	var kills0 := main.kills
+	var xp0 := main.xp
+	var lv0 := main.level
 	if role == "a":
 		var e := main.enemies.spawn(load("res://assets/data/enemies/goblin.tres"), main.dungeon.center() + Vector2(0, -90))
 		e.hp = 5.0
@@ -120,7 +122,8 @@ func _run() -> void:
 		_check(await _until(func(): return main.kills > kills0, 4.0), "b가 잡은 적의 경험치는 b에게")
 	await _wait(1.5)
 	if role == "c":
-		_check(main.kills == kills0, "c는 경험치 없음")
+		_check(main.kills == kills0, "c는 처치 수 그대로")
+		_check(main.xp > xp0 or main.level > lv0, "c도 경험치를 나눠 받음")
 	await _sync(4)
 
 	# 4) b 쓰러짐 → 관전 → c가 일으킴

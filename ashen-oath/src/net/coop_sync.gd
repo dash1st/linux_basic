@@ -6,7 +6,7 @@ extends Node
 ##   snap(초당 15번, 순서만 지키고 빠져도 됨): 적 [번호, 종류, x, y, 상태, 체력 비율, 크기]×n, 적 투사체 [번호, x, y, vx, vy, 종류, 아군]×m,
 ##        보스 [번호, 이름, 체력 비율, 위상], 층 시간, 층, 진행 단계
 ##   hurt [피해, 어디서, 때린 적 번호, 투사체 번호]  — 손님 쪽 Player.hurt로 회피·패링·막기 판정
-##   heal [양], xp [경험치], cutin [글자, 색]
+##   heal [양], xp [경험치], xpall [경험치, 잡은 사람], cutin [글자, 색]
 ## 손님 → 방장
 ##   hit [적 번호, 피해, 방향, 넉백, 치명타, 원소], stun [적 번호, 초], reflect [투사체 번호, 방향]
 ## 둘 다: choosing [카드 고르는 중?] — 누구든 고르는 동안 둘 다 멈춘다
@@ -475,6 +475,8 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 				main.player.give_shield(args[1], args[2])
 		"xp":
 			main.coop_xp(args[0])
+		"xpall":
+			main.party.gain(args[0], args[1])
 		"cutin":
 			main.screen_fx.cutin(args[0], args[1], 0.7)
 		"fx":

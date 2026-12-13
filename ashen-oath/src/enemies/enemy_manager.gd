@@ -48,6 +48,14 @@ func setup(cfg: GameConfig, p: Player, parent: Node2D) -> void:
 	player = p
 	actors = parent
 	Enemy.manager = self
+	shadows = EnemyShadows.new()
+	shadows.name = "EnemyShadows"
+	shadows.manager = self
+	if parent.get_parent() != null:
+		parent.get_parent().add_child.call_deferred(shadows)
+		parent.get_parent().move_child.call_deferred(shadows, parent.get_index())
+	else:
+		add_child(shadows)
 	Enemy.element = ""
 	Enemy.crit_chance = 0.0
 
@@ -98,6 +106,10 @@ func count() -> int:
 
 ## 적 상한 (0.20.4, Perf가 넣음): 갈라지기·알·되살리기·무리도 상한 + CAP_EXTRA를 넘으면 안 생긴다
 var cap := 0
+## 이보다 먼 적(화면 밖)은 두 프레임에 한 번 움직임 (0.20.7). 화면 반 폭 240 + 여유
+const FAR_STEP := 300.0
+## 적 그림자 모아 그리기 (0.20.7)
+var shadows: EnemyShadows
 const CAP_EXTRA := 20
 
 
@@ -212,6 +224,12 @@ func _physics_process(delta: float) -> void:
 		if (idx + _frame) % 2 == 0:
 			e.sep_push = _separation(e, sep_r)
 		desired += e.sep_push * config.enemy_separation_force
+		# 0.20.7: 화면 밖 먼 적은 두 프레임에 한 번만 움직인다 (대신 두 배로) — 몇 백 마리일 때 이동·충돌 계산 절반
+		if dist > FAR_STEP and e.knock == Vector2.ZERO and e.slam_damage <= 0.0:
+			if (idx + _frame) % 2 == 1:
+				continue
+			e.step(delta * 2.0, desired * 2.0)
+			continue
 		if not profiling:
 			e.step(delta, desired)
 			if not e.dead:
