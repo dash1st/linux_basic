@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "gravity_well"
+display_name = "현자의 돌: 중력 붕괴"
+short_name = "붕괴"
+description = "적이 가장 많이 모인 쪽으로 불안정한 코어를 던진다. 1.3초 동안 화면의 적을 한곳으로 빨아들인 뒤 압축 폭발 (보스·엘리트는 안 빨림)."
+cooldown = 12.0
+damage = 45.0
+radius = 260.0
+duration = 0.0
+speed = 0.0
+knockback = 160.0
+stun = 0.0
+value = 64.0

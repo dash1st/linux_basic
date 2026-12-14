@@ -5,12 +5,20 @@ extends Weapon
 
 const RANGE := 170.0
 
+## 0.20.14 만능 영약(궁극기)을 마신 뒤 남은 시간 — 그동안 플라스크 2배
+var frenzy_t := 0.0
+
+
+func _physics_process(delta: float) -> void:
+	frenzy_t = maxf(0.0, frenzy_t - delta)
+	super(delta)
+
 
 func fire() -> bool:
 	var pool := enemies.in_radius(player.global_position, RANGE)
 	if pool.is_empty():
 		return false
-	for i in amount():
+	for i in amount() * (2 if frenzy_t > 0.0 else 1):
 		var tgt: Enemy = pool[randi() % pool.size()]
 		# 날아가는 0.5초 동안 적이 갈 자리를 겨냥 (폭발이 작아져서)
 		var at: Vector2 = tgt.global_position + tgt.velocity * 0.45 + Vector2(randf_range(-5, 5), randf_range(-5, 5))

@@ -4,6 +4,7 @@ class_name PartnerFx
 
 const BULWARK := preload("res://src/skills/bulwark_skill.gd")
 const SPELL := preload("res://src/skills/element_spell_skill.gd")
+const FLAME := preload("res://src/skills/flamethrower_skill.gd")
 
 
 ## 무기 한 번 발사: [무기 id, 겨냥, 범위, 개수, 맞힌 자리들, 재사용, 레벨]
@@ -166,6 +167,12 @@ static func skill(world: Node2D, who: Node2D, color: Color, args: Array) -> void
 			w.visual_only = true
 			world.add_child(w)
 			w.lay(who.global_position)
+		"flamethrower":  # 0.20.14 동료 화염방사기 (모습만 — 피해는 동료 화면에서 보내 옴)
+			var fl = FLAME.Flame.new()
+			fl.follow = who
+			fl.length = area
+			fl.life = dur
+			world.add_child(fl)
 		"element_spell":
 			_partner_spell(world, who, title)
 		"war_cry", "heal_light", "holy_shield":

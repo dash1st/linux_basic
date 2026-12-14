@@ -307,6 +307,7 @@ func _ready() -> void:
 		_setup_coop()
 	RunSave.attach(self)
 	TreasureGoblin.attach(self)
+	SmokeLeap.attach(self)  # 0.20.14 연금술사 회피
 	if not RunSave.pending.is_empty() and coop == null:  # 0.20.13 판 이어하기 (선물 카드는 이미 받은 판)
 		RunSave.restore.call_deferred(self, RunSave.pending)
 		RunSave.pending = {}

@@ -21,6 +21,7 @@ const DEF_IDS := ["goblin", "skeleton", "orc_warrior", "orc_shaman", "imp", "big
 	"mud_blob", "swamp_slime", "giant_slug", "frost_wight", "mimic",
 	"blood_skeleton", "chort", "spore_shroom", "ogre", "red_fiend", "orc_brute", "fallen_angel", "gold_golem", "twin_blade",
 	"shroom_small", "shroom_normal", "shroom_large", "tiny_slug", "gnoll_brute", "gnoll_scout", "gnoll_shaman", "gnoll_overseer", "forest_ent", "forest_centaur", "dark_cleric", "pumpkin_dude", "treasure_goblin"]  # 새 적은 꼭 여기에 (없으면 손님 화면에 안 보임)
+const GRAVITY := preload("res://src/skills/gravity_well_skill.gd")
 const KINDS := ["", "web", "rock", "fire", "slash", "arrow", "bomb", "hex", "homing"]
 const SNAP_HZ := 15.0
 ## 4명 12번, 5~6명 10번: 손님이 많으면 중계 서버로 나가는 양이 사람 수만큼 늘어 줄인다 (사이는 손님 화면이 예측)
@@ -568,6 +569,12 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 			# 0.20.13 들어온 사람 화면의 상자·물건을 방장 것과 맞춘다 (보스방·지하실 안이면 그쪽이 알아서 비운다)
 			if host and not main.boss_room.inside and not main.cellar.inside:
 				Net.inst.send(from_id, "it_sync", [main.floor_num, main.interactions.sync_rows()])
+		"alch":  # 0.20.14 동료 연금술사: 중력 붕괴 코어 / 연막 (방장 화면이면 적에게도 걸림)
+			match String(args[0]):
+				"well":
+					GRAVITY.remote(main.fx_layer, main.enemies, args[1], args[2], args[3], host)
+				"smoke":
+					SmokeLeap.spawn(main.fx_layer, main.enemies, args[1], host)
 		"tgob":  # 0.20.13 보물 고블린 소식 (방장 → 손님)
 			if not host:
 				TreasureGoblin.on_net(main, args)

@@ -142,7 +142,7 @@ func _run() -> void:
 	# ─── 연금술사 ───
 	await _start("alchemist")
 	_check(p.hero.id == "alchemist" and p.hero.sprite == "dwarf_m" and main.loadout.weapons.has("flask_bomb"), "연금술사 (화염 플라스크 시작, 드워프)")
-	_check(main.skills.skills[0].def.id == "big_bomb" and main.skills.skills[1].def.id == "toxic_cloud" and main.skills.skills[2].def.id == "panacea", "스킬: 대형 폭탄·부식 구름·만능 영약")
+	_check(main.skills.skills[0].def.id == "flamethrower" and main.skills.skills[1].def.id == "gravity_well" and main.skills.skills[2].def.id == "panacea", "스킬: 화염방사기·중력 붕괴·만능 영약")
 	_check(await _weapon_hits("flask_bomb", [Vector2(70, 0)], 1.5) == 1, "화염 플라스크: 던져서 터짐")
 	_check(not main.enemies.enemies.is_empty() and main.enemies.enemies[0].burn_t > 0.0, "플라스크: 화상")
 	_check(await _weapon_hits("acid_flask", [Vector2(14, 0)], 2.0) == 1, "부식 장판: 안의 적 피해")
@@ -159,19 +159,46 @@ func _run() -> void:
 	_check(p.hp > 40.0, "치유 영약: 나를 회복 (%.0f)" % p.hp)
 	await _secs(0.3)
 	_check(near.hp < 1e5 and near.global_position.x > x0 + 4.0, "치유 영약: 둘레 적 피해 + 밀침")
-	# 대형 폭탄
+	# 0.20.14 화염방사기: 앞쪽 부채꼴 피해 + 화상 + 뒤로 밀림 (뒤는 무사)
 	await _clear()
-	var blast := [_foe(Vector2(90, 0)), _foe(Vector2(110, 30)), _foe(Vector2(-90, 0))]
-	_check(main.skills.try_use(0), "Q 대형 폭탄")
+	var fl := [_foe(Vector2(40, 0)), _foe(Vector2(60, 10)), _foe(Vector2(-50, 0))]
+	var fx0: float = fl[0].global_position.x
+	_check(main.skills.try_use(0), "Q 화염방사기")
 	await _secs(1.0)
-	_check(blast[0].hp < 1e5 and blast[1].hp < 1e5 and blast[2].hp >= 1e5, "대형 폭탄: 앞쪽 넓게, 뒤는 무사")
-	# 부식 구름
+	_check(fl[0].hp < 1e5 and fl[1].hp < 1e5 and fl[2].hp >= 1e5, "화염방사기: 앞쪽 부채꼴만")
+	_check(fl[0].burn_t > 0.0 and fl[0].global_position.x > fx0 + 20.0, "화염방사기: 화상 + 뒤로 밀림 (%.0f)" % (fl[0].global_position.x - fx0))
+	await _secs(2.0)
+	# 0.20.14 중력 붕괴: 흩어진 적을 한곳으로 → 폭발. 엘리트는 안 빨림
 	await _clear()
-	var fog := _foe(Vector2(45, 0))
-	fog.stun(9.0)
-	_check(main.skills.try_use(1), "E 부식 구름")
-	await _secs(1.2)
-	_check(fog.hp < 1e5 and fog.vuln_t > 0.0 and fog.slow_t > 0.0, "부식 구름: 피해 + 약점 + 느리게")
+	var spread := []
+	for k in 6:
+		spread.append(_foe(Vector2.from_angle(TAU * k / 6.0) * 120.0 + Vector2(60, 0)))
+	var el2 := _foe(Vector2(-150, 0))
+	el2.elite = true
+	var el_x := el2.global_position
+	el2.stun(9.0)
+	for e in spread:
+		e.stun(9.0)
+	_check(main.skills.try_use(1), "E 중력 붕괴")
+	await _secs(1.6)
+	var c := Vector2.ZERO
+	for e in spread:
+		c += e.global_position
+	c /= spread.size()
+	var far := 0.0
+	for e in spread:
+		far = maxf(far, e.global_position.distance_to(c))
+	_check(far < 60.0, "중력 붕괴: 한곳으로 모임 (가장 먼 %.0f)" % far)
+	await _secs(0.5)
+	_check(spread.filter(func(e): return e.hp < 1e5).size() >= 5, "중력 붕괴: 압축 폭발 피해")
+	_check(el2.global_position.distance_to(el_x) < 10.0, "중력 붕괴: 엘리트는 안 빨림")
+	# 0.20.14 연막 도약: 2번, 떠난 자리 연막에 적이 겁먹음
+	await _clear()
+	_check(p.hero.dodge_name == "연막 도약" and p.hero.roll_charges == 2, "회피: 연막 도약 2번")
+	var sm := _foe(Vector2(16, 0))
+	p.try_roll()
+	await _secs(0.5)
+	_check(sm.fear_t > 0.0, "연막: 곁의 적이 헤맴")
 	# 만능 영약
 	await _clear()
 	p.hp = 20.0
@@ -182,6 +209,7 @@ func _run() -> void:
 	await _secs(0.4)
 	_check(p.hp >= 20.0 + p.max_hp() * 0.45 and p.shield_t > 3.0, "만능 영약: 체력 50%% + 방패 (%.0f)" % p.hp)
 	_check(pushed.hp < 1e5 and pushed.global_position.x > px + 10.0, "만능 영약: 둘레 적 날아감")
+	_check(main.loadout.weapons["flask_bomb"].frenzy_t > 7.0, "만능 영약: 8초 플라스크 2배")
 
 	main.queue_free()
 	print("RESULT: %s (%d fail)" % ["PASS" if _fails == 0 else "FAIL", _fails])
