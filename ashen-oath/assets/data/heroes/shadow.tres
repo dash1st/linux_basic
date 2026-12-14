@@ -1,10 +1,10 @@
 [gd_resource type="Resource" script_class="HeroDef" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://src/heroes/hero_def.gd" id="1"]
-[ext_resource type="Resource" path="res://assets/data/skills/blade_fan.tres" id="2"]
+[ext_resource type="Resource" path="res://assets/data/skills/focus_fire.tres" id="2"]
 [ext_resource type="Resource" path="res://assets/data/skills/shadow_step.tres" id="3"]
 [ext_resource type="Resource" path="res://assets/data/skills/execution.tres" id="4"]
-[ext_resource type="Script" path="res://src/skills/blade_fan_skill.gd" id="5"]
+[ext_resource type="Script" path="res://src/skills/focus_fire_skill.gd" id="5"]
 [ext_resource type="Script" path="res://src/skills/shadow_step_skill.gd" id="6"]
 [ext_resource type="Script" path="res://src/skills/execution_skill.gd" id="7"]
 

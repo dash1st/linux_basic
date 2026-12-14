@@ -215,6 +215,8 @@ func hurt(amount: float, from: Vector2 = Vector2.INF, attacker: Node = null) -> 
 		return Hit.NONE
 	if walled and attacker != null:
 		return Hit.BLOCKED
+	if stealth:
+		return Hit.NONE  # 0.20.12 그림자 걸음: 보이지 않는 사람은 맞지 않는다 (보스 공격·투사체 포함)
 	# 0.20.11 내 수호 골렘이 곁에 있으면 골렘이 대신 맞는다 (술사는 직접 공격을 당하지 않음)
 	if not GuardianGolem.all.is_empty():
 		var g := GuardianGolem.guard_for(self)

@@ -122,35 +122,35 @@ func _run() -> void:
 	await _until(func(): return not p.is_rolling(), 30)
 	_check(r1 and r2 and not p.try_roll(), "질주 2회 연속 (세 번째는 재충전 대기)")
 
-	# 3) Q 칼날 폭풍
+	# 3) Q 집중난사 (자세한 건 shadow_skills_test): 바라보는 쪽만
 	await _clear()
-	var ring := _ring(goblin, 8, 30.0)
-	_check(main.skills.try_use(0), "Q 칼날 폭풍")
-	await _frames(20)
-	var hit := ring.filter(func(e): return not is_instance_valid(e) or e.dead or e.hp < goblin.max_hp).size()
-	_check(hit == 8, "사방 적 %d/8 명중" % hit)
+	p.facing = Vector2.RIGHT
+	var front := main.enemies.spawn(goblin, p.global_position + Vector2(50, -2))
+	var back := main.enemies.spawn(goblin, p.global_position + Vector2(-50, -2))
+	_check(main.skills.try_use(0), "Q 집중난사")
+	await _frames(30)
+	_check((not is_instance_valid(front) or front.dead or front.hp < goblin.max_hp) and is_instance_valid(back) and back.hp == back.spawn_hp, "바라보는 쪽 적만 맞음")
 
-	# 4) E 그림자 걸음: 은신 중 공격 안 받음 → 끝나면 폭발
+	# 4) E 그림자 걸음: 투명 중 공격 안 받음
 	await _clear()
 	var g := main.enemies.spawn(orc, p.global_position + Vector2(12, 0))
-	_check(main.skills.try_use(1) and p.stealth and is_equal_approx(p.speed_bonus, 1.4), "은신 + 이동 +40%")
+	_check(main.skills.try_use(1) and p.stealth and is_equal_approx(p.speed_bonus, 1.4), "투명 + 이동 +40%")
 	var attacked := false
 	for i in 150:
-		if g.is_winding_up() or p.hp < p.max_hp():
+		if (is_instance_valid(g) and not g.dead and g.is_winding_up()) or p.hp < p.max_hp():
 			attacked = true
 		await physics_frame
-	_check(not attacked, "은신 중 적이 공격 시작 못 함")
-	await _until(func(): return not p.stealth, 60)
+	_check(not attacked, "투명 중 적이 공격 시작 못 함")
+	await _until_real(func(): return not p.stealth, 10.0)
 	await _frames(2)
-	_check(not p.stealth and p.speed_bonus == 1.0 and (not is_instance_valid(g) or g.hp < g.spawn_hp), "끝날 때 그림자 폭발 (피해)")
-	_check(not is_instance_valid(g) or g.stun_t > 0.5, "폭발로 기절")
+	_check(not p.stealth and p.speed_bonus == 1.0, "끝나면 다시 보임")
 
-	# 5) R 처형: 체력 30% 이하는 즉사, 무적
+	# 5) R 처형: 체력 50% 이하는 즉사, 무적
 	await _clear()
 	var weak := _ring(orc, 8, 60.0)
 	for e in weak:
-		e.hp = e.spawn_hp * 0.25
-	var strong := main.enemies.spawn(orc, p.global_position + Vector2(0, 200))  # 범위 밖
+		e.hp = e.spawn_hp * 0.45
+	var strong := main.enemies.spawn(orc, p.global_position + Vector2(0, 420))  # 범위 밖
 	main.skills.add_rage(1000.0)
 	_check(main.skills.try_use(2), "R 처형")
 	_check(not p.input_enabled, "처형 중 조작 잠김")
@@ -167,7 +167,7 @@ func _run() -> void:
 	await _clear()
 	var q := main.start_boss()
 	q.global_position = p.global_position + Vector2(60, 0)
-	q.hp = q.max_hp_value * 0.2
+	q.hp = q.max_hp_value * 0.45
 	var qhp := q.hp
 	main.skills.add_rage(1000.0)
 	main.skills.try_use(2)

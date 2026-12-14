@@ -91,7 +91,7 @@ func target_for(pos: Vector2) -> Player:
 	var best: Player = player
 	var best_d := INF
 	for t in targets:
-		if t == null or t.dead or not is_instance_valid(t):
+		if t == null or not is_instance_valid(t) or t.dead or t.stealth:  # 0.20.12 투명한 사람은 못 본다
 			continue
 		var d := t.global_position.distance_squared_to(pos)
 		if d < best_d:
@@ -221,7 +221,14 @@ func _physics_process(delta: float) -> void:
 				out = out.normalized() if out.length() > 0.5 else Vector2.RIGHT.rotated(randf() * TAU)
 				e.knock = out * 240.0
 				e.windup_t = 0.0
-		if e.fear_t > 0.0 and e.stun_t <= 0.0:
+		# 0.20.12 그림자 걸음: 노리던 사람이 투명하면 쫓지 못하고 제자리에서 두리번 (골렘이 있으면 골렘을 노림)
+		var blind := gol == null and tgt.stealth
+		if blind:
+			e.windup_t = 0.0
+		if blind and e.fear_t <= 0.0:
+			if fmod(e.life_t + e.net_id * 0.37, 2.0) < 0.6:
+				desired = Vector2.from_angle(e.net_id * 1.7 + floorf(e.life_t / 2.0)) * e.def.speed * 0.3
+		elif e.fear_t > 0.0 and e.stun_t <= 0.0:
 			# 0.20.10 겁먹음: 함성 친 자리에서 멀어지는 쪽으로 도망 (공격 안 함)
 			var away := e.global_position - e.fear_from
 			desired = (away.normalized() if away.length() > 0.5 else -dir) * e.def.speed * e.speed_mult() * 1.15

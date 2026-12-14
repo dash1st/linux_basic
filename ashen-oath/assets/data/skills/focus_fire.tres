@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkillDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "focus_fire"
+display_name = "집중난사"
+short_name = "난사"
+description = "1.6초 동안 가진 무기 모두를 바라보는 쪽 한 줄로 쏟아붓는다 (무기 하나마다 줄기 하나). 조준은 이동 방향 — 잘못 겨누면 허공으로. 쏘는 동안 느려짐."
+cooldown = 8.0
+damage = 5.0
+radius = 0.0
+duration = 1.6
+knockback = 25.0
