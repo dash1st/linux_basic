@@ -20,7 +20,7 @@ const DEF_IDS := ["goblin", "skeleton", "orc_warrior", "orc_shaman", "imp", "big
 	"wolf", "ghost", "gnoll", "werewolf", "cave_bear",
 	"mud_blob", "swamp_slime", "giant_slug", "frost_wight", "mimic",
 	"blood_skeleton", "chort", "spore_shroom", "ogre", "red_fiend", "orc_brute", "fallen_angel", "gold_golem", "twin_blade",
-	"shroom_small", "shroom_normal", "shroom_large", "tiny_slug", "gnoll_brute", "gnoll_scout", "gnoll_shaman", "gnoll_overseer", "forest_ent", "forest_centaur", "dark_cleric", "pumpkin_dude"]  # 새 적은 꼭 여기에 (없으면 손님 화면에 안 보임)
+	"shroom_small", "shroom_normal", "shroom_large", "tiny_slug", "gnoll_brute", "gnoll_scout", "gnoll_shaman", "gnoll_overseer", "forest_ent", "forest_centaur", "dark_cleric", "pumpkin_dude", "treasure_goblin"]  # 새 적은 꼭 여기에 (없으면 손님 화면에 안 보임)
 const KINDS := ["", "web", "rock", "fire", "slash", "arrow", "bomb", "hex", "homing"]
 const SNAP_HZ := 15.0
 ## 4명 12번, 5~6명 10번: 손님이 많으면 중계 서버로 나가는 양이 사람 수만큼 늘어 줄인다 (사이는 손님 화면이 예측)
@@ -565,6 +565,19 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 				var lv := main.party.catchup_level(from_id)
 				if lv > 1:
 					Net.inst.send(from_id, "catchup", [lv])
+			# 0.20.13 들어온 사람 화면의 상자·물건을 방장 것과 맞춘다 (보스방·지하실 안이면 그쪽이 알아서 비운다)
+			if host and not main.boss_room.inside and not main.cellar.inside:
+				Net.inst.send(from_id, "it_sync", [main.floor_num, main.interactions.sync_rows()])
+		"tgob":  # 0.20.13 보물 고블린 소식 (방장 → 손님)
+			if not host:
+				TreasureGoblin.on_net(main, args)
+		"gamble":  # 0.20.13 동료가 피의 도박 주사위를 굴림 (글자만)
+			var g := main.interactions.find_id(int(args[0]))
+			if g is Gambler:
+				(g as Gambler).show_remote(CoopParty.tag(from_id), int(args[1]), int(args[2]))
+		"it_sync":
+			if not host:
+				main.interactions.apply_sync(int(args[0]), args[1])
 		"floor":
 			if not host:
 				main.coop_goto_floor(int(args[0]))
@@ -620,8 +633,8 @@ func _apply_use(id: int, by: int) -> void:
 	var it := main.interactions.find_id(id)
 	if it == null:
 		return
-	if it is Chest and (it as Chest).opened:
-		return
+	if Interactions.is_spent(it):
+		return  # 이미 쓴 것 (다시 들어온 사람 화면에 남아 있던 것 등)
 	Net.inst.send(0, "it_used", [id, by])
 	it.interact_by(by == Net.inst.my_id())
 

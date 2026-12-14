@@ -19,6 +19,8 @@ var weapons := {}
 var passives := {}
 
 var _rng := RandomNumberGenerator.new()
+## 0.20.13 고른 카드 기록 [{kind, id, branch}] — 판 이어하기(RunSave)가 저장했다 다시 적용한다
+var picks: Array = []
 
 
 func setup(cfg: GameConfig, p: Player, e: EnemyManager, s: PlayerStats, fx: Node2D) -> void:
@@ -115,6 +117,8 @@ func has_weapon_upgrade() -> bool:
 
 
 func apply(choice: Dictionary) -> void:
+	if choice.kind != "heal":
+		picks.append({kind = choice.kind, id = choice.id, branch = int(choice.get("branch", 0))})
 	match choice.kind:
 		"weapon_new":
 			add_weapon(choice.id)

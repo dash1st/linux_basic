@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "treasure_goblin"
+display_name = "보물 고블린"
+sprite = "goblin"
+max_hp = 70.0
+speed = 58.0
+damage = 0.0
+xp = 20.0
+radius = 5.0
+mass = 2.0
+appear_after = 0.0
+weight = 0.0
+min_floor = 99
+tint = Color(1.45, 1.2, 0.55, 1)
+carry = "sack"

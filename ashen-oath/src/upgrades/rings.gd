@@ -16,12 +16,18 @@ const LIST := [
 	["storm", "폭풍 반지", "5초마다 가까운 적 3마리에게 낙뢰 (피해 22)", Color("7fb6ff")],
 ]
 
+## 0.20.13 보물 고블린만 떨구는 특별한 반지: 3개와 따로 끼는 4번째 칸 (반지 상자에서는 안 나옴)
+const SPECIAL := ["thief", "도둑의 반지", "4번째 칸 · 이동 +10%, 처치할 때 5% 확률로 잿불 +2", Color("ffcf4a")]
+const THIEF_CHANCE := 0.05
+
 var owned: Array[String] = []
 var main: Main
 var _storm_t := 5.0
 
 
 static func info(id: String) -> Array:
+	if id == SPECIAL[0]:
+		return SPECIAL
 	for r: Array in LIST:
 		if r[0] == id:
 			return r
@@ -42,13 +48,20 @@ func roll_choices(n: int = 3) -> Array[Dictionary]:
 	return out
 
 
+## 반지 상자 반지 3칸이 다 찼나 (특별한 반지는 세지 않는다)
+func full() -> bool:
+	return owned.filter(func(r): return r != SPECIAL[0]).size() >= MAX
+
+
 func add(id: String) -> void:
-	if owned.size() >= MAX or has(id):
+	if has(id) or (id != SPECIAL[0] and full()):
 		return
 	owned.append(id)
 	Sfx.play("ring")
 	if id == "greed":
 		main.stats.xp_mult += 0.2
+	if id == SPECIAL[0]:
+		main.stats.move_mult += 0.1
 	changed.emit()
 
 
@@ -57,6 +70,9 @@ func add(id: String) -> void:
 func on_kill() -> void:
 	if has("vampire"):
 		main.player.heal(0.6)
+	if has(SPECIAL[0]) and randf() < THIEF_CHANCE:
+		Meta.add_embers(2)
+		Fx.text(main.fx_layer, main.player.body_center() - Vector2(0, 22), "잿불 +2", SPECIAL[3], 9)
 
 
 func on_skill_used(slot: int, sk: Skill) -> void:

@@ -39,6 +39,8 @@ var _codex_btn: Button
 var _lobby: LobbyScreen
 var _coop_btn: Button
 var picker: DifficultyPicker
+## 0.20.13 판 이어하기 단추 (저장이 없으면 null)
+var resume_btn: Button
 
 
 func _ready() -> void:
@@ -151,6 +153,20 @@ func _ready() -> void:
 	_coop_btn.pressed.connect(open_lobby)
 	add_child(_coop_btn)
 	UiKit.place(_coop_btn, Vector2(0, 1), Vector2(96, -26), Vector2(70, 20))
+	var rl := RunSave.label()
+	if rl != "":
+		resume_btn = Button.new()
+		resume_btn.name = "ResumeButton"
+		resume_btn.focus_mode = Control.FOCUS_NONE
+		UiKit.apply_font(resume_btn, 10)
+		resume_btn.add_theme_stylebox_override("normal", UiKit.panel_style(UiKit.GOLD))
+		resume_btn.add_theme_stylebox_override("hover", UiKit.panel_style(Color.WHITE))
+		resume_btn.add_theme_stylebox_override("pressed", UiKit.panel_style(Color.WHITE))
+		resume_btn.add_theme_color_override("font_color", UiKit.GOLD)
+		resume_btn.text = rl + ("" if UiKit.is_touch() else " (C)")
+		resume_btn.pressed.connect(resume)
+		add_child(resume_btn)
+		UiKit.place(resume_btn, Vector2(0.5, 1), Vector2(-64, -26), Vector2(150, 20))
 	_select(selected)
 
 
@@ -295,6 +311,20 @@ func toggle_skin(id: String) -> void:
 	Sfx.play("ping")
 
 
+## 0.20.13 저장해 둔 판 이어하기
+func resume() -> void:
+	if _started:
+		return
+	var d := RunSave.load_data()
+	if d.is_empty():
+		return
+	_started = true
+	GameState.hero_id = str(d["hero"])
+	Difficulty.select(int(d.get("difficulty", Difficulty.selected())))
+	RunSave.pending = d
+	get_tree().change_scene_to_file(MAIN_SCENE)
+
+
 func _start(i: int) -> void:
 	if _started:
 		return
@@ -346,6 +376,9 @@ func _input(event: InputEvent) -> void:
 				open_codex()
 			KEY_M:
 				open_lobby()
+			KEY_C:
+				if resume_btn != null:
+					resume()
 	elif event is InputEventJoypadButton and event.pressed:
 		_start(selected)
 	elif event is InputEventJoypadMotion and (event as InputEventJoypadMotion).axis == JOY_AXIS_LEFT_X:

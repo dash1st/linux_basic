@@ -36,6 +36,12 @@ func can_use() -> bool:
 	return not opened
 
 
+func mark_spent() -> void:
+	spent = true
+	opened = true
+	queue_free()
+
+
 func interact_by(me: bool) -> void:
 	opened = true
 	if mimic:

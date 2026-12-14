@@ -55,6 +55,8 @@ extends Resource
 @export var prop: String = ""
 ## 떠다니는 적: 낭떠러지에 떨어지지 않는다
 @export var hover: bool = false
+## 0.20.13 들고 다니는 것 그림: "sack" = 보물 자루 (보물 고블린)
+@export var carry: String = ""
 
 @export_group("Egg")
 ## > 0이면 알: 움직이지 않고 공격하지 않으며, 이 시간 뒤 hatch_into를 hatch_count마리 낳고 사라진다

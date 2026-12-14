@@ -139,6 +139,8 @@ func setup(d: EnemyDef) -> void:
 	sprite.play("run")
 	sprite.frame = randi() % 4
 	add_child(sprite)
+	if d.carry == "sack":
+		add_child(TreasureGoblin.SackFx.new())
 
 
 ## 엘리트로 만든다: 크고 단단하고 아프며, 죽으면 경험치를 많이 준다
@@ -334,8 +336,15 @@ func is_winding_up() -> bool:
 func step(delta: float, desired: Vector2) -> void:
 	velocity = desired + knock
 	var fast := knock.length() > 60.0
+	var pushed := knock.length_squared() > 4.0
+	var before := global_position
 	knock = knock.move_toward(Vector2.ZERO, 600.0 * delta)
 	move_and_slide()
+	# 0.20.13 (사용자 제보): 돌진·밀치기에 낀 적이 벽을 뚫고 맵 밖으로 나가 죽으면 상자가 벽 밖에 생겼다 → 밀려서 벽 안에 들어가면 제자리
+	if pushed and manager != null and manager.dungeon != null and manager.dungeon.is_wall(global_position) \
+			and not manager.dungeon.is_wall(before):
+		global_position = before
+		knock = Vector2.ZERO
 	# 돌진에 밀려 벽·기둥에 부딪힘
 	if slam_damage > 0.0:
 		if fast and get_slide_collision_count() > 0:

@@ -39,6 +39,8 @@ var _rng3 := RandomNumberGenerator.new()
 var _rng4 := RandomNumberGenerator.new()
 ## 처음 배치 중 (협동: 처음 것은 양쪽이 같은 시드로 만들고, 나중에 생기는 것만 방장이 알린다)
 var _placing := false
+## 0.20.13 손님: 아직 그 층을 만들기 전에 받은 방장 물건 목록 [층, 줄들]
+var _pending_sync: Array = []
 
 
 func setup(m: Main) -> void:
@@ -68,6 +70,10 @@ func reset(seed_value: int) -> void:
 	_rng3.seed = seed_value + 505
 	_rng4.seed = seed_value + 707
 	_place()
+	if _pending_sync.size() == 2 and int(_pending_sync[0]) == main.floor_num:
+		var rows: Array = _pending_sync[1]
+		_pending_sync = []
+		apply_sync(main.floor_num, rows)
 
 
 ## 보스방: 있던 것 모두 지우고 아무것도 놓지 않는다
@@ -181,14 +187,28 @@ func spawn_stairs(pos: Vector2) -> Stairs:
 func spawn_ring_chest(pos: Vector2) -> Chest:
 	var c := Chest.new()
 	c.ring = true
-	_add(c, pos)
+	_add(c, safe_spot(pos))
 	return c
 
 
 func spawn_chest(pos: Vector2) -> Chest:
 	var c := Chest.new()
-	_add(c, pos)
+	_add(c, safe_spot(pos))
 	return c
+
+
+## 0.20.13 p가 벽·기둥 안이거나 맵 밖이면 가까운 트인 바닥 (벽 밖에서 죽은 엘리트 상자를 못 열던 것)
+func safe_spot(p: Vector2) -> Vector2:
+	var d := main.dungeon
+	if not d.is_blocked(p, 10.0):
+		return p
+	var r := d.floor_rect().grow(-24.0)
+	var q := Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.y, r.position.y, r.end.y))
+	for i in 160:
+		var t := q + Vector2.from_angle(i * 0.9) * (4.0 + i * 2.5)
+		if not d.is_blocked(t, 12.0):
+			return t
+	return d.center()
 
 
 func _add(it: Interactable, pos: Vector2, id: int = 0) -> void:
@@ -200,8 +220,62 @@ func _add(it: Interactable, pos: Vector2, id: int = 0) -> void:
 	items.append(it)
 	# 협동 방장: 판 중에 생긴 것(엘리트 상자·반지 상자·계단)은 손님에게도
 	if not _placing and main.coop != null and not main.is_coop_guest():
-		var kind := "stairs" if it is Stairs else ("door" if it is BossDoor else ("hatch" if it is Hatch else ("ring" if it is Chest and (it as Chest).ring else "chest")))
-		Net.inst.send(0, "it_add", [kind, pos, it.net_id])
+		Net.inst.send(0, "it_add", [kind_of(it), pos, it.net_id])
+
+
+## 방장이 알려 만들 수 있는 종류 (그 밖의 것은 시드로 양쪽이 같이 만들어 "")
+static func kind_of(it: Interactable) -> String:
+	if it is Stairs: return "stairs"
+	if it is BossDoor: return "door"
+	if it is Hatch: return "hatch"
+	if it is Chest: return "ring" if (it as Chest).ring else "chest"
+	return ""
+
+
+## 이미 다 쓴 것인가 (한 번 쓰는 물건). 대장장이는 횟수를 다 썼을 때
+static func is_spent(it: Interactable) -> bool:
+	if it.spent:
+		return true
+	for k in ["opened", "freed", "used", "_hired", "_used"]:
+		if k in it and bool(it.get(k)):
+			return true
+	return it is Blacksmith and not it.can_use()
+
+
+## 0.20.13 협동에서 나갔다 다시 들어온 사람 (사용자 제보 "상자가 보이지만 열리지 않음"):
+## 다시 들어온 화면은 층을 시드로 새로 만들어, 방장이 이미 연 상자가 그대로 있고 판 중에 생긴 것(엘리트 상자)은 없었다.
+## 방장이 지금 있는 물건 [번호, 종류, 자리, 다 씀]을 보내면 손님은 없는 것을 지우고 빠진 것을 만들고 다 쓴 것은 막는다.
+func sync_rows() -> Array:
+	var rows := []
+	for it in items:
+		if is_instance_valid(it) and not it.is_queued_for_deletion():
+			rows.append([it.net_id, kind_of(it), it.position, is_spent(it)])
+	return rows
+
+
+func apply_sync(fl: int, rows: Array) -> void:
+	if fl != main.floor_num:
+		_pending_sync = [fl, rows]  # 층을 다 만든 뒤(reset) 맞춘다
+		return
+	var want := {}
+	for r: Array in rows:
+		want[int(r[0])] = r
+	for i in range(items.size() - 1, -1, -1):
+		var it := items[i]
+		if not is_instance_valid(it):
+			items.remove_at(i)
+		elif not want.has(it.net_id):
+			it.queue_free()
+			items.remove_at(i)
+	for r: Array in rows:
+		var it := find_id(int(r[0]))
+		if it == null and String(r[1]) != "":
+			spawn_kind(String(r[1]), r[2], int(r[0]))
+			it = find_id(int(r[0]))
+		if it != null and bool(r[3]):
+			it.mark_spent()
+	if nearest != null and (not is_instance_valid(nearest) or nearest.spent):
+		nearest = null
 
 
 ## 손님: 방장이 알린 물건 만들기
@@ -259,7 +333,7 @@ func _physics_process(_delta: float) -> void:
 			items.remove_at(i)
 	for it: Interactable in items:
 		var d: float = it.global_position.distance_to(pp)
-		if d <= best and it.can_use():
+		if d <= best and not it.spent and it.can_use():
 			best = d
 			nearest = it
 	_label.visible = nearest != null
@@ -267,12 +341,12 @@ func _physics_process(_delta: float) -> void:
 		var key := "" if UiKit.is_touch() else "F  "
 		_label.text = key + nearest.prompt
 		_label.position = nearest.global_position + Vector2(-_label.size.x / 2.0, -44)
-		if main.player.input_enabled and Input.is_action_just_pressed("interact"):
+		if main.player.input_enabled and Input.is_action_just_pressed("interact") and not Gambler.panel_open:
 			use_nearest()
 
 
 func use_nearest() -> bool:
-	if nearest == null or not nearest.can_use():
+	if nearest == null or nearest.spent or not nearest.can_use():
 		return false
 	var it := nearest
 	nearest = null

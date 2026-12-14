@@ -305,9 +305,16 @@ func _ready() -> void:
 	UiKit.place(minimap, Vector2(1, 0), Vector2(-70, 20), Minimap.SIZE)
 	if Net.inst.active:
 		_setup_coop()
-	for i in Meta.level("gift"):
-		_bonus_title = "맹세의 선물"
-		grant_bonus_card.call_deferred()
+	RunSave.attach(self)
+	TreasureGoblin.attach(self)
+	if not RunSave.pending.is_empty() and coop == null:  # 0.20.13 판 이어하기 (선물 카드는 이미 받은 판)
+		RunSave.restore.call_deferred(self, RunSave.pending)
+		RunSave.pending = {}
+	else:
+		RunSave.pending = {}
+		for i in Meta.level("gift"):
+			_bonus_title = "맹세의 선물"
+			grant_bonus_card.call_deferred()
 	hud.set_xp(xp, config.xp_to_next(level), level)
 	hud.set_floor(floor_num)
 	if config.floor_ambient.size() > 0:
@@ -481,6 +488,8 @@ func _marker_targets() -> Array:
 	for e in enemies.enemies:
 		if e is Boss and (e as Boss).is_mini and not e.dead and not e.untargetable:
 			out.append([e.body_center(), Color("ff9a5a")])
+		elif e.def.carry == "sack" and not e.dead:
+			out.append([e.body_center(), TreasureGoblin.GOLD])
 	if phase == Phase.CLEARED:
 		for it in interactions.items:
 			if is_instance_valid(it) and it is Stairs:  # 지워진 상자에 is를 먼저 쓰면 오류
@@ -531,7 +540,7 @@ func _after_mini_death(mb: Boss, pos: Vector2) -> void:
 
 ## 반지 고르기 (반지 상자)
 func grant_ring_choice() -> void:
-	if rings.owned.size() >= Rings.MAX:
+	if rings.full():
 		var got := items.grant_random()
 		if got == "":
 			player.heal(30.0)
