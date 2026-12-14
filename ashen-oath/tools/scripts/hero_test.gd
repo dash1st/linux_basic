@@ -84,7 +84,7 @@ func _run() -> void:
 	_check(p.hero.id == "elementalist" and p.hero.sprite == "wizzard_m", "원소술사 (그림 %s)" % p.hero.sprite)
 	_check(main.loadout.weapons.has("fireball") and not main.loadout.weapons.has("shield_bash"), "시작 무기 화염구")
 	_check(p.max_hp() == 80.0, "체력 80")
-	_check(main.skills.skills[0].def.id == "blink" and main.skills.skills[2].def.id == "meteor", "스킬: 순간이동·원소 전환·유성우")
+	_check(main.skills.skills[0].def.id == "fire_wall" and main.skills.skills[1].def.id == "element_spell" and main.skills.skills[2].def.id == "meteor", "스킬: 파이어월·원소 마법·유성우")
 	_check(Enemy.element == "fire", "처음 원소 = 불")
 
 	# 2) 점멸 회피 (회전 없음, 짧고 멀리)
@@ -96,15 +96,18 @@ func _run() -> void:
 	await _until(func(): return not p.is_rolling(), 20)
 	_check(p.global_position.distance_to(start) > 40.0, "점멸 거리 %.0f px" % p.global_position.distance_to(start))
 
-	# 3) 순간이동 + 출발 지점 폭발
+	# 3) 파이어월 (자세한 건 elementalist_skills_test)
 	await _clear()
-	start = p.global_position
-	var g := _stunned(goblin, Vector2(0, -4))
-	_check(main.skills.try_use(0), "Q 순간이동")
-	_check(p.global_position.distance_to(start) > 60.0, "순간이동 %.0f px" % p.global_position.distance_to(start))
-	_check(not is_instance_valid(g) or g.dead or g.hp < goblin.max_hp, "떠난 자리 폭발로 피해")
+	var g := _stunned(goblin, Vector2(20, -2))
+	g.hp = 9999.0
+	_check(main.skills.try_use(0), "Q 파이어월")
+	for i in 20:
+		p.global_position += Vector2(2, 0)
+		await physics_frame
+	await _frames(30)
+	_check(g.hp < 9999.0, "불길 위 적이 데임")
 
-	# 4) 원소: 불 → 화상, 얼음 → 둔화, 번개
+	# 4) 원소: 원소술사의 공격은 늘 불 → 화상
 	await _clear()
 	var o := _stunned(orc, Vector2(40, 0))
 	o.take_damage(10.0)
@@ -112,16 +115,6 @@ func _run() -> void:
 	var hp_b := o.hp
 	await _frames(40)
 	_check(o.hp < hp_b, "화상 지속 피해 %.1f" % (hp_b - o.hp))
-	main.skills.skills[1].cd = 0.0
-	_check(main.skills.try_use(1) and Enemy.element == "ice", "E → 얼음")
-	o.take_damage(1.0)
-	_check(o.slow_t > 0.0 and o.speed_mult() < 1.0, "얼음: 둔화")
-	main.skills.skills[1].cd = 0.0
-	main.skills.try_use(1)
-	_check(Enemy.element == "lightning", "E → 번개")
-	main.skills.skills[1].cd = 0.0
-	main.skills.try_use(1)
-	_check(Enemy.element == "fire", "E → 다시 불")
 
 	# 5) 유성우
 	await _clear()

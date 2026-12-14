@@ -65,6 +65,9 @@ func _physics_process(delta: float) -> void:
 		if not friendly and kind != "bomb" and GuardZone.covers(global_position):
 			_blocked()
 			return
+		if not friendly and kind != "bomb" and not GuardianGolem.all.is_empty() and GuardianGolem.hit_at(global_position, hit_radius) != null:
+			_pop()  # 손님 화면: 골렘에 막힌 모습만 (피해는 방장 화면에서)
+			return
 		queue_redraw()
 		return
 	_life -= delta
@@ -97,6 +100,13 @@ func _physics_process(delta: float) -> void:
 				_pop()
 				return
 	elif not _passed:
+		# 0.20.11 수호 골렘이 몸으로 막는다
+		if not GuardianGolem.all.is_empty():
+			var g := GuardianGolem.hit_at(global_position, hit_radius)
+			if g != null:
+				g.hurt(damage)
+				_pop()
+				return
 		# 협동이면 둘 중 맞는 사람 (enemies.targets)
 		var hit_p: Player = null
 		var cands: Array = enemies.targets if enemies != null and not enemies.targets.is_empty() else [player]

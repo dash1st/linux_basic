@@ -377,7 +377,7 @@ func _physics_process(delta: float) -> void:
 ## 협동: 내 스킬 사용을 상대 화면에 보여 주게 알린다
 func _on_skill_used(slot: int, sk: Skill) -> void:
 	if Net.inst.active:
-		Net.inst.send(0, "skill", [sk.def.id, sk.def.display_name, sk.area(), player.facing, sk.def.duration, slot])
+		Net.inst.send(0, "skill", [sk.def.id, sk.net_title(), sk.area(), player.facing, sk.def.duration, slot])
 
 
 func is_coop_guest() -> bool:

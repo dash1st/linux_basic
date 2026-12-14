@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkillDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "element_spell"
+display_name = "원소 마법"
+short_name = "원소"
+description = "짧게: 지금 마법 · 길게 누르면 마법 바꾸기.\n화염 장판 — 화면을 채우는 불바다, 점점 작아지며 꺼짐, 센 적일수록 더 아프게.\n블리자드 — 화면의 모든 적을 4초 얼림 (피해 약함).\n골렘 소환 — 느리고 단단한 골렘이 어그로를 모두 가져가고 술사 대신 맞는다, 내려치기가 세다."
+cooldown = 14.0
+damage = 8.0
+radius = 0.0
+duration = 0.0
+knockback = 0.0

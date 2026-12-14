@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "fire_wall"
+display_name = "파이어월"
+short_name = "불벽"
+description = "3.5초 동안 걸어간 자리에 불길이 깔린다 (움직인 만큼 긴 불벽, 9초 동안 탐). 지나가는 적은 계속 데고 화상. 쓰는 동안 이동 +25%."
+cooldown = 9.0
+damage = 9.0
+radius = 11.0
+duration = 3.5
+knockback = 0.0
+value = 9.0

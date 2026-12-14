@@ -3,6 +3,7 @@ class_name PartnerFx
 ## who = 상대 캐릭터 노드(방장 쪽 ProxyPlayer, 손님 쪽 RemotePlayer). 둘 다 원점이 발 위치.
 
 const BULWARK := preload("res://src/skills/bulwark_skill.gd")
+const SPELL := preload("res://src/skills/element_spell_skill.gd")
 
 
 ## 무기 한 번 발사: [무기 id, 겨냥, 범위, 개수, 맞힌 자리들, 재사용, 레벨]
@@ -157,6 +158,16 @@ static func skill(world: Node2D, who: Node2D, color: Color, args: Array) -> void
 			var tw := w.create_tween()
 			tw.tween_interval(maxf(dur - 0.25, 0.1))
 			tw.tween_callback(w.collapse)
+		"fire_wall":  # 0.20.11 동료가 걸어간 자리에 불길 (모습만 — 피해는 동료 화면에서 보내 옴)
+			var w := FireWall.new()
+			w.follow = who
+			w.lay_t = dur
+			w.width = area
+			w.visual_only = true
+			world.add_child(w)
+			w.lay(who.global_position)
+		"element_spell":
+			_partner_spell(world, who, title)
 		"war_cry", "heal_light", "holy_shield":
 			Fx.ring(world, c, area, Color(color.r * 2.0, color.g * 1.6, color.b * 1.2), 0.35)
 		"meteor", "miracle", "arrow_storm", "panacea":
@@ -164,6 +175,37 @@ static func skill(world: Node2D, who: Node2D, color: Color, args: Array) -> void
 			Fx.ring(world, c, area * 0.6, Color(2.0, 1.8, 1.0), 0.35)
 		_:
 			Fx.ring(world, c, maxf(area, 16.0), Color(color.r * 1.6, color.g * 1.6, color.b * 1.6), 0.25)
+
+
+## 0.20.11 동료의 원소 마법 (모습 + 골렘은 내 화면에서도 적을 끌고 맞아 준다)
+static func _partner_spell(world: Node2D, who: Node2D, title: String) -> void:
+	var mgr := Enemy.manager
+	var fl := 1
+	if mgr != null and mgr.get_parent() != null and "floor_num" in mgr.get_parent():
+		fl = int(mgr.get_parent().floor_num)
+	match title:
+		"화염 장판":
+			var f := FireField.new()
+			f.rx = SPELL.FIRE_RX
+			f.ry = SPELL.FIRE_RY
+			f.life = SPELL.FIRE_LIFE
+			f.visual_only = true
+			var parent: Node = mgr.floor_layer if mgr != null and mgr.floor_layer != null and is_instance_valid(mgr.floor_layer) else world
+			parent.add_child(f)
+			f.global_position = who.global_position
+		"블리자드":
+			var b := Blizzard.new()
+			world.add_child(b)
+			b.global_position = who.global_position
+			if mgr != null:  # 얼음빛만 (멈춤은 동료가 보낸 기절로)
+				var rect := Rect2(who.global_position - Blizzard.HALF, Blizzard.HALF * 2.0)
+				for e in mgr.enemies:
+					if is_instance_valid(e) and not e.dead and rect.has_point(e.global_position):
+						e.freeze_t = SPELL.FREEZE_BOSS if e.is_boss_unit() else SPELL.FREEZE
+		"골렘 소환":
+			if mgr != null:
+				var hp: float = SPELL.GOLEM_HP * (1.0 + 0.35 * (fl - 1)) * float(Difficulty.info()["dmg"])
+				GuardianGolem.summon(who, mgr, hp, 0.0, SPELL.GOLEM_LIFE, true)
 
 
 ## 서리 고리 (상대 쪽 모습): left초 뒤 사라진다 — 계속 발사 알림이 오면 이어진다

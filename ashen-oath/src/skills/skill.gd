@@ -10,6 +10,8 @@ var cd := 0.0
 var active_t := 0.0
 ## 이번 발동이 패링 연계 치명타인지
 var crit := false
+## 0.20.11 길게 누르면 switch_next() (짧게 떼면 발동) — 원소술사 원소 마법
+var hold_switch := false
 
 
 func setup(d: SkillDef, k: SkillSet) -> void:
@@ -69,6 +71,16 @@ func dmg() -> float:
 ## 범위: 기본 × 범위 배율 × (치명타면 +30%)
 func area() -> float:
 	return def.radius * kit.stats.area_mult * (1.0 + kit.config.parry_combo_area if crit else 1.0)
+
+
+## 협동: 동료 화면에 보낼 이름 (원소 마법은 지금 마법 이름)
+func net_title() -> String:
+	return def.display_name
+
+
+## hold_switch 스킬이 길게 눌렸을 때
+func switch_next() -> void:
+	pass
 
 
 func _activate() -> void:

@@ -24,6 +24,7 @@ static var remote_hero := ""
 static var manager: EnemyManager
 const WINDUP_COLOR := Color(2.2, 0.7, 0.55)
 const STUN_COLOR := Color(0.65, 0.7, 1.3)
+const FREEZE_COLOR := Color(0.75, 1.5, 2.4)
 
 var def: EnemyDef
 var hp: float
@@ -38,6 +39,8 @@ var stun_t := 0.0
 ## 0.20.10 겁먹음 (전투 함성): 남은 동안 fear_from에서 멀어지는 쪽으로 도망, 공격 안 함
 var fear_t := 0.0
 var fear_from := Vector2.ZERO
+## 0.20.11 블리자드로 얼어 있는 남은 시간 (모습만 — 멈춤은 stun_t)
+var freeze_t := 0.0
 ## 공격 예고 남은 시간 (>0이면 예고 중)
 var windup_t := 0.0
 ## 다음 공격까지
@@ -373,7 +376,11 @@ func _update_visual(delta: float) -> void:
 	var c := Color.WHITE
 	var squash := Vector2.ONE
 	sprite.speed_scale = 1.0
-	if stun_t > 0.0:
+	if freeze_t > 0.0:
+		freeze_t -= delta
+		c = FREEZE_COLOR
+		sprite.speed_scale = 0.0
+	elif stun_t > 0.0:
 		c = STUN_COLOR
 		sprite.speed_scale = 0.0
 	elif windup_t > 0.0:

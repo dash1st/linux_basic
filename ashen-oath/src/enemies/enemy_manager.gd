@@ -200,12 +200,17 @@ func _physics_process(delta: float) -> void:
 			if e.def.hatch_time > 0.0 and e.life_t >= e.def.hatch_time and not e.dead:
 				_hatch(e)
 			continue
-		var to_player := tgt.global_position - e.global_position
+		# 0.20.11 수호 골렘이 가까이 있으면 술사 대신 골렘을 노린다
+		var gol: GuardianGolem = null
+		if not GuardianGolem.all.is_empty():
+			gol = GuardianGolem.nearest_to(e.global_position, GuardianGolem.AGGRO)
+		var goal_pos := tgt.global_position if gol == null else gol.global_position
+		var to_player := goal_pos - e.global_position
 		var dist := to_player.length()
 		var dir := to_player / maxf(dist, 0.001)
 		if flow != null and dist > 28.0:
 			var fd := flow.dir_at(e.global_position)
-			if fd != Vector2.ZERO and (fd.dot(dir) < 0.85 or not flow.clear_line(e.global_position, tgt.global_position)):
+			if fd != Vector2.ZERO and (fd.dot(dir) < 0.85 or not flow.clear_line(e.global_position, goal_pos)):
 				dir = fd  # 곧장 못 가면 길을 따라 돈다 (방향은 비슷해도 사이에 벽이 있으면 — 넓은 동굴·방에서 벽에 붙어 멈추던 것)
 		var desired := Vector2.ZERO
 		# 0.20.10 성벽 안의 적은 바깥으로 (내 성벽·동료 성벽 모두)
@@ -230,7 +235,7 @@ func _physics_process(delta: float) -> void:
 					desired = -to_player.normalized() * e.def.speed * 0.7
 			else:
 				# 공격 거리까지만 다가간다 (플레이어 몸을 뚫고 지나가지 않게)
-				var stop := e.radius + config.player_radius
+				var stop := e.radius + (GuardianGolem.BODY if gol != null else config.player_radius)
 				if dist > stop:
 					desired = dir * minf(e.def.speed * e.speed_mult(), (dist - stop) * 10.0)
 		# 주변 적과 겹치면 밀어낸다 (떼가 한 점에 뭉치지 않게)
@@ -249,7 +254,7 @@ func _physics_process(delta: float) -> void:
 		if not profiling:
 			e.step(delta, desired)
 			if not e.dead:
-				_attack(e, dist, delta, tgt)
+				_attack(e, dist, delta, tgt, gol)
 			continue
 		var tm := Time.get_ticks_usec()
 		prof[1] += tm - ts
@@ -257,7 +262,7 @@ func _physics_process(delta: float) -> void:
 		var ta := Time.get_ticks_usec()
 		prof[2] += ta - tm
 		if not e.dead:
-			_attack(e, dist, delta, tgt)
+			_attack(e, dist, delta, tgt, gol)
 		prof[3] += Time.get_ticks_usec() - ta
 
 
@@ -290,12 +295,15 @@ func _separation(e: Enemy, sep_r: float) -> Vector2:
 
 
 ## 붙으면 예고(windup) → 그때도 닿을 거리면 공격
-func _attack(e: Enemy, dist: float, delta: float, tgt: Player = null) -> void:
+## gol = 노리는 수호 골렘 (있으면 골렘을 때리고·쏜다)
+func _attack(e: Enemy, dist: float, delta: float, tgt: Player = null, gol: GuardianGolem = null) -> void:
 	if tgt == null:
 		tgt = player
 	if e.stun_t > 0.0 or e.fear_t > 0.0:
 		return
-	var reach := e.radius + config.player_radius + 3.0
+	if gol != null and (not is_instance_valid(gol) or gol.dead):
+		gol = null
+	var reach := e.radius + (GuardianGolem.BODY if gol != null else config.player_radius) + 3.0
 	if e.def.ranged:
 		reach = e.def.attack_range if world != null else -1.0
 	if e.windup_t > 0.0:
@@ -303,14 +311,22 @@ func _attack(e: Enemy, dist: float, delta: float, tgt: Player = null) -> void:
 		if e.windup_t <= 0.0:
 			e.windup_t = 0.0
 			e.attack_cd = e.def.attack_cooldown
+			var amt := e.def.damage * e.damage_mult * (1.3 if e.buff_t > 0.0 else 1.0)
 			if e.def.ranged:
 				if dist <= reach + 40.0:
-					_shoot(e, tgt)
+					if gol != null:
+						_proj(e, tgt, (gol.body_center() - e.body_center()).normalized())
+						Sfx.play("fireball")
+					else:
+						_shoot(e, tgt)
 			elif dist <= reach + 6.0:
-				tgt.hurt(e.def.damage * e.damage_mult * (1.3 if e.buff_t > 0.0 else 1.0), e.global_position, e)
+				if gol != null:
+					gol.hurt(amt)
+				else:
+					tgt.hurt(amt, e.global_position, e)
 		return
 	e.attack_cd -= delta
-	if e.attack_cd <= 0.0 and dist <= reach and not tgt.dead and not tgt.stealth:
+	if e.attack_cd <= 0.0 and dist <= reach and (gol != null or (not tgt.dead and not tgt.stealth)):
 		e.windup_t = e.def.windup
 
 

@@ -215,6 +215,12 @@ func hurt(amount: float, from: Vector2 = Vector2.INF, attacker: Node = null) -> 
 		return Hit.NONE
 	if walled and attacker != null:
 		return Hit.BLOCKED
+	# 0.20.11 내 수호 골렘이 곁에 있으면 골렘이 대신 맞는다 (술사는 직접 공격을 당하지 않음)
+	if not GuardianGolem.all.is_empty():
+		var g := GuardianGolem.guard_for(self)
+		if g != null:
+			g.hurt(amount)
+			return Hit.NONE
 	if _dodge_iframes > 0.0:
 		if not _dodged_this_roll:
 			_dodged_this_roll = true
