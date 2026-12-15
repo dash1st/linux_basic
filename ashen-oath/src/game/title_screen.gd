@@ -37,6 +37,7 @@ var _forge_btn: Button
 var _codex: CodexScreen
 var _codex_btn: Button
 var _lobby: LobbyScreen
+var _credits: CreditsScreen
 var _coop_btn: Button
 var picker: DifficultyPicker
 ## 0.20.13 판 이어하기 단추 (저장이 없으면 null)
@@ -125,6 +126,17 @@ func _ready() -> void:
 		upd.call())
 	add_child(snd)
 	UiKit.place(snd, Vector2(1, 0), Vector2(-66, 6), Vector2(60, 18))
+	var cr := Button.new()
+	cr.name = "CreditsButton"
+	cr.focus_mode = Control.FOCUS_NONE
+	UiKit.apply_font(cr, 10)
+	cr.add_theme_stylebox_override("normal", UiKit.panel_style())
+	cr.add_theme_stylebox_override("hover", UiKit.panel_style(Color.WHITE))
+	cr.add_theme_stylebox_override("pressed", UiKit.panel_style(Color.WHITE))
+	cr.text = "크레딧"
+	cr.pressed.connect(open_credits)
+	add_child(cr)
+	UiKit.place(cr, Vector2(1, 0), Vector2(-66, 25), Vector2(60, 14))
 	var low := Perf.toggle_button()
 	low.name = "LowSpecButton"
 	add_child(low)
@@ -187,6 +199,14 @@ func open_lobby() -> void:
 	_lobby = LobbyScreen.new()
 	add_child(_lobby)
 	_lobby.closed.connect(func(): _lobby = null)
+
+
+func open_credits() -> void:
+	if _credits != null or _lobby != null or _codex != null or _forge != null or _started:
+		return
+	_credits = CreditsScreen.new()
+	add_child(_credits)
+	_credits.closed.connect(func(): _credits = null)
 
 
 func open_codex() -> void:
@@ -351,7 +371,7 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _started or _forge != null or _codex != null or _lobby != null:
+	if _started or _forge != null or _codex != null or _lobby != null or _credits != null:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).physical_keycode
@@ -376,6 +396,8 @@ func _input(event: InputEvent) -> void:
 				open_codex()
 			KEY_M:
 				open_lobby()
+			KEY_I:
+				open_credits()
 			KEY_C:
 				if resume_btn != null:
 					resume()
