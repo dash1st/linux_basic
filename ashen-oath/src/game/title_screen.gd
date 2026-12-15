@@ -113,30 +113,23 @@ func _ready() -> void:
 	_forge_btn.grow_horizontal = Control.GROW_DIRECTION_BEGIN  # 잿불 자릿수가 늘면 왼쪽으로 늘어남
 	_update_forge_btn()
 
-	var snd := Button.new()
-	snd.focus_mode = Control.FOCUS_NONE
-	UiKit.apply_font(snd, 10)
-	snd.add_theme_stylebox_override("normal", UiKit.panel_style())
-	snd.add_theme_stylebox_override("hover", UiKit.panel_style(Color.WHITE))
-	snd.add_theme_stylebox_override("pressed", UiKit.panel_style(Color.WHITE))
-	var upd := func(): snd.text = "소리 켬" if Settings.sound else "소리 끔"
+	# 소리·크레딧: 글자 대신 작은 아이콘 (0.20.16)
+	var snd := UiIcons.icon_button(UiIcons.SOUND_ON, "")
+	snd.name = "SoundButton"
+	var upd := func():
+		snd.icon = UiIcons.texture(UiIcons.SOUND_ON) if Settings.sound else UiIcons.texture(UiIcons.SOUND_OFF, UiKit.DIM)
+		snd.tooltip_text = "소리 켬" if Settings.sound else "소리 끔"
 	upd.call()
 	snd.pressed.connect(func():
 		Settings.toggle("sound")
 		upd.call())
 	add_child(snd)
-	UiKit.place(snd, Vector2(1, 0), Vector2(-66, 6), Vector2(60, 18))
-	var cr := Button.new()
+	UiKit.place(snd, Vector2(1, 0), Vector2(-22, 6), Vector2(16, 16))
+	var cr := UiIcons.icon_button(UiIcons.INFO, "Credits & licenses" + ("" if UiKit.is_touch() else " (I)"))
 	cr.name = "CreditsButton"
-	cr.focus_mode = Control.FOCUS_NONE
-	UiKit.apply_font(cr, 10)
-	cr.add_theme_stylebox_override("normal", UiKit.panel_style())
-	cr.add_theme_stylebox_override("hover", UiKit.panel_style(Color.WHITE))
-	cr.add_theme_stylebox_override("pressed", UiKit.panel_style(Color.WHITE))
-	cr.text = "크레딧"
 	cr.pressed.connect(open_credits)
 	add_child(cr)
-	UiKit.place(cr, Vector2(1, 0), Vector2(-66, 25), Vector2(60, 14))
+	UiKit.place(cr, Vector2(1, 0), Vector2(-42, 6), Vector2(16, 16))
 	var low := Perf.toggle_button()
 	low.name = "LowSpecButton"
 	add_child(low)

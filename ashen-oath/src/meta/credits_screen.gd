@@ -1,6 +1,6 @@
 class_name CreditsScreen
 extends Control
-## 크레딧·라이선스 화면 (타이틀 오른쪽 위 "크레딧" 버튼 또는 I 키). 0.20.16
+## 크레딧·라이선스 화면 (타이틀 오른쪽 위 i 아이콘 또는 I 키). 0.20.16 — 글은 모두 영어, 작은 글씨(제목 10·본문 8)
 ##   그림·글꼴을 만든 사람과 라이선스, 그리고 오픈소스 라이선스가 요구하는 전문을 보여 준다:
 ##   - Galmuri 글꼴: SIL OFL 1.1 전문 (assets/fonts/galmuri/OFL.txt — 내보내기 include_filter로 함께 넣음)
 ##   - Godot 엔진과 그 안의 서드파티 구성요소: Engine이 들고 있는 저작권·라이선스 글을 그대로
@@ -12,12 +12,12 @@ const OFL_PATH := "res://assets/fonts/galmuri/OFL.txt"
 
 ## [이름, 만든 이, 라이선스, 주소, 어디에 썼나]
 const ART := [
-	["16x16 DungeonTileset II", "0x72 (Robert)", "CC0 1.0", "https://0x72.itch.io/dungeontileset-ii", "바닥·벽·영웅·적·무기·아이템"],
-	["16x16 Enchanted Forest Characters", "Superdark", "무료, 상업 이용 가능", "https://superdark.itch.io/enchanted-forest-characters", "숲의 무리·골렘·트롤·용병 동료"],
-	["16x16 Free NPC Pack", "Superdark", "무료, 상업 이용 가능", "https://superdark.itch.io/16x16-free-npc-pack", "상인·사슬에 묶인 사람·대장장이"],
-	["CR+ TileSet", "AnriTool", "CC0", "https://anritool.itch.io/cr-tileset", "Dajeki 시트를 거쳐 쓴 캐릭터"],
-	["크기별 캐릭터 시트", "Dajeki", "위 그림들을 크기별로 모은 것", "https://itch.io/post/7382123", "역병 의사·유령·늑대인간 등"],
-	["red demon attack", "gelezo43", "작가 허락", "https://itch.io/post/14696304", "잿빛 군주 공격 동작"],
+	["16x16 DungeonTileset II", "0x72 (Robert)", "CC0 1.0", "https://0x72.itch.io/dungeontileset-ii", "floors, walls, heroes, monsters, weapons, items"],
+	["16x16 Enchanted Forest Characters", "Superdark", "free for commercial use", "https://superdark.itch.io/enchanted-forest-characters", "forest monsters, golem, troll, mercenaries"],
+	["16x16 Free NPC Pack", "Superdark", "free for commercial use", "https://superdark.itch.io/16x16-free-npc-pack", "merchant, captives, blacksmith"],
+	["CR+ TileSet", "AnriTool", "CC0", "https://anritool.itch.io/cr-tileset", "characters (via Dajeki's sheets)"],
+	["Size-sorted character sheets", "Dajeki", "compilation of the above", "https://itch.io/post/7382123", "plague doctor, ghost, werewolf and more"],
+	["Red demon attack frames", "gelezo43", "used with permission", "https://itch.io/post/14696304", "Ashen Lord attack poses"],
 ]
 
 var _scroll: ScrollContainer
@@ -32,7 +32,7 @@ func _ready() -> void:
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	var head := UiKit.label("크레딧 · 라이선스", 12, UiKit.GOLD)
+	var head := UiKit.label("Credits & Licenses", 10, UiKit.GOLD)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(head)
 	UiKit.wide(head, 4.0, 16.0)
@@ -47,28 +47,28 @@ func _ready() -> void:
 	_scroll.offset_bottom = -28
 	_body = VBoxContainer.new()
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_theme_constant_override("separation", 3)
+	_body.add_theme_constant_override("separation", 2)
 	_scroll.add_child(_body)
 
-	_section("잿빛 던전의 맹세 v%s" % ProjectSettings.get_setting("application/config/version", ""))
-	_text("게임 디자인·코드·효과음: 프로젝트 제작자 (효과음은 코드로 합성)", UiKit.DIM)
+	_section("Ashen Oath v%s" % ProjectSettings.get_setting("application/config/version", ""))
+	_text("Game design, code and sound effects by the developer (sound effects are synthesized in code).", UiKit.DIM)
 
-	_section("그림")
+	_section("Art")
 	for a: Array in ART:
-		_text("%s — %s  [%s]" % [a[0], a[1], a[2]])
-		_text("    %s · %s" % [a[4], a[3]], UiKit.DIM)
+		_text("%s by %s  [%s]" % [a[0], a[1], a[2]])
+		_text("    Used for: %s — %s" % [a[4], a[3]], UiKit.DIM)
 
-	_section("글꼴")
-	_text("Galmuri (갈무리) — Lee Minseo (quiple)  [SIL Open Font License 1.1]")
+	_section("Font")
+	_text("Galmuri — Lee Minseo (quiple)  [SIL Open Font License 1.1]")
 	_text("    https://github.com/quiple/galmuri", UiKit.DIM)
 	_long(ofl_text())
 
-	_section("엔진")
-	_text("Godot Engine — https://godotengine.org/license", UiKit.DIM)
+	_section("Engine")
+	_text("Made with Godot Engine — https://godotengine.org/license", UiKit.DIM)
 	_long(godot_text())
 
 	var back := Button.new()
-	back.text = "닫기" if UiKit.is_touch() else "닫기 (Esc)"
+	back.text = "Close" if UiKit.is_touch() else "Close (Esc)"
 	back.focus_mode = Control.FOCUS_NONE
 	UiKit.apply_font(back, 10)
 	back.add_theme_stylebox_override("normal", UiKit.panel_style(UiKit.BORDER))
@@ -89,7 +89,7 @@ static func ofl_text() -> String:
 static func godot_text() -> String:
 	var out := PackedStringArray()
 	out.append(Engine.get_license_text())
-	out.append("— 서드파티 구성요소 (Third-party components) —")
+	out.append("— Third-party components —")
 	for c: Dictionary in Engine.get_copyright_info():
 		out.append("■ " + str(c.get("name", "")))
 		for part: Dictionary in c.get("parts", []):
@@ -97,7 +97,7 @@ static func godot_text() -> String:
 				out.append("  © " + str(line))
 			var lic := str(part.get("license", ""))
 			out.append("  License: " + lic)
-	out.append("— 라이선스 전문 (License texts) —")
+	out.append("— License texts —")
 	var info := Engine.get_license_info()
 	for key: String in info:
 		out.append("■ " + key)
@@ -106,12 +106,12 @@ static func godot_text() -> String:
 
 
 func _section(t: String) -> void:
-	var l := UiKit.label(t, 11, UiKit.GOLD)
+	var l := UiKit.label(t, 10, UiKit.GOLD)
 	_body.add_child(l)
 
 
 func _text(t: String, col: Color = Color("e8e0d0")) -> void:
-	var l := UiKit.label(t, 10, col)
+	var l := UiKit.label(t, 8, col)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = 10
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
