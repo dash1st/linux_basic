@@ -51,7 +51,7 @@ func _ready() -> void:
 	_scroll.add_child(_body)
 
 	_section("Ashen Oath v%s" % ProjectSettings.get_setting("application/config/version", ""))
-	_text("Game design, code and sound effects by the developer (sound effects are synthesized in code).", UiKit.DIM)
+	_text("Game design, code, music and sound effects by the developer. All music and sound effects are synthesized in code.", UiKit.DIM)
 
 	_section("Art")
 	for a: Array in ART:

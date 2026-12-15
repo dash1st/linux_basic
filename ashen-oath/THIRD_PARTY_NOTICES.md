@@ -47,6 +47,8 @@
 
 - `assets/audio/sfx/*.wav` are synthesized by this project's own script `tools/audio/gen_sfx.py`
   (Python standard library only). No third-party audio is used.
+- Background music `assets/audio/bgm/*.wav` (4 tracks) is composed and synthesized by `tools/audio/gen_bgm.py`
+  (melodies written in the script, chiptune synth in the Python standard library). No third-party audio is used.
 
 
 ## 잿빛 군주 그림 (AI 생성, 프로젝트 소유자 제공)
