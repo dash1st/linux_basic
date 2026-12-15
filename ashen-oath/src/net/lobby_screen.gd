@@ -69,7 +69,27 @@ func _ready() -> void:
 	Net.inst.status_changed.connect(_refresh.unbind(1))
 	Net.inst.players_changed.connect(_refresh)
 	Net.inst.game_started.connect(_on_started)
-	_join_relay()
+	if app_lan_only():
+		# 0.20.15 앱(안드로이드 등)엔 중계 서버가 없다 → 바로 같은 와이파이 고르기, 거기서 돌아가면 대기실을 닫음
+		_addr.text = "앱은 같은 와이파이로 함께합니다"
+		hint.text = "방 만들기 → 초대 코드를 친구에게. ◀ ▶로 내 직업을 바꿉니다."
+		wifi.text = "방 만들기·참가"
+		_open_lan()
+		_lan_panel.back.connect(func():
+			if lan == "":
+				close())
+		_refresh()
+	else:
+		_join_relay()
+
+
+## 휴대폰 앱이면 중계 서버(이 기기 127.0.0.1)가 없으므로 같은 와이파이만
+static func app_lan_only() -> bool:
+	return force_app or (OS.has_feature("mobile") and not OS.has_feature("web"))
+
+
+## 테스트용: PC에서도 앱처럼
+static var force_app := false
 
 
 func _join_relay() -> void:
@@ -183,7 +203,7 @@ func close() -> void:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).physical_keycode == KEY_ESCAPE:
-		if _lan_panel != null:
+		if _lan_panel != null and not (app_lan_only() and lan == ""):
 			_close_lan()
 		else:
 			close()
