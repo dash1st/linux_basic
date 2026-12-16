@@ -2,11 +2,12 @@ class_name HawkWeapon
 extends Weapon
 ## 0.21.2 사냥매 (엘프 레인저 4번째 무기): 머리 위를 도는 매가 쿨타임마다 가까운 적 amount마리에게 차례로 내리꽂힌다.
 ## 매 공격은 피해 + 짧은 넉백. 사거리 RANGE.
-## 갈래: "mark" 매의 눈(맞은 적 3초 약점 노출) / 매 떼(개수 +2, 갈래 표의 개수 배율로)
+## 갈래: "mark" 매의 눈(맞은 적 3초 약점 노출) / "flock" 매 떼(개수 +2, 내리꽂힌 자리 둘레 FLOCK_R에도 피해 절반)
 
 const RANGE := 190.0
 const DIVE := 0.18
 const GAP := 0.12
+const FLOCK_R := 18.0
 
 var _t := 0.0
 
@@ -41,6 +42,10 @@ func strike(e: Enemy, dir: Vector2) -> void:
 	e.take_damage(damage(), dir, knockback())
 	if has("mark"):
 		e.expose(3.0)
+	if has("flock"):
+		for o in enemies.in_radius(e.global_position, FLOCK_R):
+			if o != e:
+				o.take_damage(damage() * 0.5, o.global_position - e.global_position, knockback() * 0.5)
 
 
 func _hawk_pos() -> Vector2:

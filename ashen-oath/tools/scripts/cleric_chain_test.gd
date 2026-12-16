@@ -67,7 +67,7 @@ func _run() -> void:
 
 	# ─── 시작 무기 ───
 	_check(main.loadout.weapons.has("holy_chain") and not main.loadout.weapons.has("holy_aura"), "성직자 시작 무기 = 빛의 사슬")
-	_check(WeaponTree.pool("cleric") == ["holy_chain", "holy_lance", "holy_water"], "성직자 무기: 사슬·창·성수 (오라는 빠짐)")
+	_check(WeaponTree.pool("cleric") == ["holy_chain", "holy_lance", "holy_water", "holy_bell"], "성직자 무기: 사슬·창·성수·종 (오라는 빠짐)")
 	_check(Evolutions.LIST.has("holy_chain") and ProcIcons.has("pi_chain") and ProcIcons.has("pi_chain_gold"), "사슬 진화·아이콘")
 	_check(WeaponTree.LIST.has("holy_chain") and WeaponTree.LIST["holy_chain"].size() == 2, "사슬 갈래 둘")
 	var chain: HolyChain = main.loadout.weapons["holy_chain"]
