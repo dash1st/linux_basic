@@ -301,7 +301,8 @@ func set_rage(rage: float, max_rage: float) -> void:
 
 func set_roll_stack(n: int, need: int) -> void:
 	if _stack_label:
-		_stack_label.text = "통과 %d/%d" % [n, need] if n > 0 else ""
+		# 회피로 적을 뚫고 지나간 횟수 — 다 차면 무기 하나 즉시 재발동 (0.20.20 무슨 뜻인지 알게 "회피 통과"로)
+		_stack_label.text = "회피 통과 %d/%d" % [n, need] if n > 0 else ""
 
 
 ## 칸 하나 갱신: ratio = 남은 대기 비율(0이면 사용 가능), active = 발동 중

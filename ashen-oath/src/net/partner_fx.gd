@@ -60,6 +60,9 @@ static func weapon(world: Node2D, enemies: EnemyManager, who: Node2D, args: Arra
 					throw.call()
 				else:
 					world.get_tree().create_timer(DaggerWeapon.GAP * i, false).timeout.connect(throw)
+		"holy_chain":  # 0.20.20 동료의 빛의 사슬 (모습만)
+			for p in pts:
+				HolyChain.ChainFx.spawn_at(world, who, p, 0.45)
 		"shield_bash":
 			var fx := SwooshFx.new()
 			fx.position = body

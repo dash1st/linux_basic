@@ -116,11 +116,11 @@ func _host() -> void:
 	gob.spawn_hp = 1e6
 	for w in main.loadout.weapons.values():
 		(w as Weapon).set_physics_process(true)
+	# 0.20.20 손님 성직자의 빛의 사슬(시작 무기)이 방장 화면에 보임
+	_check(await _until(func(): return _has_fx(main.fx_layer, HolyChain.ChainFx), 4.0), "손님 빛의 사슬이 방장 화면에 보임")
 	await _sync(6)
 	for w in main.loadout.weapons.values():
 		(w as Weapon).set_physics_process(false)
-	# 손님 성직자의 오라가 방장 화면 손님 캐릭터에 보임
-	_check(proxy.get_node_or_null("PartnerAura") != null, "손님 성스러운 오라가 방장 화면에 보임")
 	# 손님이 치유의 빛: 방장 체력 회복
 	main.player.hp = 40.0
 	await _sync(7)

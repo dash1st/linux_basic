@@ -104,7 +104,7 @@ func _run() -> void:
 	_check(ok and seen.size() >= 2, "성직자 카드엔 성직자 무기만: %s" % ", ".join(seen.keys()))
 
 	# 3) 테크 트리: 2레벨 → 다음 카드에 갈래 A/B
-	var aura: Weapon = main.loadout.weapons["holy_aura"]
+	var aura: Weapon = main.loadout.weapons["holy_chain"]  # 0.20.20 성직자 시작 무기 = 빛의 사슬
 	aura.level = WeaponTree.BRANCH_LEVEL - 1
 	var pair_seen := false
 	for i in 60:
@@ -115,7 +115,7 @@ func _run() -> void:
 			break
 	_check(pair_seen, "3레벨 갈림길: 두 갈래 카드가 함께")
 	var before_area := aura.area()
-	main.loadout.apply({kind = "weapon_branch", id = "holy_aura", branch = 1})
+	main.loadout.apply({kind = "weapon_branch", id = "holy_chain", branch = 1})
 	_check(aura.level == WeaponTree.BRANCH_LEVEL and aura.branch == 1, "갈래 고르면 3레벨 + 갈래 B")
 	_check(aura.display_name().contains("·"), "무기 이름에 갈래: " + aura.display_name())
 	_check(aura.damage() > 0.0 and aura.area() > 0.0 and before_area > 0.0, "갈래 배율 적용")

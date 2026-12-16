@@ -8,6 +8,7 @@ const LIST := {
 	"fireball": ["focus", "태양 화구", "피해 x1.8, 폭발 x1.5, 한 발 더", 1.8, 0.7, 1.5, 1],
 	"throwing_axe": ["might", "폭풍 도끼", "피해 x2, 도끼 2개 더", 2.0, 0.8, 1.3, 2],
 	"holy_aura": ["regen", "성역", "피해 x2.2, 범위 x1.5", 2.2, 0.8, 1.5, 0],
+	"holy_chain": ["regen", "천상의 족쇄", "피해 x2, 사슬 3개 더, 묶는 시간 x1.6, 더 자주", 2.0, 0.75, 1.6, 3],
 	"lightning": ["fury", "천둥 심판", "피해 x1.8, 2번 더 떨어짐, 더 자주", 1.8, 0.6, 1.3, 2],
 	"frost_orbit": ["reach", "혹한의 왕관", "피해 x1.8, 고리 2개 더, 범위 x1.4", 1.8, 1.0, 1.4, 2],
 	"dagger": ["whetstone", "그림자 칼날 비", "피해 x1.8, 단검 3개 더, 훨씬 자주", 1.8, 0.6, 1.0, 3],
@@ -31,7 +32,7 @@ const ICONS := {
 	"shield_bash": "pi_shield_gold", "fireball": "pi_sun", "throwing_axe": "weapon_double_axe",
 	"holy_aura": "pi_halo_gold", "lightning": "pi_bolt_storm", "frost_orbit": "pi_crown_ice",
 	"dagger": "weapon_katana", "war_hammer": "weapon_hammer", "shadow_spikes": "pi_spikes_big",
-	"holy_lance": "pi_lance_gold", "longbow": "weapon_bow_2", "shuriken": "pi_shuriken_dark",
+	"holy_lance": "pi_lance_gold", "holy_chain": "pi_chain_gold", "longbow": "weapon_bow_2", "shuriken": "pi_shuriken_dark",
 }
 
 

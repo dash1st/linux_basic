@@ -11,7 +11,7 @@ const HERO_WEAPONS := {
 	"knight": ["shield_bash", "throwing_axe", "war_hammer"],
 	"elementalist": ["fireball", "lightning", "frost_orbit"],
 	"shadow": ["dagger", "shuriken", "shadow_spikes"],
-	"cleric": ["holy_aura", "holy_lance", "holy_water"],
+	"cleric": ["holy_chain", "holy_lance", "holy_water"],  # 0.20.20 오라 → 빛의 사슬 (오라는 직업 무기에서 빠짐)
 	"ranger": ["longbow", "snare", "volley"],
 	"alchemist": ["flask_bomb", "acid_flask", "elixir"],
 }
@@ -57,6 +57,10 @@ const LIST := {
 	"holy_aura": [
 		["축복의 오라", "고동마다 나와 오라 안 동료 체력 1.5 회복", 1.0, 1.0, 1.0, 0, "bless"],
 		["응징의 오라", "피해 x1.6 · 패링 성공 시 즉시 고동", 1.6, 1.0, 1.0, 0, "parry_fire"],
+	],
+	"holy_chain": [
+		["인도의 사슬", "묶은 적을 끌어당겨 한데 모음 (빛의 감옥이 있으면 그 안으로)", 1.0, 1.0, 1.0, 0, "gather"],
+		["심판의 사슬", "피해 x1.3, 묶인 적 3초 심판의 낙인(받는 피해 +25%)", 1.3, 1.0, 1.0, 0, "mark"],
 	],
 	"holy_lance": [
 		["심판의 창", "피해 x1.7, 굵기 x1.3 · 스킬 쓰면 즉시 창", 1.7, 1.0, 1.3, 0, "skill_fire"],

@@ -8,7 +8,7 @@ const NAMES := [
 	"pi_ring_might", "pi_twin_ring", "pi_rosary", "pi_magnet", "pi_charm", "pi_glove", "pi_chalice", "pi_boots",
 	"pi_whetstone", "pi_shield", "pi_frost", "pi_halo", "pi_shuriken", "pi_spikes", "pi_trap", "pi_bolt",
 	"pi_fireball", "pi_shield_gold", "pi_sun", "pi_halo_gold", "pi_bolt_storm", "pi_crown_ice", "pi_spikes_big",
-	"pi_shuriken_dark", "pi_lance_gold",
+	"pi_shuriken_dark", "pi_lance_gold", "pi_chain", "pi_chain_gold",
 ]
 
 const GOLD := Color("d9b44a")
@@ -62,6 +62,8 @@ static func image(name: String) -> Image:
 		"pi_fireball": _fireball(img)
 		"pi_sun": _sun(img)
 		"pi_lance_gold": _lance(img)
+		"pi_chain": _chain(img, GOLD, GOLD_HI, false)
+		"pi_chain_gold": _chain(img, GOLD_HI, Color.WHITE, true)
 	_outline(img)
 	return img
 
@@ -231,6 +233,23 @@ static func _halo(img: Image, col: Color, hi: Color, wings: bool) -> void:
 		_line(img, Vector2(15, 9), Vector2(12, 11), hi, 1)
 		_line(img, Vector2(1, 11), Vector2(4, 12), hi, 1)
 		_line(img, Vector2(15, 11), Vector2(12, 12), hi, 1)
+
+
+## 0.20.20 빛의 사슬: 비스듬히 이어진 고리 셋 (진화하면 빛나는 고리 넷 + 반짝임)
+static func _chain(img: Image, col: Color, hi: Color, glow: bool) -> void:
+	var n := 4 if glow else 3
+	for i in n:
+		var t := float(i) / (n - 1)
+		var c := Vector2(3.5, 12.5).lerp(Vector2(12.5, 3.5), t)
+		var r := Vector2(2.6, 1.8) if i % 2 == 0 else Vector2(1.8, 2.6)
+		_ellipse(img, c, r, col)
+		_ellipse(img, c, r - Vector2(1.2, 1.2), Color(0, 0, 0, 0), true)
+		_px(img, int(c.x - r.x + 0.5), int(c.y - 0.5), hi)
+	if glow:
+		_px(img, 13, 12, hi)
+		_px(img, 2, 3, hi)
+		_line(img, Vector2(13, 10), Vector2(13, 14), Color(hi, 0.7), 1)
+		_line(img, Vector2(11, 12), Vector2(15, 12), Color(hi, 0.7), 1)
 
 
 static func _shuriken(img: Image, col: Color, hi: Color, lo: Color) -> void:

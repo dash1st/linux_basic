@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "holy_chain"
+display_name = "빛의 사슬"
+description = "가까운 적 둘에게 빛의 사슬을 던져 잠깐 묶고 피해를 준다."
+icon = "pi_chain"
+max_level = 5
+damage = 9.0
+cooldown = 1.4
+area = 0.6
+knockback = 0.0
+amount = 2
+level_stats = [{"amount": 1.0}, {"damage": 3.0}, {"cooldown": -0.2, "area": 0.2}, {"damage": 4.0, "amount": 1.0}]
+level_text = PackedStringArray("사슬 +1", "피해 +3", "간격 -0.2초, 묶는 시간 +0.2초", "최대: 피해 +4, 사슬 +1")

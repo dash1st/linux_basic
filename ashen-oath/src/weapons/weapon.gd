@@ -38,11 +38,11 @@ func setup(d: WeaponDef, p: Player, e: EnemyManager, s: PlayerStats, w: Node2D) 
 
 
 func damage() -> float:
-	return def.stat("damage", level) * stats.damage_mult * evo[0] * br[0]
+	return def.stat("damage", level) * stats.damage_mult * evo[0] * br[0] * (FairyVisitor.FRENZY_DMG if frenzied() else 1.0)
 
 
 func cooldown() -> float:
-	return def.stat("cooldown", level) * stats.cooldown_mult * evo[1] * br[1] * stats.bond_cooldown
+	return def.stat("cooldown", level) * stats.cooldown_mult * evo[1] * br[1] * stats.bond_cooldown * (FairyVisitor.FRENZY_CD if frenzied() else 1.0)
 
 
 func area() -> float:
@@ -50,7 +50,12 @@ func area() -> float:
 
 
 func amount() -> int:
-	return int(def.stat("amount", level)) + stats.amount_bonus + int(evo[3]) + int(br[3])
+	return int(def.stat("amount", level)) + stats.amount_bonus + int(evo[3]) + int(br[3]) + (FairyVisitor.FRENZY_PLUS if frenzied() else 0)
+
+
+## 0.20.20 요정의 광폭 중인가 (성직자가 요정을 붙잡으면 빛의 사슬·빛의 창이 엄청 세짐)
+func frenzied() -> bool:
+	return FairyVisitor.frenzy > 0.0 and FairyVisitor.FRENZY_WEAPONS.has(def.id)
 
 
 func display_name() -> String:
