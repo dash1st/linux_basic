@@ -19,6 +19,7 @@ function Test-One($name, $extra) {
     $outFile = Join-Path $env:TEMP "ashen_test_$name.out"
     $errFile = Join-Path $env:TEMP "ashen_test_$name.err"
     $argList = @("--headless", "--path", ".", "-s", "res://tools/scripts/$name.gd") + $extra
+    $sw = [Diagnostics.Stopwatch]::StartNew()
     $p = Start-Process -FilePath $godot -ArgumentList $argList -NoNewWindow -PassThru -RedirectStandardOutput $outFile -RedirectStandardError $errFile
     $timedOut = -not $p.WaitForExit($limitSec * 1000)
     if ($timedOut) { & taskkill /T /F /PID $p.Id 2>&1 | Out-Null }
@@ -28,6 +29,7 @@ function Test-One($name, $extra) {
     if (-not $line) { $line = if ($timedOut) { "RESULT: 시간 초과 ($limitSec 초)" } else { "RESULT: 실행 실패" } }
     $errs = ([regex]::Matches($out, "SCRIPT ERROR")).Count
     $note = if ($errs -gt 0) { "  (스크립트 오류 $errs)" } else { "" }
+    $note += "  [{0:N0}초]" -f $sw.Elapsed.TotalSeconds  # 0.21.1 어느 테스트가 오래 걸리나
     Write-Host ("{0,-16} {1}{2}" -f $name, $line.Trim(), $note)
     # 실패하면 어떤 검사가 틀렸는지 같이 보여 준다
     $out -split "`n" | Where-Object { $_ -match "^FAIL" } | Select-Object -First 5 | ForEach-Object { Write-Host ("    " + $_.Trim()) }
