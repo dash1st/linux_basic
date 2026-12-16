@@ -98,6 +98,8 @@ func _run() -> void:
 	var other: AudioStreamPlayer = bgm._players[1 - bgm._active]
 	_check(act.playing and absf(act.volume_db - BgmManager.BASE_DB["bgm_dungeon_deep"]) < 1.0, "겹쳐 바꾼 뒤 음량 %.1fdB" % act.volume_db)
 	_check(not other.playing, "앞 곡은 멈춤")
+	_check(act.playback_type == AudioServer.PLAYBACK_TYPE_STREAM and other.playback_type == AudioServer.PLAYBACK_TYPE_STREAM,
+		"웹에서도 Music 버스·로우패스가 먹게 스트림 재생")
 
 	# ---- 위기: 심장박동 → 먹먹하게
 	main.spawner.enabled = false  # 위기 중에 적에게 죽지 않게

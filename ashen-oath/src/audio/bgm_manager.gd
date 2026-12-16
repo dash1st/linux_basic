@@ -49,6 +49,10 @@ func _ready() -> void:
 	for i in 2:
 		var p := AudioStreamPlayer.new()
 		p.bus = BUS
+		# 웹은 기본이 "샘플" 재생(브라우저가 직접 틀기)인데, 그러면 -60dB로 시작한 뒤 겹쳐 키우기가 브라우저에
+		# 전달되지 않아 거의 무음이었고 반복·Music 버스 로우패스도 안 먹었다 → 엔진 믹서를 거치는 스트림 재생으로 고정
+		# (브라우저에서 출력 크기를 재서 확인: 샘플 0.000 → 스트림 0.06~0.1)
+		p.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 		p.volume_db = -80.0
 		add_child(p)
 		_players.append(p)
