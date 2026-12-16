@@ -184,7 +184,10 @@ func death_zone() -> DeathZone:
 	z.player = local_player()
 	z.damage = def.damage * 1.8 * damage_mult
 	for i in 3:
-		z.safe.append(_free_near(player.global_position, 55.0, 115.0) - player.global_position)
+		var s := _free_near(player.global_position, 55.0, 115.0) - player.global_position
+		if DeathZone._flat(s).length() < DeathZone.SAFE_RADIUS * 2.0:  # 벽에 막혀 제자리로 돌아오면 서 있기만 해도 안전했다
+			s = Vector2.from_angle(TAU * i / 3.0 + randf()) * 80.0
+		z.safe.append(s)
 	floor_layer.add_child(z)
 	Sfx.play("thunder")
 	return z

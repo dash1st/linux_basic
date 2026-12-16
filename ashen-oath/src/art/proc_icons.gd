@@ -8,7 +8,7 @@ const NAMES := [
 	"pi_ring_might", "pi_twin_ring", "pi_rosary", "pi_magnet", "pi_charm", "pi_glove", "pi_chalice", "pi_boots",
 	"pi_whetstone", "pi_shield", "pi_frost", "pi_halo", "pi_shuriken", "pi_spikes", "pi_trap", "pi_bolt",
 	"pi_fireball", "pi_shield_gold", "pi_sun", "pi_halo_gold", "pi_bolt_storm", "pi_crown_ice", "pi_spikes_big",
-	"pi_shuriken_dark", "pi_lance_gold", "pi_chain", "pi_chain_gold",
+	"pi_shuriken_dark", "pi_lance_gold", "pi_chain", "pi_chain_gold", "pi_bomb", "pi_acid",
 ]
 
 const GOLD := Color("d9b44a")
@@ -64,6 +64,8 @@ static func image(name: String) -> Image:
 		"pi_lance_gold": _lance(img)
 		"pi_chain": _chain(img, GOLD, GOLD_HI, false)
 		"pi_chain_gold": _chain(img, GOLD_HI, Color.WHITE, true)
+		"pi_bomb": _bomb(img)
+		"pi_acid": _acid(img)
 	_outline(img)
 	return img
 
@@ -250,6 +252,37 @@ static func _chain(img: Image, col: Color, hi: Color, glow: bool) -> void:
 		_px(img, 2, 3, hi)
 		_line(img, Vector2(13, 10), Vector2(13, 14), Color(hi, 0.7), 1)
 		_line(img, Vector2(11, 12), Vector2(15, 12), Color(hi, 0.7), 1)
+
+
+## 0.21.1 화염 플라스크: 둥근 병 + 붉은 띠 + 심지 불꽃 (연금술사 플라스크 셋이 색만 달라 헷갈렸다)
+static func _bomb(img: Image) -> void:
+	_ellipse(img, Vector2(7.5, 10.0), Vector2(5.0, 4.8), Color("3a3446"))
+	_ellipse(img, Vector2(6.0, 8.6), Vector2(1.6, 1.4), Color("6a6478"))
+	_line(img, Vector2(3, 10), Vector2(12, 10), Color("d83a2a"), 1)
+	_line(img, Vector2(3, 11), Vector2(12, 11), Color("9a2218"), 1)
+	_line(img, Vector2(7, 5), Vector2(8, 5), Color("8a7a5a"), 1)
+	_line(img, Vector2(8, 4), Vector2(10, 2), Color("c9b28a"), 1)
+	_px(img, 11, 1, Color("ffe08a"))
+	_px(img, 12, 1, Color("ff8a2a"))
+	_px(img, 11, 0, Color("ff8a2a"))
+	_px(img, 12, 2, Color("ff5a1a"))
+
+
+## 0.21.1 부식 장판: 넓은 비커 + 끓는 초록 물 + 위로 뜨는 거품
+static func _acid(img: Image) -> void:
+	var glass := Color("b8d4c8")
+	_line(img, Vector2(3, 5), Vector2(3, 14), glass, 1)
+	_line(img, Vector2(12, 5), Vector2(12, 14), glass, 1)
+	_line(img, Vector2(3, 14), Vector2(12, 14), glass, 1)
+	_line(img, Vector2(2, 5), Vector2(4, 5), glass, 1)
+	_line(img, Vector2(11, 5), Vector2(13, 5), glass, 1)
+	for y in range(9, 14):
+		_line(img, Vector2(4, y), Vector2(11, y), Color("5fd34a") if y > 9 else Color("a8f070"), 1)
+	_px(img, 5, 11, Color("d8ffb0"))
+	_px(img, 9, 12, Color("d8ffb0"))
+	_ellipse(img, Vector2(6.5, 6.5), Vector2(1.2, 1.2), Color("a8f070"))
+	_ellipse(img, Vector2(9.5, 3.5), Vector2(1.5, 1.5), Color("7ee35a"))
+	_px(img, 8, 1, Color("d8ffb0"))
 
 
 static func _shuriken(img: Image, col: Color, hi: Color, lo: Color) -> void:

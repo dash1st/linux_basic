@@ -212,11 +212,22 @@ func _run() -> void:
 	_check(p.hp == p.max_hp(), "안전지대 안이면 무사")
 	await _calm(l, Vector2(110, 0))
 	zone = l.death_zone()
-	var bad := zone.global_position + Vector2(0, 5)
-	for s in zone.safe:
-		if (bad - zone.global_position).distance_to(s) < 40.0:
-			bad = zone.global_position + Vector2(-s.x, -s.y).limit_length(30.0)
+	# 모든 안전지대에서 가장 먼, 원 안의 빈 자리 (예전엔 중심 근처를 골라 가끔 안전지대 안이었다)
+	var bad := zone.global_position
+	var best := -1.0
+	for gx in range(-6, 7):
+		for gy in range(-6, 7):
+			var c := zone.global_position + Vector2(gx, gy) * 12.0
+			if zone.is_safe(c) or main.dungeon.is_blocked(c, 8.0):
+				continue
+			var far := 1e9
+			for s in zone.safe:
+				far = minf(far, DeathZone._flat(c - zone.global_position - s).length())
+			if far > best:
+				best = far
+				bad = c
 	p.global_position = bad
+	_check(not zone.is_safe(bad), "시험 자리는 안전지대 밖 (가장 가까운 안전지대까지 %.0f)" % best)
 	await _until(func(): return zone._done, 200)
 	_check(p.hp < p.max_hp(), "밖이면 큰 피해 (%.0f)" % (p.max_hp() - p.hp))
 
