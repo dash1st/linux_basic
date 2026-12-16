@@ -1,27 +1,55 @@
-extends Skill
+extends AimedSkill
 ## 0.20.14 연금술사 E — 현자의 돌: 중력 붕괴 (옛 부식 구름을 바꿈).
-## 불안정한 연금술 코어를 적이 가장 많이 모인 쪽(화면 안 radius)으로 던진다 → 떨어진 자리에서 PULL초 동안
-## 화면 안 적을 모두 한곳으로 빨아들이고(빨리는 동안 굳음) → 임계점에서 압축 폭발 (value 반경, 피해 + 화상).
+## 0.20.19 (사용자 요청) 조준해서 던진다: 누르고 있으면 조준선 끝에 떨어질 자리(원)가 보이고, 떼면 던진다.
+##   조준선이 적에게 달라붙으면 그 적 둘레에서 가장 몰린 자리로, 아니면 조준선 앞 90~220px (당길수록 멀리).
+##   짧게 톡 누르면 예전처럼 적이 가장 많이 모인 쪽(화면 안 radius)으로 바로 던진다.
+## 떨어진 자리에서 PULL초 동안 화면 안 적을 모두 한곳으로 빨아들이고(빨리는 동안 굳음) → 임계점에서 압축 폭발 (value 반경, 피해 + 화상).
 ## 보스·엘리트는 안 빨린다 (폭발 피해는 받음).
 ## 협동: 던진 사람이 "alch" ["well", 자리, 반경, 시간]을 보냄 → 방장은 자기 화면 적을 빨아들이고, 손님은 모습만.
 ##       폭발 피해는 던진 사람 화면에서만 (손님 화면이면 피해를 방장에게 보냄).
 
 const PULL := 1.3
 const THROW_MAX := 220.0
+const THROW_MIN := 90.0
 const CLUSTER := 70.0
+const TAP := 0.15  ## 이보다 짧게 누르면 알아서 가장 몰린 곳으로
 
 
-func _activate() -> void:
+func _on_setup() -> void:
+	aim_range = THROW_MAX
+
+
+## 떨어질 자리
+func landing() -> Vector2:
 	var p := kit.player
-	var to := best_spot(kit.enemies, p.global_position, area())
+	var to := Vector2.INF
+	if target != null and is_instance_valid(target) and not target.dead:
+		to = best_spot(kit.enemies, target.global_position, CLUSTER)
+		if to == Vector2.INF:
+			to = target.global_position
+	elif _charge < TAP:
+		to = best_spot(kit.enemies, p.global_position, area())
 	if to == Vector2.INF:
-		var dir := p.facing if p.facing != Vector2.ZERO else Vector2.RIGHT
-		to = p.global_position + dir * 90.0
+		to = p.global_position + _dir * lerpf(THROW_MIN, THROW_MAX, charge_ratio())
 	var d := to - p.global_position
 	if d.length() > THROW_MAX:
 		to = p.global_position + d.normalized() * THROW_MAX
 	if kit.dungeon != null and kit.dungeon.is_wall(to):
 		to = p.global_position + d.normalized() * minf(d.length(), 40.0)
+	return to
+
+
+func preview_point() -> Vector2:
+	return landing()
+
+
+func preview_radius() -> float:
+	return def.value * kit.stats.area_mult
+
+
+func _fire(_aim: Vector2, _ratio: float) -> void:
+	var p := kit.player
+	var to := landing()
 	var f := LobFlask.new()
 	f.from = p.body_center()
 	f.to = to

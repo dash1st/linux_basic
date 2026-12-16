@@ -1,5 +1,5 @@
 extends SceneTree
-## 0.20.12 그림자 사냥꾼 기술 테스트: 집중난사(가진 무기마다 줄기·바라보는 쪽만·조준 따라 돎),
+## 0.20.12 그림자 사냥꾼 기술 테스트: 집중난사(가진 무기마다 줄기·바라보는 쪽만·조준 따라 돎, 0.20.19 조준선 달라붙음·따라가기),
 ## 그림자 걸음(투명 — 쫓지도 때리지도 못함·보스 공격도 안 닿음, 누를 때마다 폭탄 최대 10개, 다시 누르면 꽝·저절로 꽝),
 ## 처형(화면 적 굳음·24마리·엘리트·보스 먼저 3배·50% 이하 즉사)
 
@@ -95,6 +95,9 @@ func _run() -> void:
 	front.stun(30.0)
 	side.stun(30.0)
 	ff.use(false)
+	_check(ff.target == front, "0.20.19 조준선이 앞의 적에게 달라붙음")
+	await _frames(3)  # 톡 → 떼면 난사 시작
+	_check(ff.lock == front, "난사가 달라붙은 적을 따라감")
 	_check(ff._streams.size() == main.loadout.weapons.size(), "가진 무기 %d개 → 줄기 %d개" % [main.loadout.weapons.size(), ff._streams.size()])
 	await _until(func(): return not ff.is_active(), 200)
 	var one := 5000.0 - front.hp
@@ -108,6 +111,7 @@ func _run() -> void:
 	front.hp = 5000.0
 	ff.cd = 0.0
 	ff.use(false)
+	await _frames(3)
 	_check(ff._streams.size() == 3, "무기 3개 → 줄기 3개")
 	await _until(func(): return not ff.is_active(), 200)
 	_check(5000.0 - front.hp > one * 2.0, "무기가 많을수록 더 쏟아부음 (%.0f → %.0f)" % [one, 5000.0 - front.hp])
@@ -122,6 +126,17 @@ func _run() -> void:
 	p.facing = Vector2.DOWN
 	await _until(func(): return not ff.is_active(), 200)
 	_check(front.hp == 5000.0 and side.hp < 5000.0, "잘못 겨누면 빗나가고, 돌린 쪽 적이 맞음")
+	# 0.20.19 달라붙은 적은 끝까지 따라간다 (쏘는 중에 바라보는 쪽을 돌려도)
+	await _frames(45)
+	front.hp = 5000.0
+	side.hp = 5000.0
+	ff.cd = 0.0
+	p.facing = Vector2.RIGHT
+	ff.use(false)
+	await _frames(10)
+	p.facing = Vector2.DOWN
+	await _until(func(): return not ff.is_active(), 200)
+	_check(5000.0 - front.hp > one * 0.8, "조준한 적을 끝까지 따라가며 쏨 (%.0f)" % (5000.0 - front.hp))
 
 	# ─ 2) 그림자 걸음: 투명 ─
 	await _reset()

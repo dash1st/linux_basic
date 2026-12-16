@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "light_cage"
+display_name = "빛의 감옥"
+short_name = "감옥"
+description = "누르고 당겨 조준, 떼면 빛기둥 우리가 내려꽂힌다. 안에 든 적은 5초 동안 절대 못 나간다(밖에서는 들어갈 수 있음, 보스는 1.5초). 끝나면 갇힌 수만큼 큰 심판."
+cooldown = 12.0
+damage = 30.0
+radius = 58.0
+duration = 5.0
+knockback = 0.0
+stun = 0.0
+value = 0.0

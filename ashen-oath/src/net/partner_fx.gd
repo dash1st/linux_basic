@@ -175,7 +175,7 @@ static func skill(world: Node2D, who: Node2D, color: Color, args: Array) -> void
 			world.add_child(fl)
 		"element_spell":
 			_partner_spell(world, who, title)
-		"war_cry", "heal_light", "holy_shield":
+		"war_cry", "heal_light", "light_cage":
 			Fx.ring(world, c, area, Color(color.r * 2.0, color.g * 1.6, color.b * 1.2), 0.35)
 		"meteor", "miracle", "hunter_mark", "panacea":
 			Fx.ring(world, c, area, Color(2.0, 1.5, 0.8), 0.5)

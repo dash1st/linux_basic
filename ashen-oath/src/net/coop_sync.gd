@@ -575,6 +575,8 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 					GRAVITY.remote(main.fx_layer, main.enemies, args[1], args[2], args[3], host)
 				"smoke":
 					SmokeLeap.spawn(main.fx_layer, main.enemies, args[1], host)
+		"cleric":  # 0.20.19 동료 성직자: 빛의 감옥 / 성역 (방장 화면이면 적에게도 걸림)
+			LightCageSkill.remote(main.fx_layer, main.enemies, String(args[0]), args[1], args[2], args[3], host)
 		"tgob":  # 0.20.13 보물 고블린 소식 (방장 → 손님)
 			if not host:
 				TreasureGoblin.on_net(main, args)

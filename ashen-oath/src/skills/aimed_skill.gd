@@ -49,12 +49,17 @@ func _tick(delta: float) -> void:
 
 
 func _finish() -> void:
+	_end_aim()
+	target = null
+
+
+## 조준을 끝낸다 (조준선 걷기·걸음 원래대로)
+func _end_aim() -> void:
 	if kit != null and kit.player != null:
 		kit.player.aim_move = 1.0
 	if _line != null and is_instance_valid(_line):
 		_line.queue_free()
 	_line = null
-	target = null
 
 
 ## 활 시위 위치 (몸통 가운데)
@@ -89,13 +94,30 @@ func _release() -> void:
 	if kit.player.dead:
 		active_t = 0.0
 		return
+	active_t = 0.0  # Skill.tick이 이어서 _finish() — 발사 뒤에도 이어지는 기술은 _fire()에서 active_t를 다시 정한다
 	_fire(aim_dir(), charge_ratio())
-	active_t = 0.0  # Skill.tick이 이어서 _finish()
+	if active_t > 0.0:
+		_end_aim()  # 이어지는 기술: 조준선만 걷는다
 
 
 ## 발사 (하위 클래스)
 func _fire(_aim: Vector2, _ratio: float) -> void:
 	pass
+
+
+## 떨어질 자리 미리 보기 (던지거나 놓는 기술용, 없으면 Vector2.INF)
+func preview_point() -> Vector2:
+	return Vector2.INF
+
+
+## 미리 보기 원의 반경
+func preview_radius() -> float:
+	return 0.0
+
+
+## 조준 중인가 (발사 뒤에도 이어지는 기술은 false)
+func aiming() -> bool:
+	return is_active() and _line != null
 
 
 ## 조준선 앞 부채꼴 안에서 가장 노릴 만한 적
@@ -158,6 +180,11 @@ class AimLine extends Node2D:
 		var length := skill.aim_range
 		if tgt != null and is_instance_valid(tgt) and not tgt.dead:
 			length = from.distance_to(tgt.body_center())
+		var spot := skill.preview_point()
+		if spot != Vector2.INF:
+			length = from.distance_to(spot)
+			if length > 1.0:
+				dir = from.direction_to(spot)
 		var col := Color(1.0, 0.95, 0.75, 0.35 + 0.45 * c)
 		if full:
 			col = Color(2.0, 1.7, 0.7, 0.8 + 0.2 * sin(_t * 20.0))
@@ -167,6 +194,11 @@ class AimLine extends Node2D:
 		while d < length:
 			draw_line(from + dir * d, from + dir * minf(d + step * 0.55, length), col, 1.0)
 			d += step
+		# 떨어질 자리 (던지거나 놓는 기술)
+		if spot != Vector2.INF:
+			var pr := skill.preview_radius()
+			draw_arc(spot, pr, _t * 1.5, _t * 1.5 + TAU, 32, Color(col, 0.55), 1.0)
+			draw_circle(spot, 1.5, col)
 		# 당긴 정도: 몸 둘레 호
 		draw_arc(from, 11.0, -PI / 2.0, -PI / 2.0 + TAU * c, 20, Color(col, 0.9), 1.5)
 		# 과녁

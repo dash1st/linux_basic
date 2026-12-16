@@ -2,17 +2,17 @@
 
 [ext_resource type="Script" path="res://src/heroes/hero_def.gd" id="1"]
 [ext_resource type="Resource" path="res://assets/data/skills/heal_light.tres" id="2"]
-[ext_resource type="Resource" path="res://assets/data/skills/holy_shield.tres" id="3"]
+[ext_resource type="Resource" path="res://assets/data/skills/light_cage.tres" id="3"]
 [ext_resource type="Resource" path="res://assets/data/skills/miracle.tres" id="4"]
 [ext_resource type="Script" path="res://src/skills/heal_light_skill.gd" id="5"]
-[ext_resource type="Script" path="res://src/skills/holy_shield_skill.gd" id="6"]
+[ext_resource type="Script" path="res://src/skills/light_cage_skill.gd" id="6"]
 [ext_resource type="Script" path="res://src/skills/miracle_skill.gd" id="7"]
 
 [resource]
 script = ExtResource("1")
 id = "cleric"
 display_name = "성직자"
-description = "공격은 약하지만 나와 동료를 치료하고 지킨다."
+description = "나와 동료를 치료하고 지키며, 빛의 감옥으로 적을 가둔다."
 sprite = "priest"
 color = Color(0.55, 1, 0.65, 1)
 max_hp = 90.0

@@ -1,7 +1,7 @@
 extends SceneTree
 ## 2인 협동 4단계 테스트 (중계 서버 + a = 방장 방패기사, b = 손님 성직자). coop_test와 같은 방식.
 ## 동료 상태(레벨) 전달·상태 칸·미니맵 → 함께 효과(가까우면 켜짐, 멀면 꺼짐) → 상대 무기 연출이 보임
-## → 동료가 때린 피해 숫자 → 성직자 치유의 빛·신성한 방패가 동료에게 → 부활의 기적으로 먼 곳의 쓰러진 동료 일으키기
+## → 동료가 때린 피해 숫자 → 성직자 치유의 빛이 동료에게·빛의 감옥이 방장 화면 적을 가둠 → 부활의 기적으로 먼 곳의 쓰러진 동료 일으키기
 
 var _fails := 0
 var role := "a"
@@ -126,7 +126,7 @@ func _host() -> void:
 	await _sync(7)
 	_check(await _until(func(): return main.player.hp >= 60.0, 3.0), "손님 치유의 빛으로 방장 회복 (%.0f)" % main.player.hp)
 	await _sync(8)
-	_check(await _until(func(): return main.player.shield_t > 0.0 and main.player.shield_mult < 1.0, 3.0), "손님 신성한 방패가 방장에게")
+	_check(await _until(func(): return _host_cage() != null, 3.0), "손님 빛의 감옥이 방장 화면에 (방장이 적을 가둠)")
 	# 쓰러진 뒤 먼 곳의 손님이 부활의 기적
 	main.player.shield_t = 0.0
 	main.player._iframes = 0.0
@@ -138,6 +138,8 @@ func _host() -> void:
 	gob.take_damage(1e7)
 	await _sync(10)
 	# 0.18: 손님이 패링 → 방장 쪽 적에 충격파 (기절)
+	# (0.20.19 빛의 감옥(5초)·부활의 기적의 성역(3초)이 적을 가두거나 밀어내므로 걷힌 뒤에 시험한다)
+	_check(await _until(func(): return _host_barrier() == null, 7.0), "손님이 놓은 감옥·성역이 시간이 되면 걷힘")
 	var g2 := Enemy.new()
 	main.enemies.spawn(load("res://assets/data/enemies/goblin.tres"), proxy.global_position + Vector2(24, 0), g2)
 	g2.hp = 1e6
@@ -169,7 +171,8 @@ func _guest() -> void:
 	await _sync(7)
 	_check(main.skills.try_use(0), "손님 치유의 빛 사용")
 	await _sync(8)
-	_check(main.skills.try_use(1) and main.player.shield_t > 0.0, "손님 신성한 방패 (나도)")
+	_check(main.skills.try_use(1), "손님 빛의 감옥 (0.20.19)")
+	await _until(func(): return not main.skills.skills[1].is_active(), 1.0)  # 톡 → 다음 프레임에 놓임
 	main.player.global_position = main.dungeon.center() + Vector2(400, 200)
 	await _sync(9)
 	_check(await _until(func(): return main.party.any_downed(), 3.0), "방장 쓰러짐을 받음")
@@ -182,3 +185,19 @@ func _guest() -> void:
 	ParryFeedback.play(main, null)
 	_check(true, "손님 패링 연출 (충격파는 방장에게 보냄)")
 	await _sync(12)
+
+
+## 방장 화면: 동료가 놓은 빛의 감옥 (적을 실제로 가두는 쪽)
+func _host_cage() -> Node:
+	for c in main.fx_layer.get_children():
+		if c is LightCageSkill.Cage and (c as LightCageSkill.Cage).enforce:
+			return c
+	return null
+
+
+## 방장 화면에 남은 빛의 벽 (감옥·성역)
+func _host_barrier() -> Node:
+	for c in main.fx_layer.get_children():
+		if c is LightCageSkill.Barrier and not c.is_queued_for_deletion():
+			return c
+	return null
