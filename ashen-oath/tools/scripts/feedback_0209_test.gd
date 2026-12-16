@@ -119,7 +119,12 @@ func _run() -> void:
 	cl.queue_free()
 
 	# ─ 4) 적이 가는 쪽을 봄 ─
+	# 방패기사 자동 무기가 가끔 늑대를 잡아 사라지면 스크립트 오류로 테스트가 끝나지 않고 멈췄다 (2026-12-16) → 무기 끄고 늑대는 안 죽게
+	for w in main.loadout.weapons.values():
+		(w as Weapon).set_physics_process(false)
 	var wolf := main.enemies.spawn(load("res://assets/data/enemies/wolf.tres"), p.global_position + Vector2(60, 0))
+	wolf.hp = 1e9
+	wolf.spawn_hp = 1e9
 	await _frames(2)
 	wolf.sprite.flip_h = false
 	wolf.step(1.0 / 60.0, Vector2(-60, 0))

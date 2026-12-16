@@ -1,6 +1,9 @@
 # 모든 테스트를 차례로 실행하고 결과를 한 줄씩 보여준다. 실패가 있으면 종료 코드 1.
 # 실행: ashen-oath 폴더에서  powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1
 # Godot 경로는 GODOT 환경 변수 또는 PATH의 godot.
+# 일부만: -Only story_test,tree_test  (협동·스트레스 테스트는 건너뜀) / 시간 제한: -Limit 초
+param([string[]]$Only = @(), [int]$Limit = 600)
+$Only = @($Only | ForEach-Object { $_ -split "," } | Where-Object { $_ -ne "" })  # -File로 부르면 "a,b"가 한 글자로 들어옴
 $godot = if ($env:GODOT) { $env:GODOT } else { "godot" }
 $tests = @("smoke_test", "combat_test", "action_test", "content_test", "hero_test", "boss_test",
            "floor_boss_test", "meta_test", "shadow_test", "shadow_skills_test", "mini_test", "polish_test", "evo_test", "new_boss_test", "tree_test", "feel_test", "combo_test", "ranged_test", "oath_test", "stats_test", "terrain_test", "shop_test", "class_test", "asset_test", "difficulty_test", "boss_room_test", "forest_test", "camp_test", "lowspec_test", "feedback_0205_test", "feedback_0208_test", "feedback_0209_test", "knight_skills_test", "elementalist_skills_test", "feedback_02013_test", "android_back_test", "credits_test", "bgm_test", "card_fit_test", "ranger_skills_test", "cleric_skills_test", "cleric_chain_test", "story_test")
@@ -10,16 +13,30 @@ $projName = ([regex]::Match([IO.File]::ReadAllText((Join-Path (Get-Location) "pr
 $userDir = Join-Path $env:APPDATA "Godot\app_userdata\$projName"
 if ($projName -and (Test-Path $userDir)) { Get-ChildItem $userDir -Filter "test_records*.cfg" | Remove-Item -ErrorAction SilentlyContinue }
 # 스크립트 오류(SCRIPT ERROR)도 실패로 센다: 검사는 통과해도 매 프레임 오류가 쌓이면 웹에서 게임이 멈춘 듯 느려진다 (2026-12-06)
+# 테스트 하나가 멈추면 전체가 그 자리에서 몇 시간씩 서 있었다 (2026-12-16) → 테스트마다 시간 제한, 넘기면 끄고 실패로
+$limitSec = $Limit
 function Test-One($name, $extra) {
-    $out = & $godot --headless --path . -s "res://tools/scripts/$name.gd" @extra 2>&1 | Out-String
+    $outFile = Join-Path $env:TEMP "ashen_test_$name.out"
+    $errFile = Join-Path $env:TEMP "ashen_test_$name.err"
+    $argList = @("--headless", "--path", ".", "-s", "res://tools/scripts/$name.gd") + $extra
+    $p = Start-Process -FilePath $godot -ArgumentList $argList -NoNewWindow -PassThru -RedirectStandardOutput $outFile -RedirectStandardError $errFile
+    $timedOut = -not $p.WaitForExit($limitSec * 1000)
+    if ($timedOut) { & taskkill /T /F /PID $p.Id 2>&1 | Out-Null }
+    $out = (Get-Content $outFile -Raw -Encoding UTF8) + "`n" + (Get-Content $errFile -Raw -Encoding UTF8)
+    Remove-Item $outFile, $errFile -ErrorAction SilentlyContinue
     $line = ($out -split "`n" | Where-Object { $_ -match "^RESULT" } | Select-Object -Last 1)
-    if (-not $line) { $line = "RESULT: 실행 실패" }
+    if (-not $line) { $line = if ($timedOut) { "RESULT: 시간 초과 ($limitSec 초)" } else { "RESULT: 실행 실패" } }
     $errs = ([regex]::Matches($out, "SCRIPT ERROR")).Count
     $note = if ($errs -gt 0) { "  (스크립트 오류 $errs)" } else { "" }
     Write-Host ("{0,-16} {1}{2}" -f $name, $line.Trim(), $note)
     # 실패하면 어떤 검사가 틀렸는지 같이 보여 준다
     $out -split "`n" | Where-Object { $_ -match "^FAIL" } | Select-Object -First 5 | ForEach-Object { Write-Host ("    " + $_.Trim()) }
     return ($line -match "PASS" -and $errs -eq 0)
+}
+if ($Only.Count -gt 0) {
+    foreach ($t in $Only) { if (-not (Test-One $t @())) { $failed++ } }
+    if ($failed -gt 0) { Write-Output "실패 $failed 개"; exit 1 } else { Write-Output "모두 통과" }
+    exit 0
 }
 foreach ($t in $tests) {
     if (-not (Test-One $t @())) { $failed++ }
