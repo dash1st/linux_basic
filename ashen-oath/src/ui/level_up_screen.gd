@@ -106,9 +106,44 @@ func reopen(choices: Array[Dictionary]) -> void:
 	open(choices, _level, _title)
 
 
+const CARD := Vector2(128, 136)
+const TEXT_W := 116.0
+const SEP := 4.0
+
+
+## 글 높이 (자동 줄바꿈 TEXT_W 기준)
+static func text_h(text: String, size: int) -> float:
+	var f: Font = UiKit.font_for(size)
+	if f == null:
+		f = ThemeDB.fallback_font if ThemeDB.get_project_theme() == null or ThemeDB.get_project_theme().default_font == null \
+			else ThemeDB.get_project_theme().default_font
+	var lines := 0
+	for para in text.split("\n"):
+		var w := f.get_string_size(para, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		lines += maxi(1, ceili(w / (TEXT_W - 4.0)))  # 단어 단위 줄바꿈 여유
+	return lines * (f.get_height(size) + 1.0)
+
+
+## 카드에 들어가게 글 크기·그림 높이 고르기: {title, desc, icon}
+static func fit_sizes(title: String, desc: String) -> Dictionary:
+	var out := {"title": 12, "desc": 10, "icon": 40.0}
+	var tf: Font = UiKit.font_for(12)
+	if tf == null:
+		tf = ThemeDB.get_project_theme().default_font if ThemeDB.get_project_theme() != null and ThemeDB.get_project_theme().default_font != null else ThemeDB.fallback_font
+	if tf.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x > TEXT_W:
+		out.title = 10
+	var room := CARD.y - 6.0 - 4.0 - text_h("1", 10) - SEP * 3.0
+	for step in [[10, 40.0], [8, 40.0], [8, 30.0], [8, 22.0]]:
+		out.desc = step[0]
+		out.icon = step[1]
+		if out.icon + text_h(title, out.title) + text_h(desc, out.desc) <= room:
+			break
+	return out
+
+
 func _make_card(i: int, c: Dictionary) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(128, 136)
+	b.custom_minimum_size = CARD
 	b.focus_mode = Control.FOCUS_ALL
 	var border := Color("c84a3a") if c.kind == "oath" else Color("ff7a3d") if c.kind == "evolve" else (UiKit.GOLD if c.kind == "weapon_new" else UiKit.BORDER)
 	b.add_theme_stylebox_override("normal", UiKit.panel_style(border))
@@ -129,26 +164,35 @@ func _make_card(i: int, c: Dictionary) -> Button:
 	b.add_child(v)
 
 	var tag := "서약" if c.kind == "oath" else "★ 진화" if c.kind == "evolve" else "반지" if c.kind == "ring" else "새 무기" if c.kind == "weapon_new" else ("무기 Lv %d" % c.level if c.kind == "weapon_up" else ("패시브 Lv %d" % c.level if c.kind == "passive" else ""))
+	# 갈래 카드: 위 작은 줄에 무기 이름, 큰 제목엔 갈래 이름만 (긴 "무기: 갈래" 제목이 넘치던 것)
+	var title_text: String = c.title
+	if c.kind == "weapon_branch" and title_text.contains(": "):
+		tag = "%s 갈래" % title_text.get_slice(": ", 0)
+		title_text = title_text.get_slice(": ", 1)
 	var head := UiKit.label("%d  %s" % [i + 1, tag], 10, Color("ff9a4d") if c.kind == "evolve" else (UiKit.GOLD if c.kind == "weapon_new" else UiKit.DIM))
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(head)
 
+	# 0.20.18 글자 맞추기: 긴 제목(갈래 카드 "무기: 갈래")은 작게 → 그래도 길면 두 줄, 설명이 넘치면 작은 글씨 → 그래도 넘치면 그림을 줄임
+	var fit := fit_sizes(title_text, c.desc)
 	var icon := TextureRect.new()
 	icon.texture = c["texture"] if c.has("texture") else SpriteAtlas.texture(c.icon)
-	icon.custom_minimum_size = Vector2(0, 40)
+	icon.custom_minimum_size = Vector2(0, fit.icon)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(icon)
 
-	var name_l := UiKit.label(c.title, 12)
+	var name_l := UiKit.label(title_text, fit.title)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_l.custom_minimum_size = Vector2(TEXT_W, 0)
 	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(name_l)
 
-	var desc := UiKit.label(c.desc, 10, UiKit.TEXT)
+	var desc := UiKit.label(c.desc, fit.desc, UiKit.TEXT)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.custom_minimum_size = Vector2(116, 0)
+	desc.custom_minimum_size = Vector2(TEXT_W, 0)
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(desc)

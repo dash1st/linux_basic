@@ -165,6 +165,45 @@ func _run() -> void:
 	_check(float(RunStats.dmg.get("terrain", 0.0)) > t0, "통계에 지형 피해")
 	_check(main.kills - kills0 == dead, "통은 처치로 안 셈 (처치 %d)" % (main.kills - kills0))
 
+	# 0.20.18 근처에 적이 없으면 맞아도 안 터짐 (자동 공격이 헛되이 터뜨리던 것)
+	main.enemies.clear()
+	var lone := main.enemies.spawn(Terrain.BARREL, c)
+	lone.take_damage(50.0)
+	await _frames(2)
+	_check(is_instance_valid(lone) and not lone.dead, "근처에 적이 없으면 통이 안 터짐")
+	var far_pil := main.enemies.spawn(Terrain.PILLAR, c + Vector2(-60, 0))
+	far_pil.take_damage(50.0)
+	_check(far_pil.hp >= far_pil.spawn_hp, "근처에 적이 없으면 기둥도 안 맞음")
+	# 적이 오면 터지고, 단단한 적에게도 처음 체력의 절반 넘게
+	var tank := _foe("orc_warrior", c + Vector2(30, 0))
+	tank.hp = tank.spawn_hp
+	var tank_hp0 := tank.spawn_hp
+	tank.set_physics_process(false)
+	lone.take_damage(5.0)
+	await _frames(2)
+	_check(not is_instance_valid(lone) or lone.dead, "적이 범위에 오면 터짐")
+	_check(not is_instance_valid(tank) or tank.dead or tank.hp <= tank_hp0 * (1.0 - Terrain.BARREL_PCT) + 1.0,
+		"강한 폭발: 처음 체력의 %d%% 이상" % int(Terrain.BARREL_PCT * 100))
+
+	# 0.20.18 부서진 지형지물은 다시 생김 (처음 수까지)
+	main.enemies.clear()
+	main.terrain.max_barrels = 2
+	main.terrain.max_pillars = 1
+	var got := 0
+	for k in 6:
+		main.terrain._respawn_t = 0.0
+		await physics_frame
+		await physics_frame
+	for e in main.enemies.enemies:
+		if is_instance_valid(e) and e.def.prop != "":
+			got += 1
+	_check(got == 3, "통 2·기둥 1이 다시 생김 (%d)" % got)
+	var near_p := false
+	for e in main.enemies.enemies:
+		if is_instance_valid(e) and e.def.prop != "" and e.global_position.distance_to(p.global_position) < Terrain.RESPAWN_AWAY - 20.0:
+			near_p = true
+	_check(not near_p, "플레이어 바로 옆엔 안 생김")
+
 	# 금 간 기둥: 플레이어 반대쪽으로 쓰러짐
 	main.enemies.clear()
 	var base := p.global_position + Vector2(40, 0)

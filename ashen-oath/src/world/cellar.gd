@@ -98,10 +98,11 @@ func _build_cellar() -> void:
 	_back_pos = main.player.global_position
 	_layout = main.dungeon.layout
 	_clear_field()
-	# 원래 층의 물건은 떼어 두었다가 올라올 때 되돌린다
+	# 원래 층의 물건은 떼어 두었다가 올라올 때 되돌린다.
+	# 0.20.18: 다 쓴 입구(사다리)와 풀린 발판 한 쌍은 되돌리지 않는다 — 올라온 뒤나 도중에 들어온 사람이 헷갈리지 않게
 	_stash.clear()
 	for it in main.interactions.items:
-		if is_instance_valid(it) and not it is Hatch:
+		if is_instance_valid(it) and not it is Hatch and not (it is PressurePlate and (it as PressurePlate).solved):
 			main.actors.remove_child(it)
 			_stash.append(it)
 		elif is_instance_valid(it):

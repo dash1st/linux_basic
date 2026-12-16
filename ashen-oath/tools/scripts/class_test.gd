@@ -166,8 +166,14 @@ func _run() -> void:
 	_check(main.skills.try_use(0), "Q 화염방사기")
 	await _secs(1.0)
 	_check(fl[0].hp < 1e5 and fl[1].hp < 1e5 and fl[2].hp >= 1e5, "화염방사기: 앞쪽 부채꼴만")
-	_check(fl[0].burn_t > 0.0 and fl[0].global_position.x > fx0 + 20.0, "화염방사기: 화상 + 뒤로 밀림 (%.0f)" % (fl[0].global_position.x - fx0))
+	_check(fl[0].burn_t > 0.0 and fl[0].global_position.x > fx0 + 50.0, "화염방사기: 화상 + 불꽃 밖까지 확 밀림 (%.0f)" % (fl[0].global_position.x - fx0))
 	await _secs(2.0)
+	# 0.20.18 다 쓰면 불꽃이 확실히 꺼짐 (전엔 멈춘 뒤에도 0.35초마다 조금씩 다시 뿜음)
+	var flames := 0
+	for c in main.find_children("*", "Node2D", true, false):
+		if c.has_method("is_stopped"):
+			flames += 1
+	_check(flames == 0, "화염방사기: 다 쓰면 불꽃이 사라짐 (%d개 남음)" % flames)
 	# 0.20.14 중력 붕괴: 흩어진 적을 한곳으로 → 폭발. 엘리트는 안 빨림
 	await _clear()
 	var spread := []

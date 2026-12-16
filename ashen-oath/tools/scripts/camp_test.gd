@@ -156,7 +156,7 @@ func _run() -> void:
 	_check(hatch != null and a.solved and b.solved, "둘 다 눌림 → 사다리가 열림")
 
 	# 지하실
-	var before: Array = main.interactions.items.filter(func(x): return not x is Hatch)
+	var before: Array = main.interactions.items.filter(func(x): return not x is Hatch and not x is PressurePlate)
 	var layout0 := main.dungeon.layout
 	main.floor_t = 30.0
 	p.global_position = hatch.global_position
@@ -171,6 +171,9 @@ func _run() -> void:
 	main.cellar._left = 0.05
 	_check(await _until(func(): return not main.cellar.inside and not main.cellar._moving, 200), "시간이 다 되면 올라옴")
 	_check(main.dungeon.layout == layout0 and before.all(func(x): return is_instance_valid(x) and main.interactions.items.has(x) and x.is_inside_tree()), "원래 층·물건 그대로 (%d개)" % before.size())
+	# 0.20.18 다 쓴 사다리·풀린 발판은 사라짐 (올라온 뒤·도중에 들어온 사람이 헷갈리지 않게)
+	_check(not main.interactions.items.any(func(x): return is_instance_valid(x) and (x is Hatch or x is PressurePlate)) \
+		and not is_instance_valid(a) and not is_instance_valid(b), "다 쓴 지하실 입구·발판은 없어짐")
 
 	# 타락한 사제: 죽은 적을 일으킨다
 	main.enemies.clear()
