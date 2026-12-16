@@ -39,13 +39,23 @@ static func flush(pending: Dictionary) -> void:
 
 
 ## 발견한 항목 수 / 전체
+## 도감에 세는 무기: 직업 무기만 (0.20.20 성직자에서 빠진 성스러운 오라처럼 얻을 수 없는 무기를 세면 100%를 못 채웠다 — 점검 3번)
+static func weapon_ids() -> Array:
+	var out := []
+	for hero: String in WeaponTree.HERO_WEAPONS:
+		for id: String in WeaponTree.HERO_WEAPONS[hero]:
+			if Evolutions.LIST.has(id) and not out.has(id):
+				out.append(id)
+	return out
+
+
 static func progress() -> Vector2i:
-	var total := ENEMIES.size() + MINIBOSSES.size() + BOSSES.size() + Evolutions.LIST.size() * 2 + Rings.LIST.size()
+	var total := ENEMIES.size() + MINIBOSSES.size() + BOSSES.size() + weapon_ids().size() * 2 + Rings.LIST.size()
 	var found := 0
 	for e: Array in ENEMIES + MINIBOSSES + BOSSES:
 		if count("enemy_" + e[0]) > 0:
 			found += 1
-	for id: String in Evolutions.LIST:
+	for id: String in weapon_ids():
 		if count("weapon_" + id) > 0:
 			found += 1
 		if count("evo_" + id) > 0:

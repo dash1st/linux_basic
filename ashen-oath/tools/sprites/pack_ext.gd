@@ -58,8 +58,13 @@ const DAJEKI := [
 ]
 ## 칸을 그대로 쓰는 띠: [게임 속 이름, 파일, 첫 칸 위치, 칸 크기, 칸 수]
 const STRIPS := [
-	["priest_idle_anim", "priest/priest.png", Vector2i(0, 0), Vector2i(16, 28), 4],  # 사제 영웅 (tools/sprites/draw_priest.py)
+	# 사제 영웅 (tools/sprites/draw_priest.py — 0.21.1 0x72 화풍으로 다시 그림, 대기 4 + 달리기 4 + 맞음 1, 남·여)
+	["priest_idle_anim", "priest/priest.png", Vector2i(0, 0), Vector2i(16, 28), 4],
 	["priest_run_anim", "priest/priest.png", Vector2i(64, 0), Vector2i(16, 28), 4],
+	["priest_hit_anim", "priest/priest.png", Vector2i(128, 0), Vector2i(16, 28), 1],
+	["priest_f_idle_anim", "priest/priest_f.png", Vector2i(0, 0), Vector2i(16, 28), 4],
+	["priest_f_run_anim", "priest/priest_f.png", Vector2i(64, 0), Vector2i(16, 28), 4],
+	["priest_f_hit_anim", "priest/priest_f.png", Vector2i(128, 0), Vector2i(16, 28), 1],
 	["dj_mimic_run_anim", "dajeki/chars_16x16_nowalk.png", Vector2i(0, 128), Vector2i(16, 16), 4],  # 미믹 (물기)
 	# 0.20.2 NPC 시트 (16x32 칸, 한 칸 = 한 사람, 움직임 없음 → 게임에서 숨쉬듯 흔든다)
 	["npc_villager", "npc/npc_characters.png", Vector2i(0, 0), Vector2i(16, 32), 1],

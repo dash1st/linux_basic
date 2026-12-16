@@ -52,7 +52,7 @@ func _notification(what: int) -> void:
 ## 뒤로 가기가 앱을 끄나: 타이틀 첫 화면(대장간·도감·대기실이 안 열림)일 때만
 static func back_quits(scene: Node) -> bool:
 	return scene is TitleScreen and scene._forge == null and scene._codex == null and scene._lobby == null \
-		and scene._credits == null \
+		and scene._credits == null and scene._story == null \
 		and not scene._started
 
 

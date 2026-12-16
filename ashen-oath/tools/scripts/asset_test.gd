@@ -116,10 +116,37 @@ func _run() -> void:
 	_check(GameState.net_hero() == "knight/alt@1" and GameState.hero_from_net("knight/alt").sprite == "knight_f" and GameState.hero_from_net("knight").sprite == "knight_m", "협동에 모습 같이 보냄")
 	GameState.set_alt_skin("cleric", true)
 	GameState.hero_id = "cleric"
-	_check(GameState.net_hero() == "cleric@1" and GameState.hero().sprite == "priest", "다른 모습이 없는 직업은 그대로")
-	for id in ["knight", "alchemist", "elementalist", "ranger"]:
+	_check(GameState.net_hero() == "cleric/alt@1" and GameState.hero().sprite == "priest_f", "0.21.1 성직자 다른 모습 = priest_f")
+	GameState.set_alt_skin("cleric", false)
+	for id in ["knight", "alchemist", "elementalist", "ranger", "cleric", "shadow"]:
 		var alt := Registry.hero(id).alt_sprite
 		_check(alt != "" and SpriteAtlas.has(alt + "_idle_anim_f0") and SpriteAtlas.has(alt + "_run_anim_f0"), "%s 다른 모습 그림 있음 (%s)" % [id, alt])
+	# 0.21.1 영웅 화풍 맞추기 (성직자만 키 크고 선이 얇았다): 그림 높이 16~22줄, 둘레가 0x72 외곽선 색(#222222)
+	for id in TitleScreen.HERO_ORDER:
+		var hd: HeroDef = Registry.hero(id)
+		for spr in [hd.sprite, hd.alt_sprite]:
+			var img := SpriteAtlas.texture(spr + "_idle_anim_f0").get_image()
+			img.convert(Image.FORMAT_RGBA8)
+			var top := -1
+			var bottom := -1
+			var edge := 0
+			var dark := 0
+			for y in img.get_height():
+				for x in img.get_width():
+					if img.get_pixel(x, y).a < 0.5:
+						continue
+					if top < 0:
+						top = y
+					bottom = y
+					var outer := x == 0 or y == 0 or x == img.get_width() - 1 or y == img.get_height() - 1 \
+						or img.get_pixel(x - 1, y).a < 0.5 or img.get_pixel(x + 1, y).a < 0.5 or img.get_pixel(x, y - 1).a < 0.5
+					if outer:
+						edge += 1
+						var c := img.get_pixel(x, y)
+						if c.r < 0.2 and c.g < 0.2 and c.b < 0.2:
+							dark += 1
+			var h := bottom - top + 1
+			_check(h >= 16 and h <= 23 and float(dark) / edge > 0.6, "%s 화풍: 높이 %d줄, 둘레 외곽선 %d%%" % [spr, h, int(100.0 * dark / edge)])
 	main.queue_free()
 	await _frames(2)
 	var title: TitleScreen = (load("res://src/game/title.tscn") as PackedScene).instantiate()

@@ -105,6 +105,29 @@ func _run() -> void:
 	await _key(KEY_ESCAPE)
 	_check(done[0], "Esc로 건너뛰기")
 	await _secs(0.4)
+	# 점검 1·2번: 게임패드로 넘기기·건너뛰기, 화면에 건너뛰기 단추 (휴대폰)
+	done[0] = false
+	s = StoryScreen.play(root, Story.INTRO)
+	s.finished.connect(func(): done[0] = true)
+	await _secs(0.6)
+	_check(s.find_child("SkipButton", true, false) is Button, "건너뛰기 단추")
+	await _pad(JOY_BUTTON_A)
+	_check(s._text.visible_characters == -1, "패드 Ⓐ: 글 다 보이기")
+	await _pad(JOY_BUTTON_A)
+	await _secs(0.9)
+	_check(s.page() == 1, "패드 Ⓐ: 다음 장")
+	await _pad(JOY_BUTTON_B)
+	_check(done[0], "패드 Ⓑ: 건너뛰기")
+	await _secs(0.4)
+	done[0] = false
+	s = StoryScreen.play(root, Story.INTRO)
+	s.finished.connect(func(): done[0] = true)
+	await _secs(0.5)
+	(s.find_child("SkipButton", true, false) as Button).pressed.emit()
+	_check(done[0], "건너뛰기 단추로 끝")
+	await _secs(0.4)
+	# 점검 3번: 도감은 얻을 수 있는 무기만 센다
+	_check(not Codex.weapon_ids().has("holy_aura") and Codex.weapon_ids().has("holy_chain") and Codex.weapon_ids().size() == 18, "도감 무기 = 직업 무기 18개 (얻을 수 없는 오라 빠짐)")
 
 	# ─── 타이틀 ───
 	Story.no_save = false
@@ -118,6 +141,7 @@ func _run() -> void:
 	_check(title._story != null and Story.seen("intro"), "이야기 단추 → 인트로 (본 것으로 기록)")
 	await _key(KEY_SPACE)
 	_check(not title._started, "인트로 보는 동안 Space가 판을 시작하지 않음")
+	_check(not root.get_node("PlatformSetup").back_quits(title), "인트로 보는 동안 안드로이드 뒤로 가기가 앱을 끄지 않음")
 	title._story.skip()
 	await _secs(0.4)
 	_check(title._story == null, "인트로 끝나면 타이틀로")
@@ -199,6 +223,19 @@ func _run() -> void:
 	get_root().get_tree().paused = false
 	print("RESULT: %s (%d fail)" % ["PASS" if _fails == 0 else "FAIL", _fails])
 	quit(1 if _fails > 0 else 0)
+
+
+func _pad(b: JoyButton) -> void:
+	var e := InputEventJoypadButton.new()
+	e.button_index = b
+	e.pressed = true
+	root.push_input(e)
+	await process_frame
+	var u := InputEventJoypadButton.new()
+	u.button_index = b
+	u.pressed = false
+	root.push_input(u)
+	await process_frame
 
 
 func _texts() -> Array:

@@ -14,6 +14,7 @@ id = "shadow"
 display_name = "그림자 사냥꾼"
 description = "빠르고 날렵하다. 숨어서 다가가 단숨에 끝낸다."
 sprite = "elf_m"
+alt_sprite = "lizard_m"
 color = Color(0.72, 0.62, 1, 1)
 max_hp = 85.0
 max_speed = 104.0

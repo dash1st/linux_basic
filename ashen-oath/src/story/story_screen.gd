@@ -7,6 +7,7 @@ extends CanvasLayer
 signal finished
 
 const CPS := 28.0  ## 초당 글자
+const GROUP := "story_screen"
 const FADE := 0.35
 
 ## [[장면, 글], ...]
@@ -32,6 +33,7 @@ static func play(parent: Node, list: Array, hero_sprites: Array = []) -> StorySc
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	layer = 90
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var root := Control.new()
@@ -83,7 +85,20 @@ func _ready() -> void:
 	_hint.offset_top = -11.0
 	_hint.offset_right = -6.0
 	box.add_child(_hint)
-	_hint.text = "눌러서 다음 · 건너뛰기" if UiKit.is_touch() else "Space 다음 · Esc 건너뛰기"
+	_hint.text = "눌러서 다음" if UiKit.is_touch() else "Space·Ⓐ 다음 · Esc·Ⓑ 건너뛰기"
+	# 건너뛰기 단추 (휴대폰엔 Esc가 없다 — 점검 2번)
+	var skip_btn := Button.new()
+	skip_btn.name = "SkipButton"
+	skip_btn.focus_mode = Control.FOCUS_NONE
+	skip_btn.text = "건너뛰기 ▶▶"
+	UiKit.apply_font(skip_btn, 9)
+	skip_btn.add_theme_stylebox_override("normal", UiKit.panel_style(Color(1, 1, 1, 0.35)))
+	skip_btn.add_theme_stylebox_override("hover", UiKit.panel_style(Color.WHITE))
+	skip_btn.add_theme_stylebox_override("pressed", UiKit.panel_style(Color.WHITE))
+	skip_btn.add_theme_color_override("font_color", UiKit.DIM)
+	skip_btn.pressed.connect(skip)
+	root.add_child(skip_btn)
+	UiKit.place(skip_btn, Vector2(1, 0), Vector2(-70, 6), Vector2(64, 18))
 	_shade = ColorRect.new()
 	_shade.color = Color.BLACK
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -109,6 +124,15 @@ func _on_gui(e: InputEvent) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	# 게임패드 (점검 1번: 패드만 쓰면 인트로에 갇혔다) — Ⓐ·Ⓧ 다음, Ⓑ·뒤로·시작 건너뛰기
+	if e is InputEventJoypadButton and e.pressed:
+		var jb := (e as InputEventJoypadButton).button_index
+		if jb in [JOY_BUTTON_B, JOY_BUTTON_BACK, JOY_BUTTON_START]:
+			skip()
+		else:
+			advance()
+		get_viewport().set_input_as_handled()
+		return
 	if not (e is InputEventKey) or not e.pressed or e.echo:
 		return
 	if e.keycode == KEY_ESCAPE:

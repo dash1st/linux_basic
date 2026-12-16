@@ -43,6 +43,8 @@ func close() -> void:
 
 func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("pause"):
+		if get_tree().get_first_node_in_group(StoryScreen.GROUP) != null:
+			return  # 엔딩 보는 중 Esc·Ⓑ는 이야기 건너뛰기 (일시정지 창이 같이 뜨지 않게)
 		if visible:
 			close()
 		else:

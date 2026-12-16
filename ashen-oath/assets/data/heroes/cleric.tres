@@ -14,6 +14,7 @@ id = "cleric"
 display_name = "성직자"
 description = "나와 동료를 치료하고 지키며, 빛의 감옥으로 적을 가둔다."
 sprite = "priest"
+alt_sprite = "priest_f"
 color = Color(0.55, 1, 0.65, 1)
 max_hp = 90.0
 max_speed = 90.0

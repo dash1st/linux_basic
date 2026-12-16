@@ -89,7 +89,7 @@ func _ready() -> void:
 	_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_desc)
 	UiKit.wide(_desc, 165.0, 12.0)
-	var skin_hint := UiKit.label(("얼굴을 누르면" if UiKit.is_touch() else "T 또는 얼굴을 누르면") + " 모습이 바뀐다 (기사·원소술사·레인저·연금술사)", 8, UiKit.DIM)
+	var skin_hint := UiKit.label(("얼굴을 누르면" if UiKit.is_touch() else "T 또는 얼굴을 누르면") + " 모습이 바뀐다 (여섯 직업 모두)", 8, UiKit.DIM)
 	skin_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(skin_hint)
 	UiKit.wide(skin_hint, 154.0, 9.0)
