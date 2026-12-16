@@ -1,6 +1,6 @@
 extends SceneTree
 ## 0.19 Phase 4 테스트: 새 직업 레인저·연금술사 — 시작 무기·스킬·무기 3개(갈래·진화)·해금 가격,
-## 무기마다 실제로 적을 맞힘, 스킬 6개 효과 (멀티샷 관통·그물 묶기·폭풍 화살비·대형 폭탄·부식 구름·만능 영약), 영약 회복, 타이틀 카드 6장
+## 무기마다 실제로 적을 맞힘, 스킬 효과 (레인저 기술은 ranger_skills_test), 영약 회복, 타이틀 카드 6장
 
 var _fails := 0
 var main: Main
@@ -109,35 +109,12 @@ func _run() -> void:
 	# ─── 레인저 ───
 	await _start("ranger")
 	_check(p.hero.id == "ranger" and p.hero.sprite == "elf_f" and main.loadout.weapons.has("longbow"), "레인저 (장궁 시작, 엘프)")
-	_check(main.skills.skills[0].def.id == "multishot" and main.skills.skills[1].def.id == "net_trap" and main.skills.skills[2].def.id == "arrow_storm", "스킬: 멀티샷·그물·폭풍 화살비")
+	_check(main.skills.skills[0].def.id == "pierce_shot" and main.skills.skills[1].def.id == "net_shot" and main.skills.skills[2].def.id == "hunter_mark", "스킬: 관통 저격·그물 화살·사냥의 표식 (0.20.19)")
 	_check(await _weapon_hits("longbow", [Vector2(60, 0), Vector2(100, 0)], 1.5) == 2, "장궁: 화살이 적 둘을 꿰뚫음")
 	var n := await _weapon_hits("snare", [Vector2(50, 10)], 3.0)
 	_check(n == 1, "사냥 덫: 발밑에 놓여 밟은 적 피해")
 	_check(main.enemies.enemies[0].stun_t > 0.0 if not main.enemies.enemies.is_empty() else false, "덫에 걸리면 묶임")
 	_check(await _weapon_hits("volley", [Vector2(60, 0), Vector2(70, 10)], 2.0) == 2, "화살비: 무리 모두 맞음")
-	# 멀티샷
-	await _clear()
-	var row := [_foe(Vector2(50, 0)), _foe(Vector2(80, 0)), _foe(Vector2(110, 0)), _foe(Vector2(60, 40))]
-	_check(main.skills.try_use(0), "Q 멀티샷")
-	await _secs(0.5)
-	_check(row[0].hp < 1e5 and row[1].hp < 1e5 and row[2].hp < 1e5, "멀티샷: 한 줄 셋을 꿰뚫음")
-	_check(row[3].hp < 1e5, "멀티샷: 부채꼴로 옆 적도")
-	# 그물
-	await _clear()
-	var tied := [_foe(Vector2(70, 0)), _foe(Vector2(80, 20)), _foe(Vector2(-80, 0))]
-	_check(main.skills.try_use(1), "E 그물 던지기")
-	await _secs(0.5)
-	_check(tied[0].stun_t > 1.5 and tied[1].stun_t > 1.5 and tied[2].stun_t <= 0.0, "그물: 앞쪽 적만 묶임")
-	# 폭풍 화살비
-	await _clear()
-	var around := []
-	for k in 6:
-		around.append(_foe(Vector2.from_angle(TAU * k / 6.0) * 80.0))
-	main.skills.add_rage(9999.0)
-	_check(main.skills.try_use(2), "R 폭풍 화살비")
-	await _secs(3.8)
-	var hit := around.filter(func(e): return e.hp < 1e5).size()
-	_check(hit >= 5, "폭풍 화살비: 둘레 적 %d/6 맞음" % hit)
 
 	# ─── 연금술사 ───
 	await _start("alchemist")

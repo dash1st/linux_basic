@@ -56,6 +56,8 @@ var slow_t := 0.0
 ## 그림자 걸음: 은신 중이면 일반 적이 공격을 시작하지 않는다. 이동 속도 배율
 var stealth := false
 var speed_bonus := 1.0
+## 0.20.19 레인저 조준 기술로 활을 당기는 동안 이동 속도 배율 (AimedSkill이 정함)
+var aim_move := 1.0
 ## 구르는 동안 통과한 적 (Main이 채운다)
 var roll_passed := {}
 
@@ -355,6 +357,7 @@ func _physics_process(delta: float) -> void:
 	if slow_t > 0.0:
 		top *= 0.5
 	top *= speed_bonus
+	top *= aim_move
 	if _dash_t > 0.0:
 		_dash_t -= delta
 		velocity = _dash_vel

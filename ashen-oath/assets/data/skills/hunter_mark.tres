@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "hunter_mark"
+display_name = "사냥의 표식"
+short_name = "표식"
+description = "가장 강한 적 3명에게 표식(받는 피해 +25%), 잠시 뒤 하늘에서 큰 화살이 내리꽂힌다. 표식 적을 잡으면 게이지 일부 회복."
+cooldown = 1.0
+damage = 70.0
+radius = 340.0
+duration = 1.1
+speed = 0.0
+knockback = 0.0
+stun = 1.0
+value = 3.0

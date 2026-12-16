@@ -201,7 +201,7 @@ func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: 
 	if proc and not _remote_hit:
 		aff = Affinity.mult_race(local_hero, race())
 		amount *= aff
-	if vuln_t > 0.0 and not _remote_hit and not puppet:
+	if vuln_t > 0.0 and not puppet:  # 0.20.19 동료(손님)가 넣은 피해에도 (그물·표식 연계)
 		amount *= 1.25
 	var src := remote_hero if _remote_hit else local_hero
 	amount *= src_mult(src)
@@ -298,6 +298,7 @@ func _apply_element(amount: float, elem: String = "") -> void:
 func expose(seconds: float) -> void:
 	if puppet:
 		Net.inst.send(Net.inst.host_id, "vuln", [net_id, seconds])
+		vuln_t = maxf(vuln_t, seconds)  # 손님 화면: 표시·조준 우선순위용 (피해 배율은 방장이 정한다)
 		return
 	vuln_t = maxf(vuln_t, seconds)
 

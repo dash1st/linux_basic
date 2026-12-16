@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "pierce_shot"
+display_name = "관통 저격"
+short_name = "저격"
+description = "누르고 당겨 조준, 떼면 일직선으로 꿰뚫는 화살. 꽉 당기면 끝까지 관통. 묶이거나 표식된 적엔 치명타."
+cooldown = 5.0
+damage = 38.0
+radius = 0.0
+duration = 0.0
+speed = 700.0
+knockback = 120.0
+stun = 0.0
+value = 0.0

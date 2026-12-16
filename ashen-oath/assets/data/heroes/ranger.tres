@@ -1,18 +1,18 @@
 [gd_resource type="Resource" script_class="HeroDef" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://src/heroes/hero_def.gd" id="1"]
-[ext_resource type="Resource" path="res://assets/data/skills/multishot.tres" id="2"]
-[ext_resource type="Resource" path="res://assets/data/skills/net_trap.tres" id="3"]
-[ext_resource type="Resource" path="res://assets/data/skills/arrow_storm.tres" id="4"]
-[ext_resource type="Script" path="res://src/skills/multishot_skill.gd" id="5"]
-[ext_resource type="Script" path="res://src/skills/net_trap_skill.gd" id="6"]
-[ext_resource type="Script" path="res://src/skills/arrow_storm_skill.gd" id="7"]
+[ext_resource type="Resource" path="res://assets/data/skills/pierce_shot.tres" id="2"]
+[ext_resource type="Resource" path="res://assets/data/skills/net_shot.tres" id="3"]
+[ext_resource type="Resource" path="res://assets/data/skills/hunter_mark.tres" id="4"]
+[ext_resource type="Script" path="res://src/skills/pierce_shot_skill.gd" id="5"]
+[ext_resource type="Script" path="res://src/skills/net_shot_skill.gd" id="6"]
+[ext_resource type="Script" path="res://src/skills/hunter_mark_skill.gd" id="7"]
 
 [resource]
 script = ExtResource("1")
 id = "ranger"
 display_name = "엘프 레인저"
-description = "멀리서 꿰뚫는 화살과 덫으로 사냥한다. 적을 묶고 몰아 잡는다."
+description = "활을 당겨 노려 쏘는 사냥꾼. 그물로 묶고, 표식으로 강한 적을 골라 잡는다."
 sprite = "elf_f"
 alt_sprite = "lizard_f"
 color = Color(0.6, 0.92, 0.5, 1)

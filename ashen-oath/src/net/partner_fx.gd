@@ -177,7 +177,7 @@ static func skill(world: Node2D, who: Node2D, color: Color, args: Array) -> void
 			_partner_spell(world, who, title)
 		"war_cry", "heal_light", "holy_shield":
 			Fx.ring(world, c, area, Color(color.r * 2.0, color.g * 1.6, color.b * 1.2), 0.35)
-		"meteor", "miracle", "arrow_storm", "panacea":
+		"meteor", "miracle", "hunter_mark", "panacea":
 			Fx.ring(world, c, area, Color(2.0, 1.5, 0.8), 0.5)
 			Fx.ring(world, c, area * 0.6, Color(2.0, 1.8, 1.0), 0.35)
 		_:

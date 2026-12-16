@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "net_shot"
+display_name = "그물 화살"
+short_name = "그물"
+description = "누르고 당겨 조준, 떼면 그물 화살을 쏘고 뒤로 뛴다. 그물에 걸린 적은 3초 넘게 못 빠져나오고, 많이 엉킬수록 더 오래."
+cooldown = 9.0
+damage = 12.0
+radius = 56.0
+duration = 4.0
+speed = 0.0
+knockback = 0.0
+stun = 3.0
+value = 0.0
