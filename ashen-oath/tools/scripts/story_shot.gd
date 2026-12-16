@@ -58,11 +58,11 @@ func _run() -> void:
 	main.spawner.enabled = false
 	main.player._iframes = 9999.0
 	main.player.input_enabled = false
-	await _secs(2.0)
+	await _secs(StoryDirector.DELAY + 0.9)
 	await _shot("st_banner1")
 	for k in [3, 6]:
 		main.story.banner.queue_free() if is_instance_valid(main.story.banner) else null
 		main.floor_num = k
-		await _secs(1.6)
+		await _secs(StoryDirector.DELAY + 0.5)
 		await _shot("st_banner%d" % k)
 	quit()

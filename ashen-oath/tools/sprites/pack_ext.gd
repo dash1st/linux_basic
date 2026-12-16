@@ -65,6 +65,7 @@ const STRIPS := [
 	["priest_f_idle_anim", "priest/priest_f.png", Vector2i(0, 0), Vector2i(16, 28), 4],
 	["priest_f_run_anim", "priest/priest_f.png", Vector2i(64, 0), Vector2i(16, 28), 4],
 	["priest_f_hit_anim", "priest/priest_f.png", Vector2i(128, 0), Vector2i(16, 28), 1],
+	["lich_boss_run_anim", "lich/lich.png", Vector2i(0, 0), Vector2i(32, 36), 4],  # 0.21.1 리치 (tools/sprites/draw_lich.py)
 	["dj_mimic_run_anim", "dajeki/chars_16x16_nowalk.png", Vector2i(0, 128), Vector2i(16, 16), 4],  # 미믹 (물기)
 	# 0.20.2 NPC 시트 (16x32 칸, 한 칸 = 한 사람, 움직임 없음 → 게임에서 숨쉬듯 흔든다)
 	["npc_villager", "npc/npc_characters.png", Vector2i(0, 0), Vector2i(16, 32), 1],

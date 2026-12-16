@@ -82,6 +82,10 @@ func _fall() -> void:
 
 
 ## ② 여섯 기사가 둘러선 봉인: 땅 밑 동굴, 바닥의 빛 고리와 룬, 가운데 잿불
+## 봉인의 기사 여섯: 기사·여기사·두건 마법사·망토 기사·드워프·엘프 (실루엣이 서로 달라 보이게)
+const SEAL_KNIGHTS := ["knight_m", "knight_f", "wizzard_m", "dj_caped_knight", "dwarf_m", "elf_f"]
+
+
 func _seal() -> void:
 	var W := size.x
 	var H := size.y
@@ -114,7 +118,8 @@ func _seal() -> void:
 		var pillar := Color(1.0, 0.9, 0.55, 0.16 + 0.06 * sin(_t * 2.0 + ang))
 		draw_rect(Rect2(p.x - 4, 0, 8, p.y - 10), pillar)
 		var flip := cos(ang) > 0.0
-		_hero_sprite("knight_m", p, 2.0, Color(0.05, 0.04, 0.06), flip, Color(1.0, 0.82, 0.4, 0.9))
+		# 0.21.1 여섯 기사가 다 같은 모습이던 것 → 저마다 다른 기사 (같은 그림 반복은 점검 11번)
+		_hero_sprite(SEAL_KNIGHTS[order.find(o) % SEAL_KNIGHTS.size()], p, 2.0, Color(0.05, 0.04, 0.06), flip, Color(1.0, 0.82, 0.4, 0.9))
 	_embers(14, Color(1.0, 0.6, 0.25), 3)
 
 

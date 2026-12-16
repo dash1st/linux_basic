@@ -30,7 +30,7 @@ const FLOOR_COLORS := {
 
 ## 보스 그림 (스프라이트 이름) — 층 이야기 카드에 그림자로
 const BOSS_SPRITES := {
-	1: "spider_queen", 2: "forest_golem", 3: "necromancer", 4: "dj_caped_knight",
+	1: "spider_queen", 2: "forest_golem", 3: "lich_boss", 4: "dj_caped_knight",
 	5: "forest_troll", 6: "big_demon", 7: "forest_guardian",
 }
 
