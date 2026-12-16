@@ -67,7 +67,7 @@ static func play(sound_name: String) -> void:
 
 
 func _play(sound_name: String) -> void:
-	if not _streams.has(sound_name):
+	if not _streams.has(sound_name) or Settings.sfx <= 0:
 		return
 	var spec: Array = SOUNDS[sound_name]
 	var now := Time.get_ticks_msec()
@@ -82,7 +82,7 @@ func _play(sound_name: String) -> void:
 			break
 	_next = (_players.find(p) + 1) % VOICES
 	p.stream = _streams[sound_name]
-	p.volume_db = spec[0]
+	p.volume_db = spec[0] + Settings.level_db(Settings.sfx)
 	var j: float = spec[2]
 	p.pitch_scale = randf_range(1.0 - j, 1.0 + j) if j > 0.0 else 1.0
 	p.play()

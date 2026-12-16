@@ -66,7 +66,7 @@ func _build() -> void:
 	UiKit.wide(title, 40.0, 30.0)
 
 	_toggles.clear()
-	var items := [["계속하기", close], ["sound", "소리"], ["shake", "화면 흔들림"], ["numbers", "피해 숫자"], ["low", "저사양 모드"], ["처음으로", _to_title]]
+	var items := [["계속하기", close], ["sound", "소리"], ["music", "음악"], ["sfx", "효과음"], ["shake", "화면 흔들림"], ["numbers", "피해 숫자"], ["low", "저사양 모드"], ["처음으로", _to_title]]
 	var first: Button = null
 	for i in items.size():
 		var b := Button.new()
@@ -82,7 +82,7 @@ func _build() -> void:
 			_toggles.append([b, items[i][0], items[i][1]])
 			b.pressed.connect(toggle.bind(items[i][0]))
 		_root.add_child(b)
-		UiKit.place(b, Vector2(0.5, 0), Vector2(-70, 74 + i * 27), Vector2(140, 24))
+		UiKit.place(b, Vector2(0.5, 0), Vector2(-70, 66 + i * 24), Vector2(140, 22))
 		if first == null:
 			first = b
 	_update_texts()
@@ -90,13 +90,21 @@ func _build() -> void:
 
 
 func toggle(key: String) -> void:
-	Settings.toggle(key)
+	if key == "music" or key == "sfx":
+		Settings.cycle(key)
+	else:
+		Settings.toggle(key)
 	_update_texts()
 
 
 func _update_texts() -> void:
 	for t: Array in _toggles:
-		(t[0] as Button).text = "%s: %s" % [t[2], "켬" if Settings.get_value(t[1]) else "끔"]
+		var v: String
+		match t[1]:
+			"music": v = Settings.level_text(Settings.music)
+			"sfx": v = Settings.level_text(Settings.sfx)
+			_: v = "켬" if Settings.get_value(t[1]) else "끔"
+		(t[0] as Button).text = "%s: %s" % [t[2], v]
 
 
 func _to_title() -> void:

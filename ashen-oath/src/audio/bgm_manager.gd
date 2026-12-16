@@ -153,9 +153,9 @@ func play(track: String, fade: float = FADE) -> void:
 
 
 func _target_db() -> float:
-	if Sfx.muted or current == "":
+	if Sfx.muted or current == "" or Settings.music <= 0:
 		return -80.0
-	return float(BASE_DB.get(current, -10.0)) + _duck
+	return float(BASE_DB.get(current, -10.0)) + _duck + Settings.level_db(Settings.music)
 
 
 func _process(delta: float) -> void:

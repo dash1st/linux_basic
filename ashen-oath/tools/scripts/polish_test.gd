@@ -45,12 +45,34 @@ func _run() -> void:
 	main.pause_menu.open()
 	await process_frame
 	var texts: Array = main.pause_menu._toggles.map(func(t): return (t[0] as Button).text)
-	_check(texts == ["소리: 켬", "화면 흔들림: 켬", "피해 숫자: 켬", "저사양 모드: 끔"], "설정 버튼: %s" % [texts])
+	_check(texts == ["소리: 켬", "음악: 100%", "효과음: 100%", "화면 흔들림: 켬", "피해 숫자: 켬", "저사양 모드: 끔"], "설정 버튼: %s" % [texts])
+	# 0.21.1 음악·효과음 크기 (100 → 75 → … → 끔 → 100)
+	main.pause_menu.toggle("music")
+	main.pause_menu.toggle("music")
+	_check(Settings.music == 2 and (main.pause_menu._toggles[1][0] as Button).text == "음악: 50%", "음악 크기 50%")
+	_check(is_equal_approx(Settings.level_db(2), linear_to_db(0.5)) and Settings.level_db(0) <= -79.0, "크기 → dB")
+	for i in 2:
+		main.pause_menu.toggle("sfx")
+	main.pause_menu.toggle("sfx")
+	main.pause_menu.toggle("sfx")
+	_check(Settings.sfx == 0 and (main.pause_menu._toggles[2][0] as Button).text == "효과음: 끔", "효과음 끔")
+	main.pause_menu.toggle("sfx")
+	_check(Settings.sfx == Settings.STEPS, "끔 다음은 다시 100%")
+	Settings.music = 0
+	Settings.sfx = 3
+	Settings.save()
+	Settings.music = 4
+	Settings.sfx = 4
+	Settings.load_and_apply()
+	_check(Settings.music == 0 and Settings.sfx == 3, "크기 저장·다시 읽기")
+	Settings.music = Settings.STEPS
+	Settings.sfx = Settings.STEPS
+	Settings.save()
 	main.pause_menu.toggle("shake")
 	main.pause_menu.toggle("numbers")
 	main.pause_menu.toggle("sound")
 	_check(not Settings.shake and not Settings.numbers and Sfx.muted and not Fx.numbers, "끄면 바로 적용")
-	_check((main.pause_menu._toggles[1][0] as Button).text == "화면 흔들림: 끔", "버튼 글자 갱신")
+	_check((main.pause_menu._toggles[3][0] as Button).text == "화면 흔들림: 끔", "버튼 글자 갱신")
 	main.pause_menu.close()
 	main.camera._shake = 0.0
 	main.camera.shake(5.0)

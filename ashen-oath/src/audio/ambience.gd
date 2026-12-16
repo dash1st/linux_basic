@@ -74,7 +74,7 @@ func set_floor(n: int) -> void:
 
 
 func _drone_db() -> float:
-	return -80.0 if Sfx.muted else DRONE_DB - BgmManager.drone_drop()  # 배경음악이 나오면 드론은 뒤로 (0.20.17)
+	return -80.0 if Sfx.muted or Settings.sfx <= 0 else DRONE_DB - BgmManager.drone_drop() + Settings.level_db(Settings.sfx)  # 배경음악이 나오면 드론은 뒤로 (0.20.17)
 
 
 func _process(delta: float) -> void:
