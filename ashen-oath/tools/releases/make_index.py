@@ -63,6 +63,7 @@ def main():
   <a class="back" href="../">← 게임 목록</a>
   <h1>잿빛 던전의 맹세</h1>
   <p class="sub">뱀서 장르 판타지 던전 서바이벌. 만든 단계마다 그때의 빌드를 그대로 플레이할 수 있어요 (위가 최신).</p>
+  <p class="sub"><a href="bgm/" style="color:#8fe3ff">♪ 배경음악 4곡 들어보기</a></p>
   {''.join(cards)}
 </main>
 </body>

@@ -58,3 +58,4 @@ while read -r ver commit; do
 done < "$WT/list.txt"
 git -C "$REPO" worktree prune
 "$PY" "$ROOT/tools/releases/make_index.py"
+"$PY" "$ROOT/tools/releases/publish_bgm.py"
