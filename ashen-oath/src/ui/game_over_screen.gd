@@ -52,6 +52,13 @@ func open(r: Dictionary) -> void:
 		_root.add_child(lore)
 		UiKit.wide(lore, 256.0, 10.0)
 
+	var oath := OathTrial.result_line(r)  # 0.21.1 혼자 진엔딩까지 남은 맹세
+	if oath != "":
+		var ol := UiKit.label(oath, 8, Color("ffe98a"))
+		ol.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_root.add_child(ol)
+		UiKit.wide(ol, 256.0, 10.0)
+
 	if r.get("diff_opened", false):
 		var lv := int(r.get("difficulty", 0)) + 1
 		var op := UiKit.label("새 난이도 열림: %s" % Difficulty.label(lv), 12, Difficulty.info(lv)["color"])

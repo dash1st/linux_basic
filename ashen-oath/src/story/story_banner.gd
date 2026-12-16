@@ -16,7 +16,7 @@ var _panel: Control
 
 
 static func show_floor(main: Main) -> StoryBanner:
-	var coop := main.coop != null
+	var coop := Story.together(main)
 	var b := StoryBanner.new()
 	b.floor_num = main.floor_num
 	b.key = Story.floor_key(main.floor_num, coop)
@@ -30,7 +30,7 @@ static func show_floor(main: Main) -> StoryBanner:
 
 ## 보스 첫 등장 한 마디: 말풍선처럼 보스 머리 위를 따라다니며 QUOTE초 (떠오르는 글은 1초 남짓이라 읽기 어려웠다 — 점검 6번)
 static func boss_quote(main: Main, boss_node: Node2D) -> BossQuote:
-	var key := Story.floor_key(main.floor_num, main.coop != null)
+	var key := Story.floor_key(main.floor_num, Story.together(main))
 	var line: String = Story.floor_info(key)[2]
 	if line == "" or boss_node == null:
 		return null

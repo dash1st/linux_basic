@@ -57,10 +57,16 @@ func ending() -> void:
 		for p in main.party.partners():
 			if is_instance_valid(p) and p.get("hero") != null:
 				sprites.append(p.hero.sprite)
-	var pages: Array = (Story.ENDING_COOP if coop else Story.ENDING_SOLO).duplicate(true)
+	var trial := main.trial and not coop
+	if trial:  # 여섯 맹세: 엔딩 마지막 장에 여섯 직업이 함께 선다
+		sprites = [main.player.hero.sprite]
+		for id in TitleScreen.HERO_ORDER:
+			if id != main.player.hero.id:
+				sprites.append(Registry.hero(id).sprite)
+	var pages: Array = (Story.ENDING_COOP if coop else Story.ENDING_TRIAL if trial else Story.ENDING_SOLO).duplicate(true)
 	var last: Array = pages[pages.size() - 1]
 	if last[1] == "":
 		last[1] = Story.EPILOGUE.get(main.player.hero.id, "")
 	var s := StoryScreen.play(main, pages, sprites)
-	Story.mark("ending_coop" if coop else "ending_solo")
+	Story.mark("ending_coop" if coop else "ending_trial" if trial else "ending_solo")
 	await s.finished

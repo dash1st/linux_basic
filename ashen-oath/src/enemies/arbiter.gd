@@ -17,6 +17,8 @@ const BLADE_LEN := 220.0
 const BLADE_WIDTH := 12.0
 ## 협동 손님 화면: 지금 안 통하는 계열 (방장이 "aspect"로 알려 줌)
 static var guest_immune := ""
+## 0.21.1 혼자 맹세의 시련(OathTrial): 안 통하는 모습에도 여섯 맹세의 메아리가 대신 쳐서 OathTrial.ECHO배
+static var echo := false
 
 var aspect := 0
 var aspect_t := ASPECT_TIME
@@ -92,7 +94,13 @@ func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: 
 	if dead:
 		return
 	var src := remote_hero if _remote_hit else local_hero
-	if Affinity.type_of(src) == immune_type():
+	if Affinity.type_of(src) == immune_type() and echo:
+		amount *= OathTrial.ECHO
+		var now0 := Time.get_ticks_msec() / 1000.0
+		if now0 - _note_t > 3.0:
+			_note_t = now0
+			Fx.text(get_parent(), body_center() - Vector2(0, radius + 14), "맹세의 메아리가 대신 친다", Color("ffe98a"), 10)
+	elif Affinity.type_of(src) == immune_type():
 		_flash = 0.04
 		var now := Time.get_ticks_msec() / 1000.0
 		if now - _note_t > 2.0:
@@ -115,7 +123,7 @@ func _enter_aspect(i: int) -> void:
 	judge_t = 0.0
 	var r := aspect_race()
 	sprite.modulate = Affinity.RACE_COLORS[r].lightened(0.2)
-	var txt := "%s의 모습 — %s 안 통함" % [Affinity.RACE_NAMES[r], Affinity.TYPE_NAMES[immune_type()]]
+	var txt := "%s의 모습 — %s %s" % [Affinity.RACE_NAMES[r], Affinity.TYPE_NAMES[immune_type()], "약해짐" if echo else "안 통함"]
 	Net.inst.send(0, "aspect", [immune_type(), r])
 	cutin_requested.emit(txt, Affinity.RACE_COLORS[r])
 	Net.inst.send(0, "cutin", [txt, Affinity.RACE_COLORS[r]])

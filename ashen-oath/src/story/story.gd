@@ -46,6 +46,13 @@ const ENDING_COOP := [
 	["end_heroes", "함께한 맹세 — 진짜 끝"],
 ]
 
+## 0.21.1 혼자 맹세의 시련으로 심판자를 이겼을 때 (OathTrial)
+const ENDING_TRIAL := [
+	["end_ember", "균형의 심판자가 무릎을 꿇었다.\n혼자 내려왔지만 혼자가 아니었다 — 여섯 맹세가 함께 쳤다."],
+	["end_dawn", "불씨는 여섯으로 나뉘어 하나씩 꺼졌다.\n재가 내리던 하늘에서, 이제 빛이 내린다."],
+	["end_heroes", "모은 여섯 맹세 — 진짜 끝"],
+]
+
 ## 직업마다 엔딩 마지막 한 줄
 const EPILOGUE := {
 	"knight": "방패기사는 불씨를 방패 뒤에 품었다. 집안의 맹세는 끝나지 않는다 — 이제 그가 봉인이다.",
@@ -62,7 +69,12 @@ const DEFEAT_LINE := "맹세는 재가 되지 않는다. 맹세의 화로가 남
 static var no_save := false
 
 
-## 층 이야기 번호: 1~6, 협동 7층 = 7, 그 밖(무한) = 0
+## 함께 맹세한 판인가 (협동, 또는 혼자 맹세의 시련) — 7층 이야기·진엔딩
+static func together(m: Main) -> bool:
+	return m.coop != null or m.trial
+
+
+## 층 이야기 번호: 1~6, 협동(또는 맹세의 시련) 7층 = 7, 그 밖(무한) = 0
 static func floor_key(n: int, coop: bool) -> int:
 	if n >= 1 and n <= 6:
 		return n

@@ -78,6 +78,8 @@ var boss_kills := 0
 var won := false
 ## 정복 뒤 계속 내려가는 중 (무한 모드)
 var endless := false
+## 0.21.1 혼자 맹세의 시련: 여섯 맹세를 모아 7층(균형의 심판자)으로 내려감 (OathTrial)
+var trial := false
 ## 메타 강화: 남은 카드 다시 뽑기·부활 횟수, 이번 판에 얻은 잿불
 var rerolls := 0
 var revives := 0
@@ -293,6 +295,7 @@ func _ready() -> void:
 	Enemy.local_hero = player.hero.id
 	Enemy.remote_hero = ""
 	Arbiter.guest_immune = ""
+	Arbiter.echo = false
 	Spectate.active = false
 	RunStats.reset()
 	CoopCombo.main = null
@@ -613,12 +616,14 @@ func start_boss(at: Vector2 = Vector2.INF) -> Boss:
 func boss_entry(n: int) -> Array:
 	if coop != null and n == config.final_floor + 1:
 		return COOP_FINAL
+	if trial and n == config.final_floor + 1:
+		return OathTrial.FINAL
 	return BOSSES[(n - 1) % BOSSES.size()]
 
 
 ## 정복 층: 혼자 6층, 협동 7층 (균형의 심판자)
 func final_floor() -> int:
-	return config.final_floor + (1 if coop != null else 0)
+	return config.final_floor + (1 if coop != null or trial else 0)
 
 
 func _on_boss_killed(b: Boss) -> void:
@@ -638,6 +643,8 @@ func _on_boss_killed(b: Boss) -> void:
 			e.take_damage(999999.0, Vector2.ZERO, 0.0, false, false)
 	gems.magnet_all()
 	if floor_num >= final_floor() and not endless:
+		if OathTrial.offer(self, b.global_position):
+			return
 		await get_tree().create_timer(2.5, true, false, true).timeout
 		_win()
 		return
@@ -775,7 +782,7 @@ func _result(victory: bool) -> Dictionary:
 	return {
 		"victory": victory, "hero": player.hero.display_name, "hero_color": player.hero.color,
 		"floor": floor_num, "time": elapsed, "kills": kills, "level": level,
-		"parries": parries, "elites": elite_kills, "bosses": boss_kills,
+		"parries": parries, "elites": elite_kills, "bosses": boss_kills, "coop": coop != null,
 	}
 
 

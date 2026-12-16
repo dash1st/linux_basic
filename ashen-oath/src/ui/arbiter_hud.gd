@@ -56,6 +56,9 @@ func _process(delta: float) -> void:
 	if float(shown[3]) > 0.0:
 		_label.text = "심판 예고! 봉인을 깨라"
 		_label.add_theme_color_override("font_color", Color("ff5a5a") if fmod(_t, 0.4) < 0.2 else Color("ffe98a"))
+	elif my_blocked() and Arbiter.echo:  # 0.21.1 혼자 맹세의 시련
+		_label.text = "%s의 모습 — 내 공격 약해짐 · 맹세의 메아리" % Affinity.RACE_NAMES[race]
+		_label.add_theme_color_override("font_color", Color("ffe98a"))
 	elif my_blocked():
 		_label.text = "%s의 모습 — 내 공격 무효! 동료가 맡는다" % Affinity.RACE_NAMES[race]
 		_label.add_theme_color_override("font_color", Color("ff6b6b") if fmod(_t, 0.6) < 0.35 else Color("bfb8d0"))
