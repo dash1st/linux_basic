@@ -8,7 +8,7 @@ const NAMES := [
 	"pi_ring_might", "pi_twin_ring", "pi_rosary", "pi_magnet", "pi_charm", "pi_glove", "pi_chalice", "pi_boots",
 	"pi_whetstone", "pi_shield", "pi_frost", "pi_halo", "pi_shuriken", "pi_spikes", "pi_trap", "pi_bolt",
 	"pi_fireball", "pi_shield_gold", "pi_sun", "pi_halo_gold", "pi_bolt_storm", "pi_crown_ice", "pi_spikes_big",
-	"pi_shuriken_dark", "pi_lance_gold", "pi_chain", "pi_chain_gold", "pi_bomb", "pi_acid",
+	"pi_shuriken_dark", "pi_lance_gold", "pi_chain", "pi_chain_gold", "pi_bomb", "pi_acid", "pi_cloud", "pi_bell", "pi_hawk", "pi_coil",
 ]
 
 const GOLD := Color("d9b44a")
@@ -66,6 +66,10 @@ static func image(name: String) -> Image:
 		"pi_chain_gold": _chain(img, GOLD_HI, Color.WHITE, true)
 		"pi_bomb": _bomb(img)
 		"pi_acid": _acid(img)
+		"pi_cloud": _cloud(img)
+		"pi_bell": _bell(img)
+		"pi_hawk": _hawk(img)
+		"pi_coil": _coil(img)
 	_outline(img)
 	return img
 
@@ -283,6 +287,52 @@ static func _acid(img: Image) -> void:
 	_ellipse(img, Vector2(6.5, 6.5), Vector2(1.2, 1.2), Color("a8f070"))
 	_ellipse(img, Vector2(9.5, 3.5), Vector2(1.5, 1.5), Color("7ee35a"))
 	_px(img, 8, 1, Color("d8ffb0"))
+
+
+## 0.21.2 독 연기: 초록 연기 뭉치 + 해골 눈
+static func _cloud(img: Image) -> void:
+	for c in [Vector2(5, 9), Vector2(10, 8), Vector2(7.5, 6), Vector2(8, 11)]:
+		_ellipse(img, c, Vector2(3.6, 3.0), Color("4f9a3a"))
+	_ellipse(img, Vector2(7, 6), Vector2(2.2, 1.6), Color("8ad86a"))
+	_px(img, 6, 9, Color("1a2a14"))
+	_px(img, 9, 9, Color("1a2a14"))
+	_line(img, Vector2(6, 11), Vector2(9, 11), Color("2a4a20"), 1)
+
+
+## 0.21.2 빛의 종
+static func _bell(img: Image) -> void:
+	_ellipse(img, Vector2(7.5, 6.5), Vector2(3.5, 3.5), GOLD)
+	for y in range(7, 12):
+		var w := 3.5 + (y - 7) * 0.5
+		_line(img, Vector2(7.5 - w, y), Vector2(7.5 + w, y), GOLD if y < 11 else GOLD_LO, 1)
+	_line(img, Vector2(5, 5), Vector2(5, 9), GOLD_HI, 1)
+	_ellipse(img, Vector2(7.5, 13), Vector2(1.3, 1.3), GOLD_HI)
+	_px(img, 7, 2, GOLD_LO)
+	_px(img, 8, 2, GOLD_LO)
+
+
+## 0.21.2 사냥매: 날개를 편 갈색 매
+static func _hawk(img: Image) -> void:
+	var b := Color("8a5a32")
+	_tri(img, Vector2(1, 5), Vector2(7, 7), Vector2(6, 10), b.darkened(0.15))
+	_tri(img, Vector2(14, 5), Vector2(8, 7), Vector2(9, 10), b)
+	_ellipse(img, Vector2(7.5, 9), Vector2(2, 3), b.lightened(0.15))
+	_ellipse(img, Vector2(7.5, 5.5), Vector2(1.6, 1.6), Color("e8dcc0"))
+	_px(img, 8, 5, Color("1a1420"))
+	_px(img, 7, 7, Color("facb3e"))
+	_line(img, Vector2(6, 12), Vector2(9, 12), b.darkened(0.3), 1)
+
+
+## 0.21.2 번개 코일: 구리 기둥 + 감긴 줄 + 위 구슬
+static func _coil(img: Image) -> void:
+	_line(img, Vector2(4, 14), Vector2(11, 14), Color("5a5050"), 1)
+	_line(img, Vector2(7, 5), Vector2(7, 13), Color("b07a40"), 2)
+	for y in [7, 9, 11]:
+		_line(img, Vector2(5, y), Vector2(10, y - 1), Color("f0b060"), 1)
+	_ellipse(img, Vector2(7.5, 3.5), Vector2(2.2, 2.2), Color("8fd0ff"))
+	_px(img, 7, 3, Color.WHITE)
+	_px(img, 11, 2, Color("c8ecff"))
+	_px(img, 3, 3, Color("c8ecff"))
 
 
 static func _shuriken(img: Image, col: Color, hi: Color, lo: Color) -> void:

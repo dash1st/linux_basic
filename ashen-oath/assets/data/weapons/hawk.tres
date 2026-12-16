@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "hawk"
+display_name = "사냥매"
+description = "머리 위를 도는 매가 가까운 적에게 차례로 내리꽂힌다."
+icon = "pi_hawk"
+max_level = 5
+damage = 16.0
+cooldown = 2.4
+area = 0.0
+speed = 0.0
+amount = 1
+knockback = 40.0
+level_stats = [{"damage": 5.0}, {"amount": 1.0}, {"cooldown": -0.3}, {"amount": 1.0, "damage": 5.0}]
+level_text = PackedStringArray("피해 +5", "매 공격 +1", "쿨타임 -0.3초", "최대: 매 공격 +1, 피해 +5")

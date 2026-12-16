@@ -136,7 +136,7 @@ func _run() -> void:
 	_check(tips.any(func(t): return String(t).contains(Story.BACKSTORY["cleric"])), "도감에 영웅 사연 칸")
 	cs.queue_free()
 	# 점검 3번: 도감은 얻을 수 있는 무기만 센다
-	_check(not Codex.weapon_ids().has("holy_aura") and Codex.weapon_ids().has("holy_chain") and Codex.weapon_ids().size() == 18, "도감 무기 = 직업 무기 18개 (얻을 수 없는 오라 빠짐)")
+	_check(not Codex.weapon_ids().has("holy_aura") and Codex.weapon_ids().has("holy_chain") and Codex.weapon_ids().size() == 24, "도감 무기 = 직업 무기 24개 (얻을 수 없는 오라 빠짐)")
 
 	# ─── 타이틀 ───
 	Story.no_save = false

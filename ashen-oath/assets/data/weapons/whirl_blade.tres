@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "whirl_blade"
+display_name = "회전 베기"
+description = "몸 둘레를 한 바퀴 베고 적을 바깥으로 민다."
+icon = "weapon_knight_sword"
+max_level = 5
+damage = 14.0
+cooldown = 2.2
+area = 34.0
+speed = 0.0
+amount = 1
+knockback = 90.0
+level_stats = [{"damage": 5.0}, {"area": 5.0}, {"cooldown": -0.3}, {"damage": 7.0}]
+level_text = PackedStringArray("피해 +5", "범위 +5", "쿨타임 -0.3초", "최대: 피해 +7")

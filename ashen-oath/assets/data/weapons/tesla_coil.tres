@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "tesla_coil"
+display_name = "번개 코일"
+description = "발밑에 코일을 세워 5초 동안 가까운 적에게 번개를 쏜다."
+icon = "pi_coil"
+max_level = 5
+damage = 9.0
+cooldown = 6.0
+area = 70.0
+speed = 0.0
+amount = 1
+knockback = 10.0
+level_stats = [{"damage": 3.0}, {"amount": 1.0}, {"area": 10.0, "cooldown": -0.6}, {"amount": 1.0, "damage": 4.0}]
+level_text = PackedStringArray("피해 +3", "번개 +1", "범위 +10, 쿨타임 -0.6초", "최대: 번개 +1, 피해 +4")

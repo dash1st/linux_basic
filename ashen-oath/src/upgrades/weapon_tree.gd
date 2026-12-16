@@ -8,12 +8,13 @@ const BRANCH_LEVEL := 3
 
 ## 직업 → 무기 id (첫 번째 = 시작 무기)
 const HERO_WEAPONS := {
-	"knight": ["shield_bash", "throwing_axe", "war_hammer"],
-	"elementalist": ["fireball", "lightning", "frost_orbit"],
-	"shadow": ["dagger", "shuriken", "shadow_spikes"],
-	"cleric": ["holy_chain", "holy_lance", "holy_water"],  # 0.20.20 오라 → 빛의 사슬 (오라는 직업 무기에서 빠짐)
-	"ranger": ["longbow", "snare", "volley"],
-	"alchemist": ["flask_bomb", "acid_flask", "elixir"],
+	# 0.21.2 직업마다 4번째 무기 (회전 베기·바람 칼날·독 연기·빛의 종·사냥매·번개 코일)
+	"knight": ["shield_bash", "throwing_axe", "war_hammer", "whirl_blade"],
+	"elementalist": ["fireball", "lightning", "frost_orbit", "wind_blade"],
+	"shadow": ["dagger", "shuriken", "shadow_spikes", "poison_cloud"],
+	"cleric": ["holy_chain", "holy_lance", "holy_water", "holy_bell"],  # 0.20.20 오라 → 빛의 사슬 (오라는 직업 무기에서 빠짐)
+	"ranger": ["longbow", "snare", "volley", "hawk"],
+	"alchemist": ["flask_bomb", "acid_flask", "elixir", "tesla_coil"],
 }
 
 ## 무기 id → [[갈래 이름, 설명, 피해 배율, 재사용 배율, 범위 배율, 개수 +, 특수], [두 번째 갈래]]
@@ -93,6 +94,30 @@ const LIST := {
 	"elixir": [
 		["대영약", "회복 두 배, 범위 x1.3", 1.0, 1.0, 1.3, 0, "big_heal"],
 		["폭발 영약", "피해 x2 · 스킬 쓰면 즉시 영약", 2.0, 1.0, 1.0, 0, "skill_fire"],
+	],
+	"whirl_blade": [
+		["회오리", "0.25초 뒤 한 번 더 벤다 (피해 x0.7)", 1.0, 1.0, 1.0, 0, "twice"],
+		["칼바람", "범위 x1.3, 밀기 2배 · 패링 성공 시 즉시 베기", 1.0, 1.0, 1.3, 0, "parry_fire"],
+	],
+	"wind_blade": [
+		["돌풍", "피해 x1.2, 맞은 적을 멀리 날림", 1.2, 1.0, 1.0, 0, "gust"],
+		["연속 칼날", "칼날 +1 · 스킬 쓰면 즉시 한 번 더", 1.0, 1.0, 1.0, 1, "skill_fire"],
+	],
+	"poison_cloud": [
+		["맹독", "연기 안 적 약점 노출 (받는 피해 +25%)", 1.0, 1.0, 1.0, 0, "venom"],
+		["짙은 안개", "연기가 1.5배 오래, 범위 x1.3", 1.0, 1.0, 1.3, 0, "fog"],
+	],
+	"holy_bell": [
+		["축복의 종", "회복 2배, 피해 x1.2", 1.2, 1.0, 1.0, 0, "blessing"],
+		["울림", "보스가 아닌 적 0.5초 기절, 범위 x1.2", 1.0, 1.0, 1.2, 0, "stun"],
+	],
+	"hawk": [
+		["매의 눈", "맞은 적 3초 약점 노출, 피해 x1.2", 1.2, 1.0, 1.0, 0, "mark"],
+		["매 떼", "매 공격 +2, 더 자주", 1.0, 0.85, 1.0, 2, ""],
+	],
+	"tesla_coil": [
+		["과충전", "코일이 사라질 때 폭발 (반경 안 피해 x3)", 1.0, 1.0, 1.0, 0, "overcharge"],
+		["연쇄 번개", "번개가 옆 적 하나로 튐 (피해 70%)", 1.0, 1.0, 1.0, 0, "chain"],
 	],
 }
 

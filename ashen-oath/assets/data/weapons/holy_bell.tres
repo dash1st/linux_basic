@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "holy_bell"
+display_name = "빛의 종"
+description = "종을 울려 빛의 물결을 퍼뜨린다. 맞은 적 수만큼 체력 회복."
+icon = "pi_bell"
+max_level = 5
+damage = 12.0
+cooldown = 3.0
+area = 70.0
+speed = 0.0
+amount = 1
+knockback = 60.0
+level_stats = [{"damage": 4.0}, {"area": 12.0}, {"cooldown": -0.4}, {"damage": 6.0}]
+level_text = PackedStringArray("피해 +4", "범위 +12", "쿨타임 -0.4초", "최대: 피해 +6")

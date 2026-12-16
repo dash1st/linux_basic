@@ -99,7 +99,7 @@ func _run() -> void:
 
 	for hid in ["ranger", "alchemist"]:
 		var weps: Array = WeaponTree.HERO_WEAPONS[hid]
-		_check(weps.size() == 3, "%s 무기 3개" % hid)
+		_check(weps.size() == 4, "%s 무기 4개 (0.21.2)" % hid)
 		for wid in weps:
 			_check(Registry.WEAPONS.has(wid) and Registry.WEAPON_SCRIPTS.has(wid), "%s 등록" % wid)
 			_check(WeaponTree.LIST.has(wid) and WeaponTree.LIST[wid].size() == 2, "%s 갈래 2개" % wid)

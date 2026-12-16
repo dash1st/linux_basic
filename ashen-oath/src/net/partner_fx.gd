@@ -123,6 +123,33 @@ static func weapon(world: Node2D, enemies: EnemyManager, who: Node2D, args: Arra
 				AcidFlask.throw(world, body, p, area, 0.0, null, false, true)
 		"elixir":
 			Elixir.burst(world, feet, area, Color(2.0, 1.8, 0.6))
+		# 0.21.2 4번째 무기들 (weapon = null → 그림만)
+		"whirl_blade":
+			WhirlBlade.spawn_fx(world, feet - Vector2(0, 6), area, aim.angle())
+		"wind_blade":
+			for i in n:
+				var b := WindBlade.Blade.new()
+				b.position = body
+				b.dir = aim.rotated(0.0 if n == 1 else lerpf(-0.35, 0.35, float(i) / (n - 1)))
+				b.size = area
+				world.add_child(b)
+		"poison_cloud":
+			for p in pts:
+				PoisonCloud.spawn_cloud(world, p, area, PoisonCloud.LIFE * (1.5 if sp == "fog" else 1.0), null)
+		"holy_bell":
+			var wv := HolyBell.Wave.new()
+			wv.position = feet - Vector2(0, 6)
+			wv.radius = area
+			world.add_child(wv)
+		"hawk":
+			for p in pts:
+				var d := HawkWeapon.Dive.new()
+				d.position = body - Vector2(0, 18)
+				d.from = d.position
+				d.to = p - Vector2(0, 6)
+				world.add_child(d)
+		"tesla_coil":
+			TeslaCoil.spawn_coil(world, feet, area, null)
 		"holy_water":
 			for p in pts:
 				var pool := HolyWater.Pool.new()

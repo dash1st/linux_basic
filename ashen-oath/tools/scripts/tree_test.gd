@@ -82,7 +82,7 @@ func _run() -> void:
 	var all := {}
 	for h: String in WeaponTree.HERO_WEAPONS:
 		var ws: Array = WeaponTree.HERO_WEAPONS[h]
-		_check(ws.size() == 3 and Registry.hero(h).start_weapon in ws, "%s 무기 3개, 시작 무기 포함" % h)
+		_check(ws.size() == 4 and Registry.hero(h).start_weapon in ws, "%s 무기 4개 (0.21.2), 시작 무기 포함" % h)
 		for id in ws:
 			_check(not all.has(id), "무기 %s는 한 직업 것" % id)
 			all[id] = true

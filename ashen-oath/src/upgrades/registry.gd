@@ -35,6 +35,13 @@ const WEAPONS := {
 	"flask_bomb": preload("res://assets/data/weapons/flask_bomb.tres"),
 	"acid_flask": preload("res://assets/data/weapons/acid_flask.tres"),
 	"elixir": preload("res://assets/data/weapons/elixir.tres"),
+	# 0.21.2 직업마다 4번째 무기
+	"whirl_blade": preload("res://assets/data/weapons/whirl_blade.tres"),
+	"wind_blade": preload("res://assets/data/weapons/wind_blade.tres"),
+	"poison_cloud": preload("res://assets/data/weapons/poison_cloud.tres"),
+	"holy_bell": preload("res://assets/data/weapons/holy_bell.tres"),
+	"hawk": preload("res://assets/data/weapons/hawk.tres"),
+	"tesla_coil": preload("res://assets/data/weapons/tesla_coil.tres"),
 }
 
 const WEAPON_SCRIPTS := {
@@ -57,6 +64,12 @@ const WEAPON_SCRIPTS := {
 	"flask_bomb": preload("res://src/weapons/flask_bomb.gd"),
 	"acid_flask": preload("res://src/weapons/acid_flask.gd"),
 	"elixir": preload("res://src/weapons/elixir.gd"),
+	"whirl_blade": preload("res://src/weapons/whirl_blade.gd"),
+	"wind_blade": preload("res://src/weapons/wind_blade.gd"),
+	"poison_cloud": preload("res://src/weapons/poison_cloud.gd"),
+	"holy_bell": preload("res://src/weapons/holy_bell.gd"),
+	"hawk": preload("res://src/weapons/hawk.gd"),
+	"tesla_coil": preload("res://src/weapons/tesla_coil.gd"),
 }
 
 const PASSIVES := {
