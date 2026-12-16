@@ -38,6 +38,8 @@ var _codex: CodexScreen
 var _codex_btn: Button
 var _lobby: LobbyScreen
 var _credits: CreditsScreen
+## 0.21 이야기 (인트로) 화면
+var _story: StoryScreen
 var _coop_btn: Button
 var picker: DifficultyPicker
 ## 0.20.13 판 이어하기 단추 (저장이 없으면 null)
@@ -49,6 +51,13 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var touch := UiKit.is_touch()
 	selected = maxi(0, HERO_ORDER.find(GameState.hero_id))
+	# 0.21 배경: 잿불이 새는 던전 문과 내리는 재 (글이 잘 보이게 어둡게)
+	var bg := StoryArt.new()
+	bg.name = "TitleArt"
+	bg.scene = "title"
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.modulate = Color(0.5, 0.48, 0.52)
+	add_child(bg)
 
 	var title := UiKit.label("잿빛 던전의 맹세", 24, UiKit.GOLD)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -130,6 +139,18 @@ func _ready() -> void:
 	cr.pressed.connect(open_credits)
 	add_child(cr)
 	UiKit.place(cr, Vector2(1, 0), Vector2(-42, 6), Vector2(16, 16))
+	var story_btn := Button.new()
+	story_btn.name = "StoryButton"
+	story_btn.focus_mode = Control.FOCUS_NONE
+	UiKit.apply_font(story_btn, 8)
+	story_btn.add_theme_stylebox_override("normal", UiKit.panel_style(Color("ff9a4d")))
+	story_btn.add_theme_stylebox_override("hover", UiKit.panel_style(Color.WHITE))
+	story_btn.add_theme_stylebox_override("pressed", UiKit.panel_style(Color.WHITE))
+	story_btn.add_theme_color_override("font_color", Color("ffb36b"))
+	story_btn.text = "이야기" if UiKit.is_touch() else "이야기 (Y)"
+	story_btn.pressed.connect(open_story)
+	add_child(story_btn)
+	UiKit.place(story_btn, Vector2(1, 0), Vector2(-104, 6), Vector2(58, 16))
 	var low := Perf.toggle_button()
 	low.name = "LowSpecButton"
 	add_child(low)
@@ -173,6 +194,18 @@ func _ready() -> void:
 		add_child(resume_btn)
 		UiKit.place(resume_btn, Vector2(0.5, 1), Vector2(-64, -26), Vector2(150, 20))
 	_select(selected)
+	# 처음 실행하면 인트로부터 (화면 없는 테스트에선 안 띄움)
+	if not Story.seen("intro") and StoryDirector.cinematic():
+		open_story.call_deferred()
+
+
+## 0.21 인트로 (처음 한 번 저절로, 그 뒤엔 "이야기" 단추)
+func open_story() -> void:
+	if _story != null or _lobby != null or _codex != null or _forge != null or _credits != null or _started:
+		return
+	_story = StoryScreen.play(self, Story.INTRO)
+	Story.mark("intro")
+	_story.finished.connect(func(): _story = null)
 
 
 func _update_forge_btn() -> void:
@@ -364,7 +397,7 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _started or _forge != null or _codex != null or _lobby != null or _credits != null:
+	if _started or _forge != null or _codex != null or _lobby != null or _credits != null or _story != null:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).physical_keycode
@@ -391,6 +424,8 @@ func _input(event: InputEvent) -> void:
 				open_lobby()
 			KEY_I:
 				open_credits()
+			KEY_Y:
+				open_story()
 			KEY_C:
 				if resume_btn != null:
 					resume()

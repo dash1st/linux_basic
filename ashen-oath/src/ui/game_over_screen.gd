@@ -46,6 +46,11 @@ func open(r: Dictionary) -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(sub)
 	UiKit.wide(sub, 66.0, 16.0)
+	if not victory and not endless:  # 0.21 이야기: 쓰러져도 맹세는 남는다
+		var lore := UiKit.label(Story.DEFEAT_LINE, 8, UiKit.DIM)
+		lore.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_root.add_child(lore)
+		UiKit.wide(lore, 256.0, 10.0)
 
 	if r.get("diff_opened", false):
 		var lv := int(r.get("difficulty", 0)) + 1

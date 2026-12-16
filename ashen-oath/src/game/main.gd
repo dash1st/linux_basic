@@ -42,6 +42,7 @@ var stage_stats: StageStatsScreen
 var terrain: Terrain  ## 지형지물·지형 사냥·길 찾기
 var boss_room: BossRoom  ## 보스방 문·따로 된 보스방 (0.20.1)
 var fairy: FairyVisitor  ## 숲의 요정 (0.20.2)
+var story: StoryDirector  ## 층 이야기·보스 한 마디·엔딩 (0.21)
 var cellar: Cellar  ## 발판을 풀면 열리는 숨은 지하실 (0.20.3)
 var harvest: Harvest  ## 수확제: 호박 머리 떼 (0.20.3)
 var perf: Perf  ## 저사양 모드·적 상한 (0.20.4)
@@ -230,6 +231,7 @@ func _ready() -> void:
 	terrain = Terrain.attach(self)
 	boss_room = BossRoom.attach(self)
 	fairy = FairyVisitor.attach(self)
+	story = StoryDirector.attach(self)
 	cellar = Cellar.attach(self)
 	harvest = Harvest.attach(self)
 	perf = Perf.attach(self)
@@ -729,7 +731,9 @@ func _win() -> void:
 	won = true
 	spawner.enabled = false
 	get_tree().paused = true
-	game_over.open(_finish(true))
+	var r := _finish(true)
+	await story.ending()
+	game_over.open(r)
 
 
 ## 판 끝: 기록 저장 후 결과 화면용 사전 (new_record 포함)
