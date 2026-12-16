@@ -443,6 +443,25 @@ TRACKS["bgm_boss"] = {
 }
 
 
+# 5) 이야기(인트로·엔딩, 0.21.1): A 단조 → 끝에서 밝게, 느린 76 BPM, 북 없이 부드러운 아르페지오 + 긴 리드, 16마디
+_NO_DRUMS = {"k": "................"}
+TRACKS["bgm_story"] = {
+    "name": "bgm_story", "bpm": 76, "seed": 55,
+    "lead_adsr": (0.05, 0.35, 0.55, 0.35),  # 천천히 부풀었다 길게 사라짐
+    "bass": [(0, 8), (7, 8)],
+    "drums": _NO_DRUMS,
+    "mix": {"lead": 0.36, "harm": 0.12, "bass": 0.24, "drums": 0.0},
+    "sections": [
+        {"chords": ["Am", "F", "C", "G", "Am", "F", "Dm", "E"], "duty": 0.25, "harm": "arp16", "legato": 0.95,
+         "lead": "E5.8 A5.4 B5.4 | C6.8 A5.4 F5.4 | G5.12 E5.4 | D5.8 G5.4 B5.4 | "
+                 "C6.6 B5.2 A5.8 | A5.4 C6.4 F6.8 | E6.4 D6.4 C6.4 A5.4 | B5.12 -.4"},
+        {"chords": ["F", "G", "Em", "Am", "F", "G", "C", "E"], "duty": 0.5, "harm": "arp16", "legato": 0.95, "slide": True,
+         "lead": "A5.8 C6.8 | B5.8 D6.8 | E6.8 G6.4 E6.4 | C6.16 | "
+                 "F6.6 E6.2 C6.8 | D6.6 C6.2 B5.8 | C6.4 E6.4 G6.8 | Ab5.8 B5.4 E6.4"},
+    ],
+}
+
+
 if __name__ == "__main__":
     names = sys.argv[1:] or list(TRACKS)
     for name in names:

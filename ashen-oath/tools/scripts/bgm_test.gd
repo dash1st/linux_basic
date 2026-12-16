@@ -2,7 +2,7 @@ extends SceneTree
 ## 0.20.17 배경음악: 곡 파일(정확한 길이·이음매·반복), 장면별 곡 고르기(타이틀·1층·4층·보스·보스 뒤), 위기·일시정지·패배 연출, 소리 끔, 드론 줄이기
 
 var _fails := 0
-const SPEC := {"bgm_lobby": [120, 16], "bgm_dungeon_early": [136, 32], "bgm_dungeon_deep": [144, 32], "bgm_boss": [152, 32]}
+const SPEC := {"bgm_lobby": [120, 16], "bgm_dungeon_early": [136, 32], "bgm_dungeon_deep": [144, 32], "bgm_boss": [152, 32], "bgm_story": [76, 16]}
 
 
 func _check(ok: bool, what: String) -> void:
@@ -69,6 +69,16 @@ func _run() -> void:
 	current_scene = title
 	await _frames(3)
 	_check(bgm.current == "bgm_lobby", "타이틀: 대기실 곡 (%s)" % bgm.current)
+	# 0.21.1 인트로를 보면 이야기 곡, 끝나면 다시 대기실 곡
+	Story.no_save = true
+	title.open_story()
+	await _frames(3)
+	_check(bgm.current == "bgm_story", "인트로: 이야기 곡 (%s)" % bgm.current)
+	title._story.skip()
+	await create_timer(0.5).timeout
+	await _frames(3)
+	_check(bgm.current == "bgm_lobby", "인트로 끝나면 대기실 곡으로 (%s)" % bgm.current)
+	Story.no_save = false
 	title.queue_free()
 	await process_frame
 

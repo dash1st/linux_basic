@@ -28,13 +28,56 @@ static func show_floor(main: Main) -> StoryBanner:
 	return b
 
 
-## 보스 첫 등장 한 마디 (보스 머리 위)
-static func boss_quote(main: Main, boss_node: Node2D) -> void:
-	var info := Story.floor_info(Story.floor_key(main.floor_num, main.coop != null))
-	var line: String = info[2]
+## 보스 첫 등장 한 마디: 말풍선처럼 보스 머리 위를 따라다니며 QUOTE초 (떠오르는 글은 1초 남짓이라 읽기 어려웠다 — 점검 6번)
+static func boss_quote(main: Main, boss_node: Node2D) -> BossQuote:
+	var key := Story.floor_key(main.floor_num, main.coop != null)
+	var line: String = Story.floor_info(key)[2]
 	if line == "" or boss_node == null:
-		return
-	Fx.text(main.fx_layer, boss_node.global_position - Vector2(0, 46), "「%s」" % line, Story.floor_color(Story.floor_key(main.floor_num, main.coop != null)).lightened(0.3), 9)
+		return null
+	var q := BossQuote.new()
+	q.boss = boss_node
+	q.text = "「%s」" % line
+	q.color = Story.floor_color(key).lightened(0.35)
+	main.fx_layer.add_child(q)
+	return q
+
+
+class BossQuote extends Node2D:
+	const LIFE := 4.0
+	var boss: Node2D
+	var text := ""
+	var color := Color.WHITE
+	var _t := 0.0
+	var _label: Label
+
+	func _ready() -> void:
+		z_index = 70
+		_label = UiKit.label(text, 9, color)
+		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_label.size = Vector2(240, 12)
+		_label.position = Vector2(-120, 0)
+		var bg := ColorRect.new()
+		bg.color = Color(0.02, 0.01, 0.03, 0.7)
+		var w := minf(240.0, text.length() * 9.0 + 10.0)
+		bg.size = Vector2(w, 14)
+		bg.position = Vector2(-w / 2.0, -1)
+		add_child(bg)
+		add_child(_label)
+		_follow()
+
+	func _process(delta: float) -> void:
+		_t += delta
+		_follow()
+		modulate.a = clampf(minf(_t / 0.25, (LIFE - _t) / 0.5), 0.0, 1.0)
+		if _t >= LIFE or boss == null or not is_instance_valid(boss):
+			queue_free()
+
+	func _follow() -> void:
+		if boss != null and is_instance_valid(boss):
+			var top := 40.0
+			if boss.has_method("body_center"):
+				top = maxf(30.0, (boss.global_position.y - boss.body_center().y) * 2.0 + 14.0)
+			global_position = (boss.global_position - Vector2(0, top)).round()
 
 
 func _ready() -> void:

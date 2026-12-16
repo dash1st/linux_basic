@@ -5,6 +5,7 @@ extends Node
 ##
 ## 어떤 곡을 틀지는 지금 장면을 보고 스스로 고른다 (main.gd를 건드리지 않음):
 ##   타이틀(대기실·도감·대장간 포함) → lobby / 판 1~3층 → dungeon_early / 4층~ → dungeon_deep / 보스전(Phase.BOSS, 손님도) → boss
+##   인트로·엔딩(StoryScreen이 떠 있으면) → story
 ## 바뀔 때 겹쳐 바꾸기: 보스 들어갈 때 1.0초, 그 밖엔 1.5초.
 ##
 ## 분위기 연출 (전용 "Music" 버스의 로우패스 + 음량·음높이):
@@ -14,9 +15,9 @@ extends Node
 ## 소리 끔(Sfx.muted)이면 음악도 끔. 음악이 나오는 동안 Ambience 드론은 MUSIC_DRONE_DROP만큼 작아진다.
 
 const DIR := "res://assets/audio/bgm/"
-const TRACKS := ["bgm_lobby", "bgm_dungeon_early", "bgm_dungeon_deep", "bgm_boss"]
+const TRACKS := ["bgm_lobby", "bgm_dungeon_early", "bgm_dungeon_deep", "bgm_boss", "bgm_story"]
 ## 곡마다 기본 음량 (dB). 파일은 최고점 -6dBFS로 만들어져 있고, 효과음(-2~-14dB)보다 뒤에 깔리게
-const BASE_DB := {"bgm_lobby": -9.0, "bgm_dungeon_early": -11.0, "bgm_dungeon_deep": -11.0, "bgm_boss": -10.0}
+const BASE_DB := {"bgm_lobby": -9.0, "bgm_dungeon_early": -11.0, "bgm_dungeon_deep": -11.0, "bgm_boss": -10.0, "bgm_story": -9.0}
 const FADE := 1.5
 const FADE_BOSS := 1.0
 const BUS := "Music"
@@ -114,6 +115,9 @@ func stream_for(track: String) -> AudioStream:
 func wanted() -> String:
 	if force != "":
 		return "" if force == "none" else force
+	# 0.21.1 인트로·엔딩 같은 이야기 화면이 떠 있으면 이야기 곡 (점검 7번: 엔딩에도 보스 곡이 흘렀다)
+	if get_tree().get_first_node_in_group(StoryScreen.GROUP) != null:
+		return "bgm_story"
 	var scene := get_tree().current_scene
 	if scene is TitleScreen:
 		return "bgm_lobby"

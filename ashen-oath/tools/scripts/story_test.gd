@@ -191,6 +191,8 @@ func _run() -> void:
 	await _frames(3)
 	var quote: String = Story.floor_info(1)[2]
 	_check(_texts().any(func(t): return t.contains(quote)) and not before.any(func(t): return t.contains(quote)), "보스 한 마디: " + quote)
+	await _secs(2.5)
+	_check(_texts().any(func(t): return t.contains(quote)), "보스 한 마디가 2.5초 뒤에도 남아 있음 (읽을 시간)")
 	boss.take_damage(1e9)
 	await _secs(0.3)
 	# 정복 엔딩 → 결과 화면
