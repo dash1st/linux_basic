@@ -2,7 +2,7 @@ class_name CodexScreen
 extends Control
 ## 도감 화면 (타이틀에서 B 또는 버튼). 0.20.2: 글자 목록이 화면 밖으로 넘쳐서 그림 칸으로 바꿈.
 ##   왼쪽: 적 (처치한 수) · 미니보스·보스 — 적 그림, 모르는 것은 검은 그림자
-##   오른쪽: 무기 (진화했으면 진화 아이콘·주황 테두리) · 반지
+##   오른쪽: 무기 (진화했으면 진화 아이콘·주황 테두리) · 반지 · 영웅 사연 (0.21.1)
 ##   칸에 마우스를 올리거나 누르면 아래 줄에 이름·수·종족. 칸마다 tooltip_text = 그 줄 (테스트도 읽음)
 
 signal closed
@@ -51,12 +51,21 @@ func _ready() -> void:
 		var seen := Codex.count("ring_" + r[0]) > 0
 		rcells.append([ProcArt.ring_texture(r[3]), seen, r[1] if seen else "???", r[3], false])
 	y = _title("반지", 12.0, y + 4.0)
-	_grid(rcells, 12.0, y)
+	y = _grid(rcells, 12.0, y)
+	# 0.21.1 영웅 · 사연 (도감 수에는 안 셈)
+	var hcells := []
+	for id: String in TitleScreen.HERO_ORDER:
+		var h := Registry.hero(id)
+		hcells.append([SpriteAtlas.texture(h.sprite + "_idle_anim_f0"), true, "%s — %s" % [h.display_name, Story.BACKSTORY.get(id, "")], h.color, false])
+	y = _title("영웅 · 사연", 12.0, y + 4.0)
+	_grid(hcells, 12.0, y)
 
 	_info = UiKit.label("칸에 마우스를 올리면 이름", 10, UiKit.DIM)
 	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_info.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # 사연·보스 이야기는 두 줄
 	add_child(_info)
-	UiKit.place(_info, Vector2(0.5, 1), Vector2(-226, -56), Vector2(452, 12))
+	UiKit.place(_info, Vector2(0.5, 1), Vector2(-226, -68), Vector2(452, 26))
 
 	# 상성 안내
 	var legend := HBoxContainer.new()
@@ -86,6 +95,9 @@ func _enemy_cell(e: Array) -> Array:
 	var n := Codex.count("enemy_" + e[0])
 	var race := Affinity.race_of(e[0])
 	var text := "%s  %d · %s" % [e[1], n, Affinity.RACE_NAMES.get(race, "")] if n > 0 else "???"
+	if n > 0 and Story.BOSS_FLOOR.has(e[0]):  # 0.21.1 보스: 지키던 봉인과 한 마디
+		var info := Story.floor_info(Story.BOSS_FLOOR[e[0]])
+		text += " — %s「%s」" % [info[0], info[2]]
 	return [enemy_texture(e[0]), n > 0, text, _race_col(e[0]), false]
 
 

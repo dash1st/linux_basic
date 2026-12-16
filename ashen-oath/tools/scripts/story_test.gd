@@ -126,6 +126,15 @@ func _run() -> void:
 	(s.find_child("SkipButton", true, false) as Button).pressed.emit()
 	_check(done[0], "건너뛰기 단추로 끝")
 	await _secs(0.4)
+	# 점검 14·15번: 영웅 사연·보스 이야기가 도감에
+	_check(TitleScreen.HERO_ORDER.all(func(id): return Story.BACKSTORY.get(id, "").length() > 20), "여섯 영웅 사연")
+	_check(Codex.BOSSES.all(func(e): return Story.BOSS_FLOOR.has(e[0])), "도감 보스 모두 봉인 이야기")
+	var cs := CodexScreen.new()
+	root.add_child(cs)
+	await _secs(0.1)
+	var tips := cs.cells.map(func(c): return (c as Control).tooltip_text)
+	_check(tips.any(func(t): return String(t).contains(Story.BACKSTORY["cleric"])), "도감에 영웅 사연 칸")
+	cs.queue_free()
 	# 점검 3번: 도감은 얻을 수 있는 무기만 센다
 	_check(not Codex.weapon_ids().has("holy_aura") and Codex.weapon_ids().has("holy_chain") and Codex.weapon_ids().size() == 18, "도감 무기 = 직업 무기 18개 (얻을 수 없는 오라 빠짐)")
 
