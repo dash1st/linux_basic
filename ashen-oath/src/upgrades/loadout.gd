@@ -30,6 +30,7 @@ func setup(cfg: GameConfig, p: Player, e: EnemyManager, s: PlayerStats, fx: Node
 	stats = s
 	fx_layer = fx
 	_rng.randomize()
+	DeepPerks.refresh(self)
 
 
 func add_weapon(id: String) -> Weapon:
@@ -67,8 +68,23 @@ func roll_choices(n: int = 3, weapons_only: bool = false) -> Array[Dictionary]:
 					pair.append({kind = "weapon_branch", id = id, branch = bi, title = "%s: %s" % [def.display_name, b[0]],
 						desc = "갈래 %s — %s" % ["AB"[bi], b[1]], icon = def.icon, level = w.level + 1})
 				pool.append({kind = "pair", cards = pair})
+			elif w.level + 1 == DeepTree.LEVEL and w.deep < 0 and DeepTree.options(id, w.branch).size() == 2:
+				# 0.22 2차 갈림길: 1차 갈래에 따라 다른 두 카드
+				var pair2: Array[Dictionary] = []
+				for di in 2:
+					var d: Array = DeepTree.options(id, w.branch)[di]
+					pair2.append({kind = "weapon_branch", tier = 2, id = id, branch = di, title = "%s: %s" % [def.display_name, d[0]],
+						desc = "2차 갈래 — %s" % d[1], icon = def.icon, level = w.level + 1})
+				pool.append({kind = "pair", cards = pair2})
 			elif not w.is_max():
 				var desc := def.level_desc(w.level + 1)
+				# 다음이 갈림길이면 알려 준다 (0.22: 2차 갈림길 카드엔 진화 짝 패시브도)
+				if w.level + 2 == WeaponTree.BRANCH_LEVEL and w.branch < 0:
+					desc += " · 다음 레벨 갈림길"
+				elif w.level + 2 == DeepTree.LEVEL and w.deep < 0 and DeepTree.LIST.has(id):
+					desc += " · 다음 레벨 2차 갈림길"
+					if Evolutions.LIST.has(id):
+						desc += " (진화: %s)" % (Registry.PASSIVES[Evolutions.passive_for(id)] as PassiveDef).display_name
 				# 최대 레벨이 되는 카드엔 진화 짝 패시브를 알려준다
 				if w.level + 1 >= def.max_level and Evolutions.LIST.has(id):
 					var pd: PassiveDef = Registry.PASSIVES[Evolutions.passive_for(id)]
@@ -118,7 +134,7 @@ func has_weapon_upgrade() -> bool:
 
 func apply(choice: Dictionary) -> void:
 	if choice.kind != "heal":
-		picks.append({kind = choice.kind, id = choice.id, branch = int(choice.get("branch", 0))})
+		picks.append({kind = choice.kind, id = choice.id, branch = int(choice.get("branch", 0)), tier = int(choice.get("tier", 1))})
 	match choice.kind:
 		"weapon_new":
 			add_weapon(choice.id)
@@ -127,7 +143,10 @@ func apply(choice: Dictionary) -> void:
 		"weapon_branch":
 			var wb: Weapon = weapons[choice.id]
 			wb.level += 1
-			wb.choose_branch(choice.branch, WeaponTree.LIST[choice.id][choice.branch])
+			if int(choice.get("tier", 1)) == 2:
+				wb.choose_deep(choice.branch, DeepTree.options(choice.id, wb.branch)[choice.branch])
+			else:
+				wb.choose_branch(choice.branch, WeaponTree.LIST[choice.id][choice.branch])
 		"passive":
 			var pd: PassiveDef = Registry.PASSIVES[choice.id]
 			passives[choice.id] = passives.get(choice.id, 0) + 1
@@ -138,6 +157,7 @@ func apply(choice: Dictionary) -> void:
 			player.heal(30.0)
 		"evolve":
 			var w: Weapon = weapons[choice.id]
-			w.evolve(Evolutions.LIST[choice.id])
+			w.evolve(Evolutions.entry_for(w))
 			evolved.emit(w)
+	DeepPerks.refresh(self)
 	changed.emit()

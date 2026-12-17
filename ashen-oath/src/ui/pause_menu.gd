@@ -7,6 +7,8 @@ const TITLE_SCENE := "res://src/game/title.tscn"
 var _root: Control
 ## 설정 버튼: [버튼, 키, 이름]
 var _toggles: Array = []
+## 0.22 열려 있는 무기 트리 창
+var tree_panel: TreePanel
 
 
 func _ready() -> void:
@@ -33,6 +35,7 @@ func open() -> void:
 func close() -> void:
 	if not visible:
 		return
+	tree_panel = null
 	visible = false
 	if _root:
 		_root.queue_free()
@@ -43,6 +46,8 @@ func close() -> void:
 
 func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("pause"):
+		if tree_panel != null and is_instance_valid(tree_panel):
+			return  # 무기 트리 창이 먼저 닫힌다
 		if get_tree().get_first_node_in_group(StoryScreen.GROUP) != null:
 			return  # 엔딩 보는 중 Esc·Ⓑ는 이야기 건너뛰기 (일시정지 창이 같이 뜨지 않게)
 		if visible:
@@ -63,10 +68,10 @@ func _build() -> void:
 	var title := UiKit.label("일시정지", 24, UiKit.GOLD)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(title)
-	UiKit.wide(title, 40.0, 30.0)
+	UiKit.wide(title, 28.0, 30.0)  # 0.22 9칸이라 조금 위로
 
 	_toggles.clear()
-	var items := [["계속하기", close], ["sound", "소리"], ["music", "음악"], ["sfx", "효과음"], ["shake", "화면 흔들림"], ["numbers", "피해 숫자"], ["low", "저사양 모드"], ["처음으로", _to_title]]
+	var items := [["계속하기", close], ["무기 트리", open_tree], ["sound", "소리"], ["music", "음악"], ["sfx", "효과음"], ["shake", "화면 흔들림"], ["numbers", "피해 숫자"], ["low", "저사양 모드"], ["처음으로", _to_title]]
 	var first: Button = null
 	for i in items.size():
 		var b := Button.new()
@@ -82,11 +87,24 @@ func _build() -> void:
 			_toggles.append([b, items[i][0], items[i][1]])
 			b.pressed.connect(toggle.bind(items[i][0]))
 		_root.add_child(b)
-		UiKit.place(b, Vector2(0.5, 0), Vector2(-70, 66 + i * 24), Vector2(140, 22))
+		UiKit.place(b, Vector2(0.5, 0), Vector2(-70, 62 + i * 22), Vector2(140, 20))  # 0.22 9칸: 간격 22
 		if first == null:
 			first = b
 	_update_texts()
 	first.grab_focus()
+
+
+## 0.22 무기 트리 창 (닫으면 메뉴로 돌아와 「무기 트리」 단추에 초점)
+func open_tree() -> void:
+	var m: Node = Weapon.main_ref
+	var l: Loadout = m.loadout if m != null and is_instance_valid(m) and m.get("loadout") != null else null
+	tree_panel = TreePanel.open_on(_root, l)
+	tree_panel.closed.connect(func():
+		tree_panel = null
+		if _root != null:
+			for c in _root.get_children():
+				if c is Button and c.text == "무기 트리":
+					c.grab_focus.call_deferred())
 
 
 func toggle(key: String) -> void:

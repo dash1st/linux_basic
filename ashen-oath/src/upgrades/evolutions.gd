@@ -51,6 +51,19 @@ static func icon_of(w: Weapon) -> String:
 	return icon_for(w.def.id, w.def.icon) if w.evolved else w.def.icon
 
 
+## 0.22 이 무기의 진화 줄 (1차 갈래에 따라 이름·추가 perk가 다름): [패시브, 이름, 설명, 피해, 재사용, 범위, 개수 +, perk]
+static func entry_for(w: Weapon) -> Array:
+	var e: Array = LIST[w.def.id].duplicate()
+	var v := DeepTree.evo_variant(w.def.id, w.branch)
+	if v.is_empty():
+		e.append("")
+	else:
+		e[1] = v[0]
+		e[2] = "%s · %s" % [e[2], v[1]]
+		e.append(v[2])
+	return e
+
+
 static func passive_for(weapon_id: String) -> String:
 	return LIST[weapon_id][0] if LIST.has(weapon_id) else ""
 
@@ -62,7 +75,7 @@ static func available(loadout: Loadout) -> Array[Dictionary]:
 		var w: Weapon = loadout.weapons[id]
 		if w.evolved or not w.is_max() or not LIST.has(id):
 			continue
-		var e: Array = LIST[id]
+		var e := entry_for(w)
 		if loadout.passives.get(e[0], 0) >= 1:
 			out.append({"kind": "evolve", "id": id, "title": e[1], "desc": "진화! " + e[2], "icon": icon_for(id, w.def.icon), "level": 0})
 	return out

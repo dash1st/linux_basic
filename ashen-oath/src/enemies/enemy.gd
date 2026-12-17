@@ -196,6 +196,12 @@ func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: 
 	if proc and not crit and crit_chance > 0.0 and randf() < crit_chance:
 		crit = true
 		amount *= 2.0
+	# 0.22 깊은 테크 트리: 때린 무기(RunStats.src)의 2차 갈래·진화 perk와 직업 공명
+	var wsrc := RunStats.src
+	if not _remote_hit and DeepPerks.active:  # 출처가 내 무기일 때만 (독 연기처럼 proc 없는 무기 피해도)
+		var pr := DeepPerks.pre_hit(self, wsrc, amount, crit)
+		amount = pr[0]
+		crit = pr[1]
 	# 상성 (원본 공격에만 — 화상·연쇄는 이미 배율이 들어간 피해에서 나온다. 손님 피해는 손님 쪽에서 곱해 옴)
 	var aff := 1.0
 	if proc and not _remote_hit:
@@ -216,6 +222,8 @@ func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: 
 		Fx.damage_number(get_parent(), body_center(), amount, col, crit or aff > 1.01)
 		Sfx.play("hit_heavy" if crit else "hit")
 		Net.inst.send_hit(net_id, amount, knock_dir, knock_force, crit, element if proc else "")
+		if DeepPerks.active:
+			DeepPerks.post_hit(self, wsrc, amount, hp - amount <= 0.0)
 		if def.prop == "":
 			RunStats.dealt(minf(amount, maxf(hp, 0.0)), false)  # 손님: 처치는 방장이 정하므로 피해만
 		else:
@@ -242,6 +250,8 @@ func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: 
 	if hp <= 0.0:
 		dead = true
 		died.emit(self)
+	if not _remote_hit and DeepPerks.active:
+		DeepPerks.post_hit(self, wsrc, amount, dead)
 	# 협동 콤보: 피해를 다 넣은 뒤에 (콤보 폭발이 이 적을 다시 때려도 두 번 죽지 않게)
 	if CoopCombo.main != null and (proc or _remote_hit):
 		CoopCombo.on_hit(self, src, _remote_elem if _remote_hit else element)

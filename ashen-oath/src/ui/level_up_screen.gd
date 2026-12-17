@@ -167,7 +167,7 @@ func _make_card(i: int, c: Dictionary) -> Button:
 	# 갈래 카드: 위 작은 줄에 무기 이름, 큰 제목엔 갈래 이름만 (긴 "무기: 갈래" 제목이 넘치던 것)
 	var title_text: String = c.title
 	if c.kind == "weapon_branch" and title_text.contains(": "):
-		tag = "%s 갈래" % title_text.get_slice(": ", 0)
+		tag = ("%s ◆2차" if int(c.get("tier", 1)) == 2 else "%s 갈래") % title_text.get_slice(": ", 0)
 		title_text = title_text.get_slice(": ", 1)
 	var head := UiKit.label("%d  %s" % [i + 1, tag], 10, Color("ff9a4d") if c.kind == "evolve" else (UiKit.GOLD if c.kind == "weapon_new" else UiKit.DIM))
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE

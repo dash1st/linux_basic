@@ -31,6 +31,20 @@ func _all_cards() -> Array[Dictionary]:
 				var b: Array = WeaponTree.LIST[id][bi]
 				out.append({kind = "weapon_branch", id = id, branch = bi, title = "%s: %s" % [def.display_name, b[0]],
 					desc = "갈래 %s — %s" % ["AB"[bi], b[1]], icon = def.icon, level = WeaponTree.BRANCH_LEVEL})
+		# 0.22 2차 갈래 카드 (가장 긴 설명: "다음 레벨 2차 갈림길 (진화: …)" 붙은 Lv4 카드도)
+		if DeepTree.LIST.has(id):
+			for bi in 2:
+				for di in 2:
+					var d: Array = DeepTree.options(id, bi)[di]
+					out.append({kind = "weapon_branch", tier = 2, id = id, branch = di, title = "%s: %s" % [def.display_name, d[0]],
+						desc = "2차 갈래 — %s" % d[1], icon = def.icon, level = DeepTree.LEVEL})
+				if Evolutions.LIST.has(id):
+					var e2: Array = Evolutions.LIST[id]
+					var v := DeepTree.evo_variant(id, bi)
+					out.append({kind = "evolve", id = id, title = v[0], desc = "진화! %s · %s" % [e2[2], v[1]], icon = def.icon, level = 0})
+			if Evolutions.LIST.has(id):
+				out.append({kind = "weapon_up", id = id, title = def.display_name, icon = def.icon, level = DeepTree.LEVEL - 1,
+					desc = def.level_desc(DeepTree.LEVEL - 1) + " · 다음 레벨 2차 갈림길 (진화: %s)" % (Registry.PASSIVES[Evolutions.passive_for(id)] as PassiveDef).display_name})
 		if Evolutions.LIST.has(id):
 			var e: Array = Evolutions.LIST[id]
 			out.append({kind = "evolve", id = id, title = e[1], desc = "진화! " + e[2], icon = Evolutions.icon_for(id, def.icon), level = 0})
