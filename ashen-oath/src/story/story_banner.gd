@@ -43,7 +43,7 @@ static func boss_quote(main: Main, boss_node: Node2D) -> BossQuote:
 
 
 class BossQuote extends Node2D:
-	const LIFE := 4.0
+	const LIFE := 2.0  # 4초는 길다는 의견 (0.21.3)
 	var boss: Node2D
 	var text := ""
 	var color := Color.WHITE
