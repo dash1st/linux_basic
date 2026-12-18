@@ -580,7 +580,7 @@ func _on_event(from_id: int, kind: String, args: Array) -> void:
 		"tgob":  # 0.20.13 보물 고블린 소식 (방장 → 손님)
 			if not host:
 				TreasureGoblin.on_net(main, args)
-		"gamble":  # 0.20.13 동료가 피의 도박 주사위를 굴림 (글자만)
+		"gamble":  # 0.20.13 동료가 운명의 주사위를 굴림 (글자만)
 			var g := main.interactions.find_id(int(args[0]))
 			if g is Gambler:
 				(g as Gambler).show_remote(CoopParty.tag(from_id), int(args[1]), int(args[2]))

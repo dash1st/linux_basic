@@ -99,7 +99,7 @@ func _run() -> void:
 	var c := ints.spawn_chest(Vector2(-40, -40))
 	_check(not d.is_blocked(c.position, 8.0), "맵 밖에서 생길 상자는 트인 바닥으로 (%.0f, %.0f)" % [c.position.x, c.position.y])
 
-	# ─ 3) 피의 도박: 동료가 연 판 ─
+	# ─ 3) 운명의 주사위 (예전 피의 도박): 동료가 연 판 ─
 	Interactions.gambler_chance = 1.0
 	ints.reset(5151)
 	Interactions.gambler_chance = 0.0
@@ -118,9 +118,9 @@ func _run() -> void:
 		g.join()
 		_check(not g._join.visible and not Gambler.panel_open, "굴리기 누르면 창 닫힘")
 		await _wait(Gambler.ROLL_TIME + 0.2)
-		_check(Meta.embers() == em0 + 1000, "끼어서 굴린 내 몫 (잿불 +1000)")
+		_check(Meta.embers() == em0 + 500, "끼어서 굴린 내 몫 (잿불 +500)")
 		g.join()
-		_check(Meta.embers() == em0 + 1000, "한 사람은 한 번만")
+		_check(Meta.embers() == em0 + 500, "한 사람은 한 번만")
 		g.show_remote("P2", 3, 4)
 		_check(true, "동료 결과 글자 (오류 없음)")
 		Gambler.forced_dice = []

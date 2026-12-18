@@ -1,6 +1,6 @@
 extends SceneTree
 ## 0.20.8 피드백 테스트: 만렙 50·만렙 뒤 무기 강화 카드(경험치·보물 상자·다시 뽑기 모두 무기만),
-## 잿불 부활(혼자: 100 내고 그 자리에서, 모자라면 못 누름, 판 수 두 번 안 셈), 피의 도박(규칙표·현재 체력 기준 피해·잿불)
+## 잿불 부활(혼자: 100 내고 그 자리에서, 모자라면 못 누름, 판 수 두 번 안 셈), 운명의 주사위(잃는 것 없이 잿불만, 0.22.1)
 
 var _fails := 0
 var main: Main
@@ -102,35 +102,37 @@ func _run() -> void:
 	main.won = false
 	paused = false
 
-	# ─ 3) 피의 도박 ─
-	_check(Gambler.judge(6, 6)[2] == 1000 and Gambler.judge(1, 1)[3] == 0.5, "최고 1000, 최악 지금 체력 50%")
+	# ─ 3) 운명의 주사위 (0.22.1: 예전 피의 도박 — 걸거나 잃는 것 없음) ─
+	_check(Gambler.judge(6, 6)[2] == 500 and Gambler.judge(1, 1)[0] == "쌍둥이 눈", "최고 500, 1·1도 쌍둥이 눈")
 	var counts := {}
 	var best := 0
-	var worst := 0.0
+	var least := 99999
 	for a in range(1, 7):
 		for b in range(1, 7):
 			var r: Array = Gambler.judge(a, b)
 			counts[r[0]] = int(counts.get(r[0], 0)) + 1
 			best = maxi(best, r[2])
-			worst = maxf(worst, r[3])
-	_check(best == 1000 and worst == 0.5 and counts.size() == Gambler.RULES.size(), "36가지 모두 규칙에 맞고 모든 규칙이 나옴 %s" % str(counts))
+			least = mini(least, r[2])
+			_check(r.size() == 3, "규칙에 체력 거는 칸 없음 %s" % str(r))
+	_check(best == 500 and least > 0 and counts.size() == Gambler.RULES.size(), "36가지 모두 잿불을 받고 모든 규칙이 나옴 %s" % str(counts))
 	Interactions.gambler_chance = 1.0
 	main.interactions.reset(4242)
 	var g: Gambler = null
 	for it in main.interactions.items:
 		if it is Gambler:
 			g = it
-	_check(g != null, "확률 1이면 층에 도박사")
+	_check(g != null, "확률 1이면 층에 점술사")
 	Interactions.gambler_chance = 0.0
 	if g != null:
 		p.hp = p.max_hp() * 0.8
 		var hp0 := p.hp
-		Gambler.forced_dice = [1, 1]
+		var em_a := Meta.embers()
+		Gambler.forced_dice = [1, 2]
 		g.interact()
-		await _wait(Gambler.ROLL_TIME + 0.2)
-		_check(absf(p.hp - hp0 * 0.5) < 0.6, "뱀눈: 지금 체력의 절반 (%.1f → %.1f)" % [hp0, p.hp])
+		await _until(func(): return Meta.embers() != em_a, 5.0)  # 앞 단계의 느린 화면 효과로 시간이 덜 갈 수 있어 결과를 기다린다
+		_check(absf(p.hp - hp0) < 0.01 and Meta.embers() == em_a + 30, "1·2: 체력 그대로, 작은 행운 +30 (%.1f → %.1f, 잿불 %d → %d)" % [hp0, p.hp, em_a, Meta.embers()])
 		_check(not g.can_use(), "한 번 굴리면 끝")
-		await _wait(1.8)
+		await _until(func(): return not is_instance_valid(g), 6.0)
 		_check(not is_instance_valid(g), "굴리고 나면 떠남")
 	main.interactions.reset(4343)
 	Interactions.gambler_chance = 1.0
@@ -143,9 +145,7 @@ func _run() -> void:
 	Gambler.forced_dice = [6, 6]
 	g.interact()
 	await _wait(Gambler.ROLL_TIME + 0.2)
-	_check(Meta.embers() == em0 + 1000, "천운: 잿불 +1000 (%d → %d)" % [em0, Meta.embers()])
-	p.hp = 1.0
-	_check(Gambler.apply_blood(p, 0.5) <= 0.0 and p.hp >= 1.0, "체력 1이면 도박으로 죽지 않음")
+	_check(Meta.embers() == em0 + 500, "천운: 잿불 +500 (%d → %d)" % [em0, Meta.embers()])
 	Gambler.forced_dice = []
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameState.records_path))

@@ -18,7 +18,7 @@ static var smith_chance := 0.35
 static var plate_chance := 0.45
 ## 상인이 나올 확률 (테스트에서 1 / 0으로 바꿈)
 static var merchant_chance := Merchant.CHANCE
-## 피의 도박사가 나올 확률 (0.20.8, 테스트에서 1 / 0으로 바꿈)
+## 운명의 주사위(점술사)가 나올 확률 (0.20.8, 테스트에서 1 / 0으로 바꿈)
 static var gambler_chance := Gambler.CHANCE
 
 var main: Main
@@ -138,7 +138,7 @@ func _do_place() -> void:
 				break
 		_add(a, pa)
 		_add(b, pb)
-	# 0.20.8 피의 도박사 (맨 뒤에: 앞선 배치를 바꾸지 않게)
+	# 0.20.8 운명의 주사위 점술사 (예전 피의 도박사) (맨 뒤에: 앞선 배치를 바꾸지 않게)
 	if main.floor_num >= Gambler.MIN_FLOOR and _rng4.randf() < gambler_chance:
 		_add(Gambler.new(), _free_spot(130.0, 20.0))
 
