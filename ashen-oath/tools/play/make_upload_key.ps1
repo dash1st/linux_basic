@@ -1,4 +1,4 @@
-# 구글 플레이 "업로드 키" 만들기 (한 번만). 비밀번호는 keytool이 직접 물어본다 — 이 스크립트는 비밀번호를 보거나 저장하지 않는다.
+﻿# 구글 플레이 "업로드 키" 만들기 (한 번만). 비밀번호는 keytool이 직접 물어본다 — 이 스크립트는 비밀번호를 보거나 저장하지 않는다.
 # 만든 파일은 저장소 밖 %USERPROFILE%\.ashen-oath\upload.keystore 에 둔다 (절대 커밋·공유 금지, 따로 백업).
 # 쓰는 법:  powershell -ExecutionPolicy Bypass -File tools\play\make_upload_key.ps1
 $ErrorActionPreference = "Stop"
