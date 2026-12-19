@@ -65,8 +65,14 @@ func spawn(def: EnemyDef, pos: Vector2, e: Enemy = null) -> Enemy:
 		e = Enemy.new()
 	e.setup(def)
 	e.hp *= hp_mult
-	e.spawn_hp = e.hp
 	e.damage_mult = dmg_mult
+	if e is Boss:  # 0.23 전투력 연동: 보스는 등장 때 체력만
+		e.hp *= PowerScale.boss_mult()
+	elif def.prop == "":
+		PowerScale.on_spawn(e.hp)
+		e.hp *= PowerScale.hp_mult()
+		e.damage_mult *= PowerScale.dmg_mult()
+	e.spawn_hp = e.hp
 	e.xp_mult = Enemy.diff_xp
 	e.position = pos
 	e.died.connect(_on_died)

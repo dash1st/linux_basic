@@ -1,4 +1,4 @@
-# 모든 테스트를 차례로 실행하고 결과를 한 줄씩 보여준다. 실패가 있으면 종료 코드 1.
+﻿# 모든 테스트를 차례로 실행하고 결과를 한 줄씩 보여준다. 실패가 있으면 종료 코드 1.
 # 실행: ashen-oath 폴더에서  powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1
 # Godot 경로는 GODOT 환경 변수 또는 PATH의 godot.
 # 일부만: -Only story_test,tree_test  (협동·스트레스 테스트는 건너뜀) / 시간 제한: -Limit 초
@@ -6,7 +6,7 @@ param([string[]]$Only = @(), [int]$Limit = 600)
 $Only = @($Only | ForEach-Object { $_ -split "," } | Where-Object { $_ -ne "" })  # -File로 부르면 "a,b"가 한 글자로 들어옴
 $godot = if ($env:GODOT) { $env:GODOT } else { "godot" }
 $tests = @("smoke_test", "combat_test", "action_test", "content_test", "hero_test", "boss_test",
-           "floor_boss_test", "meta_test", "shadow_test", "shadow_skills_test", "mini_test", "polish_test", "evo_test", "new_boss_test", "tree_test", "feel_test", "combo_test", "ranged_test", "oath_test", "stats_test", "terrain_test", "shop_test", "class_test", "asset_test", "difficulty_test", "boss_room_test", "forest_test", "camp_test", "lowspec_test", "feedback_0205_test", "feedback_0208_test", "feedback_0209_test", "knight_skills_test", "elementalist_skills_test", "feedback_02013_test", "android_back_test", "credits_test", "bgm_test", "card_fit_test", "ranger_skills_test", "cleric_skills_test", "cleric_chain_test", "story_test", "oath_trial_test", "weapon4_test", "deep_tree_test")
+           "floor_boss_test", "meta_test", "shadow_test", "shadow_skills_test", "mini_test", "polish_test", "evo_test", "new_boss_test", "tree_test", "feel_test", "combo_test", "ranged_test", "oath_test", "stats_test", "terrain_test", "shop_test", "class_test", "asset_test", "difficulty_test", "boss_room_test", "forest_test", "camp_test", "lowspec_test", "feedback_0205_test", "feedback_0208_test", "feedback_0209_test", "knight_skills_test", "elementalist_skills_test", "feedback_02013_test", "android_back_test", "credits_test", "bgm_test", "card_fit_test", "ranger_skills_test", "cleric_skills_test", "cleric_chain_test", "story_test", "oath_trial_test", "weapon4_test", "deep_tree_test", "power_scale_test")
 $failed = 0
 # 테스트 기록 파일은 매번 새로: 도중에 멈춘 테스트가 남긴 해금(예: 시작 선물 카드)이 다음 테스트를 막지 않게 (2026-12-12)
 $projName = ([regex]::Match([IO.File]::ReadAllText((Join-Path (Get-Location) "project.godot"), [Text.Encoding]::UTF8), 'config/name="([^"]+)"')).Groups[1].Value

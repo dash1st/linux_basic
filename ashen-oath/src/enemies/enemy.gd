@@ -236,6 +236,8 @@ func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: 
 	elif def.prop != "":
 		RunStats.src = ""
 	hp -= amount
+	if def.prop == "" and not (self is Boss):
+		PowerScale.on_hit(amount)  # 0.23 전투력 연동 (넘친 피해 포함, 동료 피해도)
 	if not _remote_hit:
 		net_dealt += amount
 		net_dealt_crit = net_dealt_crit or crit

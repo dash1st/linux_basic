@@ -298,6 +298,7 @@ func _ready() -> void:
 	Arbiter.echo = false
 	Spectate.active = false
 	RunStats.reset()
+	PowerScale.reset(not is_coop_guest())
 	CoopCombo.main = null
 	enemies.hp_mult = config.enemy_hp_base
 	enemies.dmg_mult = config.enemy_dmg_base
@@ -366,6 +367,7 @@ func _physics_process(delta: float) -> void:
 		hud.set_time(elapsed)
 		return
 	elapsed += delta
+	PowerScale.tick(delta, level)
 	if cellar == null or not cellar.inside:
 		floor_t += delta  # 지하실에 있는 동안은 층 시간이 멈춘다 (보스·미니보스가 그 사이에 나오지 않게)
 	spawner.elapsed = floor_t + (floor_num - 1) * config.floor_wave_head_start

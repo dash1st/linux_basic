@@ -22,6 +22,9 @@ var world: Node2D
 var floor_layer: Node2D
 var dungeon: DungeonFloor
 var max_hp_value := 1.0
+## 0.23 최소 싸움 시간 (PowerScale.min_boss_time): 등장 시각과 그 시간
+var _fight_start_ms := 0
+var _min_time := 0.0
 
 
 func setup_boss(m: EnemyManager, p: Player, w: Node2D, fl: Node2D, d: DungeonFloor) -> void:
@@ -31,6 +34,8 @@ func setup_boss(m: EnemyManager, p: Player, w: Node2D, fl: Node2D, d: DungeonFlo
 	floor_layer = fl
 	dungeon = d
 	max_hp_value = hp
+	_fight_start_ms = Time.get_ticks_msec()
+	_min_time = PowerScale.min_boss_time() * (0.5 if is_mini else 1.0) if PowerScale.active else 0.0
 
 
 func hp_ratio() -> float:
@@ -42,6 +47,19 @@ func damage_scale() -> float:
 	return 1.0
 
 
+## 0.23 너무 빨리 깎이면 (최소 싸움 시간보다 앞서면) 넘친 피해를 줄인다 — 만렙 보스가 순식간에 녹지 않게.
+## 지금까지 깎일 수 있는 몫(처음 12% + 지난 시간 ÷ 최소 시간)을 넘는 부분은 5%만 들어간다. 반환 = 이번 피해에 곱할 배율
+func pace_scale(amount: float = 0.0) -> float:
+	if _min_time <= 0.0 or dead or amount <= 0.0:
+		return 1.0
+	var t := (Time.get_ticks_msec() - _fight_start_ms) / 1000.0
+	var allowed := clampf(0.12 + t / _min_time, 0.0, 1.0) * max_hp_value
+	var room := maxf(allowed - (max_hp_value - hp), 0.0)
+	if amount <= room:
+		return 1.0
+	return (room + (amount - room) * 0.05) / amount
+
+
 ## 피해가 줄었을 때 머리 위에 띄울 안내 (예: "룬을 노려라!")
 func armor_hint() -> String:
 	return ""
@@ -49,16 +67,18 @@ func armor_hint() -> String:
 
 func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: float = 0.0, crit: bool = false, proc: bool = true) -> void:
 	var k := damage_scale()
+	k *= pace_scale(amount * maxf(k, 0.0))
 	if k < 1.0 and not dead:
 		var now := Time.get_ticks_msec() / 1000.0
-		if now - _armor_note_t > 2.5 and armor_hint() != "":
+		var hint := armor_hint() if damage_scale() < 1.0 else "버틴다! (아직 쓰러지지 않는다)"
+		if now - _armor_note_t > 2.5 and hint != "":
 			_armor_note_t = now
-			Fx.text(get_parent(), body_center() - Vector2(0, radius + 12), armor_hint(), Color("bfb8d0"), 10)
+			Fx.text(get_parent(), body_center() - Vector2(0, radius + 12), hint, Color("bfb8d0"), 10)
 		if k <= 0.0:
 			_flash = 0.05
 			return
 		amount *= k
-		proc = proc and k >= 1.0  # 막히는 동안엔 원소 효과·치명타도 없다
+		proc = proc and damage_scale() >= 1.0  # 막히는 동안엔 원소 효과·치명타도 없다 (최소 싸움 시간으로 줄 때는 그대로)
 	super.take_damage(amount, knock_dir, knock_force, crit, proc)
 	if not dead and phase == 1 and hp_ratio() <= 0.5:
 		phase = 2
