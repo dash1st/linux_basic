@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+special = "heal"
 id = "orc_shaman"
 display_name = "오크 주술사"
 sprite = "orc_shaman"

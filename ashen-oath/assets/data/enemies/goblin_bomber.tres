@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+special = "burst"
 id = "goblin_bomber"
 display_name = "고블린 폭탄병"
 sprite = "wogol"

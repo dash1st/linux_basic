@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+special = "shield"
 id = "forest_ent"
 display_name = "고목 정령"
 sprite = "forest_ent"

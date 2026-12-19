@@ -57,6 +57,8 @@ extends Resource
 @export var hover: bool = false
 ## 0.20.13 들고 다니는 것 그림: "sack" = 보물 자루 (보물 고블린)
 @export var carry: String = ""
+## 0.23 특수기 (EnemySpecials): dash / leap / blink / shield / enrage / burst / howl / heal / snare
+@export var special: String = ""
 
 @export_group("Egg")
 ## > 0이면 알: 움직이지 않고 공격하지 않으며, 이 시간 뒤 hatch_into를 hatch_count마리 낳고 사라진다

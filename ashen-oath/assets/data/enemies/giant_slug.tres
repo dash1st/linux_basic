@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1")
+special = "snare"
 id = "giant_slug"
 display_name = "거대 민달팽이"
 sprite = "slug"

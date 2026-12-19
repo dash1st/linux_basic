@@ -245,7 +245,7 @@ func _run() -> void:
 	var faller := _foe("orc_warrior", pit)
 	var flyer := _foe("imp", pit + Vector2(0, 2))
 	flyer.hp = 1e5
-	await _frames(3)
+	await _frames(12)  # 지형 검사는 0.1초마다 (3프레임이면 검사 시점에 따라 놓침)
 	_check(not is_instance_valid(faller) or faller.dead, "밀려 떨어진 적은 죽음")
 	_check(is_instance_valid(flyer) and not flyer.dead, "떠다니는 임프는 안 떨어짐")
 	# 플레이어는 낭떠러지에 못 들어감

@@ -92,6 +92,9 @@ var burn_dps := 0.0
 var slow_t := 0.0
 ## 돌격 나팔 강화 남은 시간 (이동 x1.4, 피해 x1.3)
 var buff_t := 0.0
+## 0.23 특수기 (EnemySpecials): 다음 특수기까지 (<0 = 아직 안 정함), 방패 남은 시간
+var special_t := -1.0
+var shield_t := 0.0
 var _burn_tick := 0.0
 var _flash := 0.0
 var _sprite_y := 0.0
@@ -207,6 +210,8 @@ func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: 
 	if proc and not _remote_hit:
 		aff = Affinity.mult_race(local_hero, race())
 		amount *= aff
+	if shield_t > 0.0:
+		amount *= EnemySpecials.SHIELD_CUT  # 0.23 방패 특수기
 	if vuln_t > 0.0 and not puppet:  # 0.20.19 동료(손님)가 넣은 피해에도 (그물·표식 연계)
 		amount *= 1.25
 	var src := remote_hero if _remote_hit else local_hero
@@ -419,8 +424,12 @@ func _update_visual(delta: float) -> void:
 		c = BURN_COLOR
 	elif slow_t > 0.0:
 		c = SLOW_COLOR
+	elif shield_t > 0.0:
+		c = Color(0.7, 1.1, 2.0)  # 0.23 방패 특수기
 	elif buff_t > 0.0:
 		c = Color(1.7, 0.75, 0.6)
+	elif raged and def.special == "enrage":
+		c = Color(1.9, 0.6, 0.55)
 	elif elite:
 		c = Color(1.35, 1.15, 0.75)
 	if c == Color.WHITE:

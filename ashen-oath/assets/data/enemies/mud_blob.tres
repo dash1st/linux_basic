@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+special = "burst"
 id = "mud_blob"
 display_name = "진흙 덩어리"
 sprite = "muddy"

@@ -149,6 +149,8 @@ func _on_died(e: Enemy) -> void:
 			_corpses.pop_front()
 	enemies.erase(e)
 	by_id.erase(e.net_id)
+	if e.def.special == "burst" and not (e is Boss):
+		EnemySpecials.on_death(e, self)
 	Fx.death_puff(actors, e.body_center())
 	BossArt.corpse(actors, e)
 	Sfx.play("enemy_die")
@@ -202,6 +204,10 @@ func _physics_process(delta: float) -> void:
 			continue
 		if e.def.aura != "" and fmod(e.life_t, AURA_EVERY) < delta:
 			_aura(e)
+		if e.def.special != "":
+			EnemySpecials.tick(e, delta, tgt, self, e.global_position.distance_to(tgt.global_position))
+			if e.dead:
+				continue
 		if e.def.stationary or e.def.hatch_time > 0.0:
 			e.step(delta, Vector2.ZERO)
 			if e.def.hatch_time > 0.0 and e.life_t >= e.def.hatch_time and not e.dead:

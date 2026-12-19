@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1")
+special = "snare"
 id = "shroom_normal"
 display_name = "버섯"
 sprite = "shroom_normal"

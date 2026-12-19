@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+special = "shield"
 id = "skeleton"
 display_name = "해골 병사"
 sprite = "skelet"

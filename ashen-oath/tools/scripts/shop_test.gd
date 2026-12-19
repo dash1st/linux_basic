@@ -34,6 +34,7 @@ func _foe(off: Vector2, hp: float = 1e5) -> Enemy:
 	var e := main.enemies.spawn(goblin, p.global_position + off)
 	e.hp = hp
 	e.spawn_hp = hp
+	e.special_t = 999.0  # 0.23 특수기(돌진)로 자리를 옮기지 않게
 	return e
 
 

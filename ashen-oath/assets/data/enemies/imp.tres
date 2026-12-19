@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+special = "blink"
 id = "imp"
 display_name = "임프"
 sprite = "imp"

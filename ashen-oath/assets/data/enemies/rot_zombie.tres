@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+special = "burst"
 id = "rot_zombie"
 display_name = "썩은 시체"
 sprite = "tiny_zombie"

@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+special = "leap"
 id = "werewolf"
 display_name = "늑대인간"
 sprite = "dj_werewolf"

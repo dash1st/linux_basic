@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+special = "enrage"
 id = "orc_brute"
 display_name = "오크 학살자"
 sprite = "dj_orc_brute"

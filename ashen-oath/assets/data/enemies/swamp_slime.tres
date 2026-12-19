@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+special = "snare"
 id = "swamp_slime"
 display_name = "늪 슬라임"
 sprite = "swampy"

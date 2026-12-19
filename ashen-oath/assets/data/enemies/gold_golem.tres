@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+special = "shield"
 id = "gold_golem"
 display_name = "황금 거인"
 sprite = "dj_gold_golem"

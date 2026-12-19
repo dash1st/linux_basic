@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+special = "dash"
 id = "shroom_small"
 display_name = "꼬마 버섯"
 sprite = "shroom_small"
