@@ -1,0 +1,18 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+# Where every file in assets/ comes from. Rebuild with tools/make_assets.py.
+heroes.png:
+  source: "16x16 DungeonTileset II v1.7 by 0x72 (Robert), https://0x72.itch.io/dungeontileset-ii"
+  copied_from: ashen-oath/assets/sprites/0x72/dungeon_tileset_ii.png
+  license: CC0 1.0 (public domain)
+  changes: cut frames (run f0-f3, hit, idle f0) of knight_m, wizzard_m, elf_m, elf_f, dwarf_m into one sheet
+  placeholder: false
+galmuri11.woff2:
+  source: "Galmuri v2.40.4 by Lee Minseo (quiple), https://github.com/quiple/galmuri"
+  copied_from: ashen-oath/assets/fonts/galmuri/Galmuri11.ttf
+  license: SIL Open Font License 1.1 (full text in galmuri-OFL.txt)
+  changes: subset to the page's characters, ASCII and the 2350 KS X 1001 Hangul syllables; converted to WOFF2
+  placeholder: false
+galmuri-OFL.txt:
+  source: license text shipped with Galmuri
+  license: SIL Open Font License 1.1
+  placeholder: false
