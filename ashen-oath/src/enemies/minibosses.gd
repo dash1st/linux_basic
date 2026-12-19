@@ -74,6 +74,9 @@ class MiniBoss extends Boss:
 
 ## 고블린 족장: 돌격 나팔 — 0.8초 예고 뒤 고블린 5마리를 부르고 주변 적을 6초 강화(빠르고 아프게, 붉게 빛남)
 class GoblinChief extends MiniBoss:
+	func special_kit() -> Dictionary:  # 0.23 특수기
+		return {"kinds": ["rain"], "flavor": "폭탄", "color": Color(2.0, 1.2, 0.4)}
+
 	const GOBLIN := preload("res://assets/data/enemies/goblin.tres")
 	var _horn_t := 0.0
 
@@ -106,6 +109,9 @@ class GoblinChief extends MiniBoss:
 
 ## 그림자 암살자: 사라졌다가 플레이어 뒤에 나타나 찌른다 — 나타날 자리에 보라 원 0.7초 예고 → 나타나 0.45초 예고 → 찌르기(패링 가능)
 class ShadowAssassin extends MiniBoss:
+	func special_kit() -> Dictionary:  # 0.23 특수기
+		return {"kinds": ["hunt"], "flavor": "그림자", "color": Color(1.2, 0.5, 2.0)}
+
 	var _gone_t := 0.0
 	var _mark: Telegraph
 
@@ -146,6 +152,9 @@ class ShadowAssassin extends MiniBoss:
 
 ## 불꽃 정령: 0.6초 예고 뒤 사방 불꽃 8발(패링 반사). 죽으면 둘로 갈라진다(2번까지, 작아지고 약해짐)
 class FlameSpirit extends MiniBoss:
+	func special_kit() -> Dictionary:  # 0.23 특수기
+		return {"kinds": ["spiral"], "flavor": "불꽃", "color": Color(2.2, 0.8, 0.3)}
+
 	var gen := 0
 	var _cast_t := 0.0
 

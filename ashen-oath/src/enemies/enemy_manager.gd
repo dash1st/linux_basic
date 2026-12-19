@@ -198,6 +198,7 @@ func _physics_process(delta: float) -> void:
 			if targets.size() > 1 and (b.player == null or b.player.dead or fmod(e.life_t, 2.0) < delta):
 				b.player = tgt
 			b.think(delta)
+			b.special_tick(delta)
 			continue
 		if e.def.aura != "" and fmod(e.life_t, AURA_EVERY) < delta:
 			_aura(e)

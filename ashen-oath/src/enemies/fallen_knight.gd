@@ -168,3 +168,8 @@ func _to_chase(delay: float = -1.0) -> void:
 
 func _on_phase2() -> void:
 	_next = minf(_next, 0.8)
+
+
+## 0.23 특수기 (BossSpecials) — 원래 패턴 위에 겹쳐 쓴다
+func special_kit() -> Dictionary:
+	return {"kinds": ["cross", "hunt", "lanes"], "flavor": "검기", "color": Color(2.0, 0.4, 0.4), "summon": null}

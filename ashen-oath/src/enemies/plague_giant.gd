@@ -241,3 +241,8 @@ class ShockRing extends Node2D:
 		draw_arc(Vector2.ZERO, r, 0.0, TAU, 48, Color(0.9, 1.6, 0.6, 0.35 * a), THICK * 2.0)
 		draw_arc(Vector2.ZERO, r, 0.0, TAU, 48, Color(1.4, 2.0, 0.9, a), 1.5)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## 0.23 특수기 (BossSpecials) — 원래 패턴 위에 겹쳐 쓴다
+func special_kit() -> Dictionary:
+	return {"kinds": ["rain", "nova", "summon"], "flavor": "역병", "color": Color(0.8, 2.0, 0.5), "summon": ZOMBIE}

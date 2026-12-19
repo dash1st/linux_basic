@@ -270,3 +270,8 @@ func _free_near(center: Vector2, min_r: float, max_r: float) -> Vector2:
 		if dungeon == null or not dungeon.is_blocked(p, radius):
 			return p
 	return Vector2(clampf(center.x, r.position.x, r.end.x), clampf(center.y, r.position.y, r.end.y))
+
+
+## 0.23 특수기 (BossSpecials) — 원래 패턴 위에 겹쳐 쓴다
+func special_kit() -> Dictionary:
+	return {"kinds": ["snare", "hunt", "summon"], "flavor": "독거미", "color": Color(1.3, 2.0, 0.6), "summon": LING_DEF}

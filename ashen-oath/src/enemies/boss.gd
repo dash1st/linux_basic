@@ -91,6 +91,36 @@ func think(_delta: float) -> void:
 	pass
 
 
+## 0.23 특수기 묶음 (BossSpecials): {"kinds": [...], "flavor": "잿불", "color": Color, "summon": EnemyDef}. 비면 특수기 없음
+func special_kit() -> Dictionary:
+	return {}
+
+
+var _special_t := 8.0
+var _special_last := ""
+
+
+## 매 물리 프레임 (EnemyManager가 think 뒤에 부름): 주기마다 특수기 하나 (1위상 13초 · 2위상 9초, 만렙일수록 최대 35% 짧게)
+func special_tick(delta: float) -> void:
+	if dead or player == null or player.dead or stun_t > 0.0:
+		return
+	var kit := special_kit()
+	var kinds: Array = kit.get("kinds", [])
+	if kinds.is_empty():
+		return
+	_special_t -= delta
+	if _special_t > 0.0:
+		return
+	var base := (13.0 if phase == 1 else 9.0) * (1.6 if is_mini else 1.0)
+	_special_t = base * (1.0 - 0.35 * PowerScale.blend())
+	var pick: String = kinds.pick_random()
+	if kinds.size() > 1:
+		while pick == _special_last:
+			pick = kinds.pick_random()
+	_special_last = pick
+	BossSpecials.run(self, pick, kit.get("flavor", boss_name), kit.get("color", Color(2.0, 0.35, 0.3)), kit.get("summon", null))
+
+
 func _on_phase2() -> void:
 	pass
 

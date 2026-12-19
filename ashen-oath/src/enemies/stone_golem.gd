@@ -245,3 +245,8 @@ class RuneMark extends Node2D:
 		draw_line(Vector2(-r + 1.5, -1), Vector2(r - 1.5, -1), c, 1.0)
 		if on:
 			draw_circle(Vector2.ZERO, r + 3.0, Color(c, 0.15))
+
+
+## 0.23 특수기 (BossSpecials) — 원래 패턴 위에 겹쳐 쓴다
+func special_kit() -> Dictionary:
+	return {"kinds": ["rain", "lanes"], "flavor": "낙석", "color": Color(1.7, 1.3, 0.8), "summon": null}

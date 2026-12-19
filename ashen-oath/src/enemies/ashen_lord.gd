@@ -376,3 +376,8 @@ class TideZone extends Node2D:
 				var fa := a + (a - src).normalized() * 500.0
 				var fb := b + (b - src).normalized() * 500.0
 				draw_colored_polygon(PackedVector2Array([a, b, fb, fa]), Color(0.35, 0.75, 1.6, 0.4))
+
+
+## 0.23 특수기 (BossSpecials) — 원래 패턴 위에 겹쳐 쓴다
+func special_kit() -> Dictionary:
+	return {"kinds": ["cross", "orbs", "spiral", "nova"], "flavor": "잿불", "color": Color(2.2, 0.9, 0.3), "summon": null}

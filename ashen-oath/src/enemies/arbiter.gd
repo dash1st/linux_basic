@@ -267,3 +267,8 @@ class SealBar extends Node2D:
 		draw_rect(Rect2(-w / 2, 0, w * float(d[1]), 3), Color("ffe98a") if float(d[3]) <= 0.0 else Color("ff5a5a"))
 		# 남은 시간 (아래 가는 줄)
 		draw_rect(Rect2(-w / 2, 4, w * float(d[2]), 1), col)
+
+
+## 0.23 특수기 (BossSpecials) — 원래 패턴 위에 겹쳐 쓴다
+func special_kit() -> Dictionary:
+	return {"kinds": ["nova", "spiral", "lanes"], "flavor": "심판", "color": Color(1.8, 1.8, 1.0), "summon": null}
