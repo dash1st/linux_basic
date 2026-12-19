@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+special = "immortal"
+id = "wraith"
+display_name = "불멸의 망령"
+sprite = "dj_ghost"
+max_hp = 1.0
+speed = 64.0
+damage = 14.0
+xp = 0.0
+radius = 5.0
+mass = 9.0
+appear_after = 99999.0
+weight = 0.0
+tint = Color(0.55, 0.9, 1.5, 0.8)
+windup = 0.3
+attack_cooldown = 0.9
+hover = true

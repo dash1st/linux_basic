@@ -24,6 +24,12 @@ static func tick(e: Enemy, delta: float, tgt: Player, m: EnemyManager, dist: flo
 	var kind := e.def.special
 	if e.shield_t > 0.0:
 		e.shield_t -= delta
+	if kind == "immortal":
+		e.untargetable = true  # 자동 조준·범위 검색에 안 잡힌다
+		if e.life_t > Calamity.WRAITH_LIFE:
+			Fx.ring(e.get_parent(), e.body_center(), 10.0, Color(0.6, 0.9, 1.6), 0.4)
+			m.remove(e)
+		return
 	if kind == "enrage":
 		if not e.raged and e.hp < e.spawn_hp * 0.4:
 			e.raged = true

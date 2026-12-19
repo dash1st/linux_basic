@@ -82,6 +82,7 @@ func _clear_minions() -> void:
 ## 보스를 가만히 두고 플레이어 상태 초기화
 func _calm(boss_offset: Vector2) -> void:
 	_clear_minions()
+	q._special_t = 999.0  # 0.23 보스 특수기가 예고 개수를 바꾸지 않게
 	q.stun(0.0)
 	q.stun_t = 0.0
 	q._to_chase(99.0)

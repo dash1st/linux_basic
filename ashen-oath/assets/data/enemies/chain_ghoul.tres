@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/enemy_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+special = "bind"
+id = "chain_ghoul"
+display_name = "사슬 망자"
+sprite = "skelet"
+max_hp = 40.0
+speed = 54.0
+damage = 6.0
+xp = 3.0
+radius = 5.0
+mass = 1.4
+appear_after = 99999.0
+weight = 0.0
+tint = Color(0.75, 0.55, 1.3, 1)
+windup = 0.45
+attack_cooldown = 1.2

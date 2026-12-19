@@ -15,6 +15,8 @@ signal dodged
 signal rolled
 ## 구르기가 끝남. passed = 구르는 동안 몸을 통과한 적 수
 signal roll_ended(passed: int)
+## 0.23 사슬 망자에게 맞음 → BindQTE가 묶고 화살표 퍼즐을 연다
+signal bind_requested(by: Node)
 
 enum Hit { NONE, TAKEN, BLOCKED, PARRIED, DODGED }
 
@@ -53,6 +55,8 @@ var _shield_fx: Node2D
 var walled := false
 ## 거미줄 둔화 남은 시간
 var slow_t := 0.0
+## 0.23 사슬에 묶인 남은 시간 (>0이면 움직이지도 구르지도 못한다 — BindQTE가 정함)
+var bound_t := 0.0
 ## 그림자 걸음: 은신 중이면 일반 적이 공격을 시작하지 않는다. 이동 속도 배율
 var stealth := false
 var speed_bonus := 1.0
@@ -148,7 +152,7 @@ func roll_ready_ratio() -> float:
 
 ## 구르기: 입력 방향(없으면 바라보는 방향)으로 짧게 굴러 무적
 func try_roll() -> bool:
-	if dead or rolling > 0.0 or _dash_t > 0.0 or roll_charges <= 0:
+	if dead or rolling > 0.0 or _dash_t > 0.0 or roll_charges <= 0 or bound_t > 0.0:
 		return false
 	roll_charges -= 1
 	if _roll_recharge <= 0.0:
@@ -254,6 +258,8 @@ func hurt(amount: float, from: Vector2 = Vector2.INF, attacker: Node = null) -> 
 	hurt_taken.emit(amt)
 	Sfx.play("hurt")
 	hp_changed.emit(hp, max_hp())
+	if result == Hit.TAKEN and attacker is Enemy and (attacker as Enemy).def.special == "bind":
+		bind_requested.emit(attacker)  # 막으면(BLOCKED) 안 묶인다
 	var col := Color("a8c8ff") if result == Hit.BLOCKED else Color("ff5a5a")
 	Fx.damage_number(get_parent(), global_position - Vector2(0, 20), amt, col)
 	if hp <= 0.0:
@@ -350,6 +356,10 @@ func _physics_process(delta: float) -> void:
 			_shield_fx.queue_free()
 
 	var dir := read_input()
+	if bound_t > 0.0:
+		bound_t -= delta
+		dir = Vector2.ZERO  # 묶인 동안 이동 입력은 화살표 퍼즐에 쓴다
+		_knock = Vector2.ZERO  # 사슬에 묶여 밀려나지도 않는다
 	blocking = input_enabled and Input.is_action_pressed("parry") and rolling <= 0.0 and _dash_t <= 0.0
 	var top := hero.max_speed * stats.move_mult
 	if blocking:

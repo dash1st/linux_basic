@@ -192,6 +192,9 @@ func take_damage(amount: float, knock_dir: Vector2 = Vector2.ZERO, knock_force: 
 		return
 	if dead:
 		return
+	if def.special == "immortal":
+		_flash = 0.03  # 0.23 불멸의 망령: 무기가 안 통한다
+		return
 	# 0.20.18 지형지물(통·기둥)은 효과 범위에 진짜 적이 있을 때만 맞는다 (헛되이 터지지 않게). 연쇄 폭발·기둥에 깔림(9000+)은 그대로
 	if def.prop != "" and amount < 9000.0 and not Terrain.armed(self):
 		_flash = 0.03

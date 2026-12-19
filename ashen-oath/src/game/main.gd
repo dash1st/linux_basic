@@ -304,6 +304,7 @@ func _ready() -> void:
 	enemies.dmg_mult = config.enemy_dmg_base
 	if player.hero.start_weapon != "":
 		loadout.add_weapon(player.hero.start_weapon)
+	Calamity.attach(self)  # 0.23 만렙 뒤 재앙 (망령·사슬 망자·운석 비) + 사슬 화살표 퍼즐
 	minimap = Minimap.new()
 	minimap.name = "Minimap"
 	hud.add_child(minimap)

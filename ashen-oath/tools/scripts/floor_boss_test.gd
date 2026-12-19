@@ -60,6 +60,7 @@ func _start(floor_n: int, hero_id: String = "knight") -> Boss:
 
 
 func _calm(b: Boss, offset: Vector2) -> void:
+	b._special_t = 999.0  # 0.23 보스 특수기가 예고 개수를 바꾸지 않게
 	for e in main.enemies.enemies.duplicate():
 		if e != b and not (b is Lich and (b as Lich).phylacteries.has(e)):
 			main.enemies.remove(e)
